@@ -4,7 +4,9 @@ import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { Passi } from '../componenti/Passi'
+import { StatoMercato } from '../componenti/StatoMercato'
 import { useAzione, useDati } from '../dati'
+import { situazione } from '../sessioni'
 import { creaTrattativa, leggiMercato } from '../trattative'
 
 /** Primo passo: scelta l'altra squadra la bozza esiste, e da lì si salva da sola. */
@@ -23,6 +25,8 @@ export function NuovaTrattativa() {
           <div className="scheda">Per trattare serve una squadra: la assegna l'admin.</div>
         ) : !dati ? (
           <StatoLettura errore={errore} carica={carica} />
+        ) : !situazione(dati.sessioni).aperta ? (
+          <StatoMercato sessioni={dati.sessioni} />
         ) : (
           <>
             <Passi passo={1} nome="con chi" />

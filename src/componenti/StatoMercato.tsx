@@ -1,6 +1,13 @@
 import { dataEstesa } from '../formato'
-import { situazione, type SessioneMercato } from '../sessioni'
+import { situazione, stato, type SessioneMercato } from '../sessioni'
 import { Avviso } from './Avviso'
+
+const TONI = { aperta: 'tono-ok', 'in programma': 'tono-info', chiusa: '' }
+
+export function EtichettaSessione({ sessione }: { sessione: SessioneMercato }) {
+  const adesso = stato(sessione)
+  return <span className={`etichetta ${TONI[adesso]}`}>{adesso}</span>
+}
 
 export function StatoMercato({ sessioni }: { sessioni: SessioneMercato[] }) {
   const { aperta, prossima } = situazione(sessioni)

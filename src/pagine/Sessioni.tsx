@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Campo } from '../componenti/Campo'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
-import { StatoMercato } from '../componenti/StatoMercato'
+import { EtichettaSessione, StatoMercato } from '../componenti/StatoMercato'
 import { useAzione, useDati } from '../dati'
 import { oggi } from '../prestiti'
 import {
@@ -23,7 +23,6 @@ export function Sessioni() {
 }
 
 type Modulo = { id: number | null; nome: string; dal: string; al: string }
-const TONI = { aperta: 'tono-ok', 'in programma': 'tono-info', chiusa: '' }
 
 function Elenco() {
   const { dati, errore, carica } = useDati(leggiSessioni)
@@ -83,15 +82,14 @@ function Elenco() {
 }
 
 function Riga({ sessione: s, modifica }: { sessione: SessioneMercato; modifica: () => void }) {
-  const adesso = stato(s)
   return (
     <>
       <span className="riga-testo">
         <strong>{s.nome}</strong>
         <small>{periodo(s)}</small>
-        <span className={`etichetta ${TONI[adesso]}`}>{adesso}</span>
+        <EtichettaSessione sessione={s} />
       </span>
-      {adesso !== 'chiusa' && (
+      {stato(s) !== 'chiusa' && (
         <button
           className="pulsante secondario"
           aria-label={`Modifica ${s.nome}`}

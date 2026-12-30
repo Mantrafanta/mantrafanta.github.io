@@ -8,6 +8,7 @@ import { DettaglioTrattativa } from './DettaglioTrattativa'
 import { Mercato } from './Mercato'
 import { NuovaTrattativa } from './NuovaTrattativa'
 import { Scadenzario } from './Scadenzario'
+import { SessioneMercato } from './SessioneMercato'
 import { SchedaGiocatore } from './SchedaGiocatore'
 
 const { rpc, tabelle } = vi.hoisted(() => ({
@@ -125,6 +126,7 @@ const apri = (
       <MemoryRouter initialEntries={[indirizzo]}>
         <Routes>
           <Route path="mercato" element={<Mercato />} />
+          <Route path="mercato/sessione/:sessione" element={<SessioneMercato />} />
           <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
@@ -269,7 +271,7 @@ test('una proposta non si riapre, e chi non ha una squadra non tratta', async ()
   expect(await screen.findByText('Questa trattativa è già stata proposta.')).toBeTruthy()
   cleanup()
   apri('/mercato', null)
-  expect(await screen.findByText('proposta', { selector: 'span' })).toBeTruthy()
+  expect(await screen.findByText('Mercato aperto')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Nuova trattativa' })).toBeNull()
 })
 
@@ -312,7 +314,51 @@ const PASSAGGI = [
   },
 ]
 
-test('i filtri del mercato si sommano e si ritrovano tornando dal dettaglio', async () => {
+test('il mercato elenca le sessioni per anno, con le trattative dentro', async () => {
+  tabelle.sessioni = [
+    { id: 2, nome: 'Invernale', dal: '2021-01-07', al: null },
+    { id: 1, nome: 'Estiva', dal: '2020-07-01', al: '2020-08-28' },
+  ]
+  tabelle.trattative = [
+    bozza({ id: 9 }),
+    proposta({ sessione: 1 }),
+    proposta({ id: 8, sessione: null, codice: 'X-1', stato: 'approvata' }),
+  ]
+  apri('/mercato')
+  await screen.findByText('Mercato aperto')
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Le tue bozze',
+    '2021',
+    '2020',
+    'Prima dell’app',
+  ])
+  expect(screen.getByRole('link', { name: 'Nuova trattativa' })).toBeTruthy()
+  expect(screen.getByText('Ancora vuota').closest('a')!.getAttribute('href')).toBe(
+    '/mercato/bozza/9',
+  )
+  expect(screen.getByText('Invernale').closest('a')!.textContent).toContain('nessuna trattativa')
+  expect(screen.queryByText('Verdi per 12 cr')).toBeNull()
+  fireEvent.click(screen.getByText('Estiva'))
+  expect(await screen.findAllByText('Verdi per 12 cr')).toHaveLength(1)
+  expect(screen.queryByText('Ancora vuota')).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Mercato' }))
+  fireEvent.click(await screen.findByText('Senza sessione'))
+  expect(await screen.findByText('Trattative di prima dell’app')).toBeTruthy()
+  expect(screen.getByText('Verdi per 12 cr').closest('a')!.getAttribute('href')).toBe('/mercato/8')
+})
+
+test('a mercato chiuso non si comincia una trattativa', async () => {
+  tabelle.sessioni = [{ id: 1, nome: 'Estiva', dal: '2020-07-01', al: '2020-08-28' }]
+  apri('/mercato')
+  expect(await screen.findByText('Mercato chiuso')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Nuova trattativa' })).toBeNull()
+  cleanup()
+  apri('/mercato/nuova')
+  expect(await screen.findByText('Mercato chiuso')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Real Prova' })).toBeNull()
+})
+
+test('i filtri di una sessione si sommano e si ritrovano tornando dal dettaglio', async () => {
   tabelle.trattative = [
     proposta(),
     proposta({
@@ -321,7 +367,7 @@ test('i filtri del mercato si sommano e si ritrovano tornando dal dettaglio', as
       giocatori: [{ giocatore: 21, da: 2, dati: { nome: 'Neri' } }],
     }),
   ]
-  apri('/mercato')
+  apri('/mercato/sessione/1')
   await screen.findByText('Verdi per 12 cr')
   expect(screen.getByRole('option', { name: 'La mia squadra' })).toBeTruthy()
   const scegli = (nome: string, valore: string) =>
@@ -331,7 +377,7 @@ test('i filtri del mercato si sommano e si ritrovano tornando dal dettaglio', as
   expect(screen.queryByText(/Neri/)).toBeNull()
   fireEvent.click(screen.getByText('Verdi per 12 cr'))
   await screen.findByText('Percorso')
-  fireEvent.click(screen.getByRole('link', { name: 'Mercato' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Invernale' }))
   expect(await screen.findByLabelText('Stato')).toHaveProperty('value', 'proposta')
   scegli('Stato', 'respinta')
   expect(screen.getByText('Nessuna trattativa con questi filtri.')).toBeTruthy()
