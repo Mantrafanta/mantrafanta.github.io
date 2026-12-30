@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Domanda, GiaCaricato, Giocatore, Gruppo, Numero } from '../componenti/Anteprima'
+import { Domanda, Errori, GiaCaricato, Giocatore, Gruppo, Numero } from '../componenti/Anteprima'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
@@ -45,15 +45,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
   return (
     <>
       <GiaCaricato caricato={dati.giaCaricato} />
-      {errori.length > 0 && (
-        <Avviso tono="errore" titolo="Prima di continuare">
-          <ul className="istruzioni">
-            {errori.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </Avviso>
-      )}
+      <Errori errori={errori} />
       <dl className="numeri">
         <Numero titolo="Uguali" valore={uguali} />
         <Numero titolo="Differenze" valore={differenze} />

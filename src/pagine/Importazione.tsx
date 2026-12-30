@@ -3,6 +3,7 @@ import { Avviso } from '../componenti/Avviso'
 import { Riga, Sezione } from '../componenti/Righe'
 import { impronta, leggiFogli } from '../importazione/file'
 import { riconosci, TIPI, type Letto } from '../importazione/riconosci'
+import { AnteprimaClassifica } from './AnteprimaClassifica'
 import { AnteprimaLista } from './AnteprimaLista'
 import { AnteprimaRose } from './AnteprimaRose'
 import { SoloAdmin } from './SoloAdmin'
@@ -44,7 +45,6 @@ function Caricamento() {
     impronta: pronto.impronta,
     fatto: (riassunto: string) => setStato({ fase: 'scelta', fatto: riassunto }),
   }
-  const daConfermare = pronto?.letto.tipo === 'lista' || pronto?.letto.tipo === 'rose'
   return (
     <>
       <div role="status">
@@ -65,6 +65,9 @@ function Caricamento() {
       )}
       {comuni && pronto?.letto.tipo === 'rose' && (
         <AnteprimaRose key={pronto.impronta} {...comuni} rose={pronto.letto.squadre} />
+      )}
+      {comuni && pronto?.letto.tipo === 'classifica' && (
+        <AnteprimaClassifica key={pronto.impronta} {...comuni} classifica={pronto.letto.squadre} />
       )}
       {stato.fase !== 'letto' && <QualiFile />}
       <div className="scelta-file">
@@ -87,10 +90,8 @@ function Caricamento() {
               ? 'Scegli un altro file'
               : 'Scegli un file'}
         </button>
-        {!daConfermare && (
-          <small className="nota">
-            Prima di salvare vedi che cosa cambia. La classifica per ora si controlla soltanto.
-          </small>
+        {stato.fase !== 'letto' && (
+          <small className="nota">Prima di salvare vedi che cosa cambia, e confermi tu.</small>
         )}
       </div>
     </>
@@ -159,7 +160,7 @@ function Contenuto({ nome, letto }: { nome: string; letto: Letto }) {
           <Elenco voci={avvisi} />
         </Avviso>
       )}
-      {(letto.tipo !== 'rose' || errori.length > 0) && <Squadre letto={letto} />}
+      {errori.length > 0 && <Squadre letto={letto} />}
     </>
   )
 }

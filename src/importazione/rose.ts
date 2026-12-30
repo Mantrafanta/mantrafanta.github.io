@@ -14,10 +14,19 @@ export type DatiConfronto = {
   giaCaricato: Caricato | null
 }
 
+export async function leggiSquadre(): Promise<SquadraNota[]> {
+  const { data, error } = await supabase
+    .from('squadre')
+    .select('id, nome, nomi:squadre_nomi(nome)')
+    .order('nome')
+  if (error) throw new Error(spiega(error))
+  return data
+}
+
 export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
   const [noti, squadre, rose, giaCaricato] = await Promise.all([
     leggiNoti(),
-    supabase.from('squadre').select('id, nome, nomi:squadre_nomi(nome)').order('nome'),
+    leggiSquadre(),
     supabase
       .from('rose')
       .select('giocatore, nome, proprietaria, squadra, prezzo')
@@ -25,9 +34,8 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
       .overrideTypes<Proprieta[], { merge: false }>(),
     leggiCaricato(impronta),
   ])
-  const errore = squadre.error ?? rose.error
-  if (errore) throw new Error(spiega(errore))
-  return { noti, squadre: squadre.data!, rose: rose.data!, giaCaricato }
+  if (rose.error) throw new Error(spiega(rose.error))
+  return { noti, squadre, rose: rose.data, giaCaricato }
 }
 
 /** Una riga del file, con la squadra già riconosciuta. */
