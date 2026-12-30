@@ -7,7 +7,13 @@ import { Pagina } from '../componenti/Pagina'
 import { StatoMercato } from '../componenti/StatoMercato'
 import { useDati } from '../dati'
 import { dataBreve } from '../formato'
-import { leggiMercato, riassunto, type DatiMercato, type Trattativa } from '../trattative'
+import {
+  leggiMercato,
+  riassunto,
+  statoMostrato,
+  type DatiMercato,
+  type Trattativa,
+} from '../trattative'
 
 export function Mercato() {
   const { dati, errore, carica } = useDati(leggiMercato)
@@ -31,7 +37,7 @@ export function Mercato() {
   )
 }
 
-const STATI = ['bozza', 'proposta', 'approvata', 'respinta', 'annullata']
+const STATI = ['bozza', 'proposta', 'approvata', 'effettiva', 'respinta', 'annullata']
 
 /** I filtri stanno nell'indirizzo: tornando dal dettaglio si ritrovano. */
 function Elenco({ dati, mia }: { dati: DatiMercato; mia: number | undefined }) {
@@ -61,7 +67,7 @@ function Elenco({ dati, mia }: { dati: DatiMercato; mia: number | undefined }) {
   const trovate = dati.trattative.filter(
     (t) =>
       (!squadra || [t.proponente, t.altra].includes(Number(squadra))) &&
-      (!stato || t.stato === stato) &&
+      (!stato || statoMostrato(t) === stato) &&
       (!sessione || t.sessione === Number(sessione)),
   )
   // La propria squadra per prima.
@@ -116,7 +122,7 @@ function Riga({ t, squadre }: { t: Trattativa; squadre: Map<number, string> }) {
           {t.stato !== 'bozza' && t.effetto_il && ` · effetto ${dataBreve(t.effetto_il)}`}
         </small>
       </span>
-      <EtichettaStato stato={t.stato} />
+      <EtichettaStato t={t} />
     </>
   )
 }

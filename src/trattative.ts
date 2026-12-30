@@ -1,8 +1,8 @@
 import { chiama, spiega } from './dati'
 import { oggi } from './prestiti'
-import type { Conclusa } from './controlli'
+import { controllaConti, controllaRiacquisti, type Conclusa, type Controllo } from './controlli'
 import { leggiRose, type DatiRose, type InRosa, type Squadra } from './rose'
-import { leggiSessioni, type SessioneMercato } from './sessioni'
+import { leggiSessioni, situazione, type SessioneMercato } from './sessioni'
 import { supabase } from './supabase'
 
 export type StatoTrattativa = 'bozza' | 'proposta' | 'approvata' | 'respinta' | 'annullata'
@@ -15,6 +15,8 @@ export type Trattativa = {
   crediti_altra: number
   effetto_il: string | null
   stato: StatoTrattativa
+  /** Solo per quelle di prima dell'app: è anche il codice dei loro movimenti. */
+  codice: string | null
   /** La sessione di mercato in cui è stata proposta. */
   sessione: number | null
   giocatori: { giocatore: number; da: number; nome: string }[]
@@ -26,7 +28,7 @@ export type Scambio = Pick<
 >
 
 const COLONNE =
-  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, sessione, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome))'
+  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome))'
 type Letta = Omit<Trattativa, 'giocatori'> & {
   giocatori: { giocatore: number; da: number; dati: { nome: string } }[]
 }
@@ -35,10 +37,24 @@ const pulisci = (t: Letta): Trattativa => ({
   giocatori: t.giocatori.map(({ dati, ...g }) => ({ ...g, nome: dati.nome })),
 })
 
-export type Passaggio = { id: number; stato: StatoTrattativa; quando: string; chi: string | null }
+export type Passaggio = {
+  id: number
+  stato: StatoTrattativa
+  quando: string
+  nota: string | null
+  chi: string | null
+}
+export type MovimentoTrattativa = {
+  id: number
+  squadra: number
+  data: string
+  descrizione: string
+  importo: number
+}
 export type DatiDettaglio = {
   trattativa: Trattativa
   passaggi: Passaggio[]
+  movimenti: MovimentoTrattativa[]
   sessione: string | null
   squadre: Map<number, string>
 }
@@ -53,7 +69,7 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
       .overrideTypes<Letta, { merge: false }>(),
     supabase
       .from('trattative_passaggi')
-      .select('id, stato, quando, utenti(nome)')
+      .select('id, stato, quando, nota, utenti(nome)')
       .eq('trattativa', id)
       .order('id')
       .overrideTypes<
@@ -67,9 +83,17 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
   if (errore) throw new Error(spiega(errore))
   if (!trattativa.data) return null
   const t = pulisci(trattativa.data)
+  const movimenti = await supabase
+    .from('movimenti')
+    .select('id, squadra, data, descrizione, importo')
+    .eq('operazione', t.codice ?? `Trattativa ${t.id}`)
+    .order('id')
+    .overrideTypes<MovimentoTrattativa[], { merge: false }>()
+  if (movimenti.error) throw new Error(spiega(movimenti.error))
   return {
     trattativa: t,
     passaggi: passaggi.data!.map(({ utenti, ...p }) => ({ ...p, chi: utenti?.nome ?? null })),
+    movimenti: movimenti.data,
     sessione: sessioni.find((s) => s.id === t.sessione)?.nome ?? null,
     squadre: new Map(squadre.data!.map((s) => [s.id as number, s.nome as string])),
   }
@@ -99,39 +123,45 @@ export async function leggiMercato(): Promise<DatiMercato> {
   }
 }
 
-export type DatiBozza = {
-  trattativa: Trattativa | null
+/** Ciò che serve per controllare una trattativa. */
+export type Contesto = {
   rose: DatiRose
   sessioni: SessioneMercato[]
-  asta: string | null
   /** Quelle già approvate, per riconoscere i riacquisti. */
   concluse: Conclusa[]
 }
-export async function leggiBozza(id: number): Promise<DatiBozza> {
-  const [trattativa, rose, sessioni, stagione, concluse] = await Promise.all([
-    supabase
-      .from('trattative')
-      .select(COLONNE)
-      .eq('id', id)
-      .maybeSingle()
-      .overrideTypes<Letta, { merge: false }>(),
+export async function leggiContesto(): Promise<Contesto> {
+  const [rose, sessioni, concluse] = await Promise.all([
     leggiRose(),
     leggiSessioni(),
-    supabase.from('stagioni').select('asta_il').gte('asta_il', oggi()).order('asta_il').limit(1),
     supabase
       .from('trattative')
       .select('id, proponente, altra, sessione, giocatori:trattative_giocatori(giocatore, da)')
       .eq('stato', 'approvata')
       .overrideTypes<Conclusa[], { merge: false }>(),
   ])
-  const errore = trattativa.error ?? stagione.error ?? concluse.error
+  if (concluse.error) throw new Error(spiega(concluse.error))
+  return { rose, sessioni, concluse: concluse.data }
+}
+
+export type DatiBozza = Contesto & { trattativa: Trattativa | null; asta: string | null }
+export async function leggiBozza(id: number): Promise<DatiBozza> {
+  const [trattativa, contesto, stagione] = await Promise.all([
+    supabase
+      .from('trattative')
+      .select(COLONNE)
+      .eq('id', id)
+      .maybeSingle()
+      .overrideTypes<Letta, { merge: false }>(),
+    leggiContesto(),
+    supabase.from('stagioni').select('asta_il').gte('asta_il', oggi()).order('asta_il').limit(1),
+  ])
+  const errore = trattativa.error ?? stagione.error
   if (errore) throw new Error(spiega(errore))
   return {
+    ...contesto,
     trattativa: trattativa.data && pulisci(trattativa.data),
-    rose,
-    sessioni,
     asta: (stagione.data![0]?.asta_il as string | undefined) ?? null,
-    concluse: concluse.data!,
   }
 }
 
@@ -151,6 +181,25 @@ export const proponi = (id: number) => chiama('trattativa_proponi', { p_trattati
 /** Con "correggi" lo stesso accordo torna in una bozza nuova, e ne restituisce il numero. */
 export const ritira = (id: number, correggi: boolean) =>
   chiama<number | null>('trattativa_ritira', { p_trattativa: id, p_correggi: correggi })
+
+export const approva = (id: number) =>
+  chiama('trattativa_approva', { p_trattativa: id, p_ufficiale: true })
+export const respingi = (id: number, motivo: string) =>
+  chiama('trattativa_respingi', { p_trattativa: id, p_motivo: motivo })
+export const correggiCrediti = (id: number, proponente: number, altra: number, motivo: string) =>
+  chiama('trattativa_correggi_crediti', {
+    p_trattativa: id,
+    p_crediti_proponente: proponente,
+    p_crediti_altra: altra,
+    p_motivo: motivo,
+  })
+
+/** Approvata, diventa effettiva da sola il giorno stabilito. Quelle di prima dell'app lo sono già. */
+export const statoMostrato = (
+  t: Pick<Trattativa, 'stato' | 'effetto_il'>,
+  giorno = oggi(),
+): StatoTrattativa | 'effettiva' =>
+  t.stato === 'approvata' && (!t.effetto_il || t.effetto_il <= giorno) ? 'effettiva' : t.stato
 
 /** Dal 1° luglio all'asta principale gli accordi valgono dall'asta; negli altri mesi da subito. */
 export const effettoProposto = (asta: string | null, giorno = oggi()) =>
@@ -217,3 +266,60 @@ export function effetto(
       'niente',
   }
 }
+
+export type LatoControllato = { nome: string; effetto: Effetto; avvisi: Controllo[] }
+
+/** L'effetto sulle due squadre e tutti gli avvisi del regolamento. */
+export function controlla(
+  { rose, sessioni, concluse }: Contesto,
+  t: Pick<Trattativa, 'proponente' | 'altra'>,
+  cede: InRosa[],
+  riceve: InRosa[],
+  s: Pick<Scambio, 'crediti_proponente' | 'crediti_altra'>,
+) {
+  const { aperta } = situazione(sessioni)
+  const mia = rose.squadre.find((x) => x.id === t.proponente)!
+  const altra = rose.squadre.find((x) => x.id === t.altra)!
+  const lato = (squadra: Squadra, e: Effetto): LatoControllato => ({
+    nome: squadra.nome,
+    effetto: e,
+    avvisi: controllaConti(e.dopo, rose.limiti, !!aperta),
+  })
+  return {
+    lati: [
+      lato(mia, effetto(mia, cede, riceve, s.crediti_proponente, s.crediti_altra)),
+      lato(altra, effetto(altra, riceve, cede, s.crediti_altra, s.crediti_proponente)),
+    ],
+    riacquisti: [
+      ...controllaRiacquisti(mia, riceve, concluse, aperta),
+      ...controllaRiacquisti(altra, cede, concluse, aperta),
+    ],
+    contratti: [...cede, ...riceve]
+      .filter((g) => g.contratto_al)
+      .map((g): Controllo => ({
+        titolo: `Il contratto di ${g.nome} decade`,
+        testo: 'Succede a ogni trasferimento.',
+        regola: '13.1',
+      })),
+  }
+}
+
+/** Come sopra, per una trattativa già proposta: c'è anche chi nel frattempo non si può più scambiare. */
+export function controllaProposta(contesto: Contesto, t: Trattativa) {
+  const tutti = contesto.rose.squadre.flatMap(cedibili)
+  const lato = (squadra: number) =>
+    t.giocatori.flatMap(
+      (g) =>
+        (g.da === squadra &&
+          tutti.find((x) => x.giocatore === g.giocatore && x.proprietaria === squadra)) ||
+        [],
+    )
+  const cede = lato(t.proponente)
+  const riceve = lato(t.altra)
+  const { lati, riacquisti, contratti } = controlla(contesto, t, cede, riceve, t)
+  const persi = t.giocatori
+    .filter((g) => ![...cede, ...riceve].some((x) => x.giocatore === g.giocatore))
+    .map((g) => g.nome)
+  return { lati, comuni: [...riacquisti, ...contratti], persi }
+}
+export type Verifica = ReturnType<typeof controllaProposta>

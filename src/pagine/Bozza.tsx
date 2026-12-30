@@ -2,29 +2,26 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
+import { Controlli, EffettoTrattativa } from '../componenti/EffettoTrattativa'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { Ruoli } from '../componenti/Giocatore'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { Passi } from '../componenti/Passi'
 import { corrisponde } from '../cerca'
-import { controllaConti, controllaRiacquisti, type Controllo } from '../controlli'
 import { useAzione, useDati } from '../dati'
-import { numero } from '../formato'
 import { oggi } from '../prestiti'
 import type { InRosa, Squadra } from '../rose'
 import { situazione } from '../sessioni'
 import {
   cedibili,
-  effetto,
+  controlla,
   effettoProposto,
   eliminaBozza,
   leggiBozza,
   proponi,
   salvaTrattativa,
-  type Conti,
   type DatiBozza,
-  type Effetto,
   type Scambio,
   type Trattativa,
 } from '../trattative'
@@ -120,26 +117,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
       giocatori: [...s.giocatori, { giocatore: g.giocatore, da: g.proprietaria, nome: g.nome }],
     })
   const { aperta } = situazione(dati.sessioni)
-  const riacquisti = [
-    ...controllaRiacquisti(mia, ricevo, dati.concluse, aperta),
-    ...controllaRiacquisti(altra, cedo, dati.concluse, aperta),
-  ]
-  const riepilogo = (
-    squadra: Squadra,
-    cede: InRosa[],
-    riceve: InRosa[],
-    paga: number,
-    incassa: number,
-  ) => {
-    const e = effetto(squadra, cede, riceve, paga, incassa)
-    return (
-      <Riepilogo
-        nome={squadra.nome}
-        effetto={e}
-        avvisi={controllaConti(e.dopo, dati.rose.limiti, !!aperta)}
-      />
-    )
-  }
+  const { lati, riacquisti, contratti } = controlla(dati, t, cedo, ricevo, s)
   const manca =
     persi.length > 0
       ? 'Togli prima i giocatori che non si possono più scambiare.'
@@ -223,19 +201,8 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
         </>
       ) : (
         <>
-          <div className="colonne">
-            {riepilogo(mia, cedo, ricevo, s.crediti_proponente, s.crediti_altra)}
-            {riepilogo(altra, ricevo, cedo, s.crediti_altra, s.crediti_proponente)}
-          </div>
-          <Controlli avvisi={riacquisti} />
+          <EffettoTrattativa lati={lati} comuni={[...riacquisti, ...contratti]} />
           <div className="conferma">
-            {[...cedo, ...ricevo]
-              .filter((g) => g.contratto_al)
-              .map((g) => (
-                <Avviso key={g.giocatore} titolo={`Il contratto di ${g.nome} decade`} regola="13.1">
-                  Succede a ogni trasferimento.
-                </Avviso>
-              ))}
             <Campo
               etichetta="Data di effetto"
               nota="Il giorno in cui giocatori e crediti passano di squadra."
@@ -387,64 +354,5 @@ function DatiGiocatore({ g }: { g: InRosa }) {
         </small>
       </span>
     </>
-  )
-}
-
-const VOCI: [keyof Conti, string][] = [
-  ['giocatori', 'Giocatori'],
-  ['portieri', 'Portieri'],
-  ['valore', 'Valore rosa'],
-  ['crediti', 'Crediti da spendere'],
-  ['budget', 'Budget'],
-]
-const cifra = (n: number) => numero(n).replace('-', '−')
-
-function Controlli({ avvisi }: { avvisi: Controllo[] }) {
-  if (avvisi.length === 0) return null
-  return (
-    <div className="conferma">
-      {avvisi.map((a) => (
-        <Avviso
-          key={a.titolo}
-          tono={a.grave ? 'errore' : 'avviso'}
-          titolo={a.titolo}
-          regola={a.regola}
-        >
-          {a.testo}
-        </Avviso>
-      ))}
-    </div>
-  )
-}
-
-function Riepilogo({
-  nome,
-  effetto: e,
-  avvisi,
-}: {
-  nome: string
-  effetto: Effetto
-  avvisi: Controllo[]
-}) {
-  return (
-    <section>
-      <h2>{nome}</h2>
-      <ul className="righe">
-        <li className="riga">
-          <span className="riga-testo">
-            <strong>Riceve {e.riceve}</strong>
-          </span>
-        </li>
-        {VOCI.map(([chiave, voce]) => (
-          <li key={chiave} className="riga">
-            <span className="riga-testo">{voce}</span>
-            <strong>
-              {cifra(e.prima[chiave])} → {cifra(e.dopo[chiave])}
-            </strong>
-          </li>
-        ))}
-      </ul>
-      <Controlli avvisi={avvisi} />
-    </section>
   )
 }

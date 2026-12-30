@@ -28,12 +28,20 @@ export function Altro() {
       {(admin || triumvirato) && (
         <Sezione titolo="Gestione">
           {triumvirato && (
-            <Riga
-              icona="scambio"
-              titolo="Sessioni di mercato"
-              nota="Apertura e chiusura, con le date"
-              a="/altro/sessioni"
-            />
+            <>
+              <Riga
+                icona="fatto"
+                titolo="Approvazioni"
+                nota="Le trattative che aspettano il Triumvirato"
+                a="/altro/approvazioni"
+              />
+              <Riga
+                icona="scambio"
+                titolo="Sessioni di mercato"
+                nota="Apertura e chiusura, con le date"
+                a="/altro/sessioni"
+              />
+            </>
           )}
           {admin && (
             <>
