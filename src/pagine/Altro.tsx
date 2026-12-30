@@ -46,6 +46,12 @@ export function Altro() {
       </Sezione>
       {(admin || triumvirato) && (
         <Sezione titolo="Gestione">
+          <Riga
+            icona="orologio"
+            titolo="Stagione"
+            nota="Che cosa fare in ogni fase e i file da caricare"
+            a="/altro/stagione"
+          />
           {triumvirato && (
             <>
               <Riga

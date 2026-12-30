@@ -27,6 +27,7 @@ import { Richiesta } from './pagine/Richiesta'
 import { Rose } from './pagine/Rose'
 import { Scadenzario } from './pagine/Scadenzario'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
+import { Stagione } from './pagine/Stagione'
 import { Sessioni } from './pagine/Sessioni'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
@@ -63,6 +64,7 @@ export function App() {
           <Route path="altro/richieste/:richiesta" element={<Richiesta />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
+          <Route path="altro/stagione" element={<Stagione />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"
