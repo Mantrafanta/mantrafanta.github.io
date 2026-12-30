@@ -466,7 +466,8 @@ a.pulsante {
   margin: -10px 0 16px;
   color: var(--secondario);
 }
-.pulsante + .sottotitolo {
+.pulsante + .sottotitolo,
+.testata + .sottotitolo {
   margin-top: 0;
 }
 .azioni {
