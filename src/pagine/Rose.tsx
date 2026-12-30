@@ -6,6 +6,7 @@ import { StatoLettura } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { RoseAggiornate } from '../componenti/RoseAggiornate'
+import { Stemma } from '../componenti/Stemma'
 import { Tabella, type Colonna } from '../componenti/Tabella'
 import { corrisponde, normalizza } from '../cerca'
 import { Ruoli } from '../componenti/Giocatore'
@@ -18,7 +19,12 @@ const COLONNE: Colonna<Squadra>[] = [
   {
     nome: 'Squadra',
     valore: (s) => s.nome,
-    mostra: (s) => <Link to={`/rose/${s.id}`}>{s.nome}</Link>,
+    mostra: (s) => (
+      <Link className="con-stemma" to={`/rose/${s.id}`}>
+        <Stemma id={s.id} nome={s.nome} lato={30} />
+        {s.nome}
+      </Link>
+    ),
   },
   { nome: 'Presidente', valore: (s) => s.presidente },
   { nome: 'Giocatori', valore: (s) => s.rosa.length },
@@ -66,6 +72,7 @@ export function Rose() {
           {squadre.map((s) => (
             <li key={s.id}>
               <Link className="riga" to={`/rose/${s.id}`}>
+                <Stemma id={s.id} nome={s.nome} lato={40} />
                 <span className="riga-testo">
                   <strong>{s.nome}</strong>
                   <small>
@@ -126,6 +133,7 @@ function Trovati({ squadre, cercato }: { squadre: Squadra[]; cercato: string }) 
           {nomi.map((s) => (
             <li key={`s${s.id}`}>
               <Link className="riga" to={`/rose/${s.id}`}>
+                <Stemma id={s.id} nome={s.nome} lato={40} />
                 <span className="riga-testo">
                   <strong>{s.nome}</strong>
                   <small>Squadra</small>

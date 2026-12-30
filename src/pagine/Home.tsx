@@ -1,16 +1,19 @@
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { diGestione } from '../avvisi'
 import { Avviso } from '../componenti/Avviso'
 import { ElencoAvvisi } from '../componenti/ElencoAvvisi'
 import { StatoLettura } from '../componenti/Esito'
+import { Giorno } from '../componenti/Giorno'
 import { Icona } from '../componenti/Icona'
 import { Numeri } from '../componenti/Numeri'
 import { Pagina } from '../componenti/Pagina'
+import { Stemma, Stemmi } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
 import { leggiHome, type DatiHome } from '../home'
+import type { Squadra } from '../rose'
 import { TIPI_SCADENZA } from '../scadenze'
 import { riassunto } from '../trattative'
 
@@ -20,20 +23,50 @@ export function Home() {
   const leggi = useCallback(() => leggiHome(squadra), [squadra])
   const { dati, errore, carica } = useDati(leggi)
   return (
-    <Pagina titolo={utente.squadra?.nome ?? `Ciao, ${utente.nome}`} nome="Home">
+    <Pagina
+      titolo={utente.squadra?.nome ?? `Ciao, ${utente.nome}`}
+      nome="Home"
+      figura={
+        utente.squadra && <Stemma id={utente.squadra.id} nome={utente.squadra.nome} lato={64} />
+      }
+      sotto={`Ciao, ${utente.nome}`}
+      evidenza={dati?.mia && <MieiNumeri dati={dati} mia={dati.mia} />}
+    >
       {dati ? <Contenuto dati={dati} /> : <StatoLettura errore={errore} carica={carica} />}
     </Pagina>
   )
 }
 
+function MieiNumeri({ dati: { limiti }, mia }: { dati: DatiHome; mia: Squadra }) {
+  const contratti = [...mia.rosa, ...mia.ceduti].filter(
+    (g) => g.proprietaria === mia.id && g.contratto_al,
+  ).length
+  return (
+    <Numeri
+      voci={[
+        { nome: 'Valore rosa', valore: numero(mia.valore), a: `/bilanci/${mia.id}` },
+        {
+          nome: 'Giocatori',
+          valore: `${mia.rosa.length}/${limiti.rosa_max}`,
+          a: `/rose/${mia.id}`,
+          parte: mia.rosa.length / limiti.rosa_max,
+        },
+        {
+          nome: 'Contratti',
+          valore: `${contratti}/${limiti.slot_ordinari}`,
+          a: '/altro/contratti',
+          parte: contratti / limiti.slot_ordinari,
+        },
+      ]}
+    />
+  )
+}
+
 function Contenuto({ dati }: { dati: DatiHome }) {
-  const { mia, limiti } = dati
+  const { mia } = dati
   const fare = dati.avvisi.filter((a) => a.genere === 'fare' && !diGestione(a))
   const gestione = dati.avvisi.filter(diGestione)
   const informazioni = dati.avvisi.length - fare.length - gestione.length
-  const contratti = mia
-    ? [...mia.rosa, ...mia.ceduti].filter((g) => g.proprietaria === mia.id && g.contratto_al)
-    : []
   return (
     <>
       {mia && mia.fuoriLimite.length > 0 && (
@@ -41,20 +74,17 @@ function Contenuto({ dati }: { dati: DatiHome }) {
           {mia.fuoriLimite.join('. ')}.
         </Avviso>
       )}
-      {mia && (
-        <Numeri
-          voci={[
-            ['Valore rosa', numero(mia.valore), `/bilanci/${mia.id}`],
-            ['Giocatori', `${mia.rosa.length}/${limiti.rosa_max}`, `/rose/${mia.id}`],
-            ['Contratti', `${contratti.length}/${limiti.slot_ordinari}`, '/altro/contratti'],
-          ]}
-        />
-      )}
-      <Avviso tono="info" titolo={dati.fase}>
-        {dati.prossima
-          ? `Prossima data: ${dataEstesa(dati.prossima.data)}, ${dati.prossima.testo}.`
-          : 'Non ci sono altre date fissate.'}
-      </Avviso>
+      <div className="scheda fase">
+        {dati.prossima && <Giorno data={dati.prossima.data} />}
+        <div>
+          <strong>{dati.fase}</strong>
+          <p>
+            {dati.prossima
+              ? `Prossima data: ${dataEstesa(dati.prossima.data)}, ${dati.prossima.testo}.`
+              : 'Non ci sono altre date fissate.'}
+          </p>
+        </div>
+      </div>
       <div className="colonne">
         <div>
           <section>
@@ -94,6 +124,7 @@ function Contenuto({ dati }: { dati: DatiHome }) {
                 <Voce
                   key={[s.tipo, s.a, s.data, s.titolo].join()}
                   a={s.a}
+                  figura={<Giorno data={s.data} />}
                   titolo={s.titolo}
                   nota={`${TIPI_SCADENZA[s.tipo]}, ${dataEstesa(s.data)}`}
                 />
@@ -110,6 +141,11 @@ function Contenuto({ dati }: { dati: DatiHome }) {
                   <Voce
                     key={t.id}
                     a={`/mercato/${t.id}`}
+                    figura={
+                      <Stemmi
+                        squadre={[t.proponente, t.altra].map((s) => [s, dati.squadre.get(s)])}
+                      />
+                    }
                     titolo={riassunto(t)}
                     nota={`${dati.squadre.get(t.proponente)}, ${dati.squadre.get(t.altra)}`}
                   />
@@ -123,10 +159,13 @@ function Contenuto({ dati }: { dati: DatiHome }) {
   )
 }
 
-function Voce({ a, titolo, nota }: { a: string; titolo: string; nota?: string }) {
+type Voce = { a: string; figura?: ReactNode; titolo: string; nota?: string }
+
+function Voce({ a, figura, titolo, nota }: Voce) {
   return (
     <li>
       <Link className="riga" to={a}>
+        {figura}
         <span className="riga-testo">
           <strong>{titolo}</strong>
           {nota && <small className="testo-breve">{nota}</small>}

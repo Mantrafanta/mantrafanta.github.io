@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useUtente } from '../accesso/sessione'
 import { diGestione, leggiAvvisi } from '../avvisi'
 import { dichiarazioniAperte, leggiCalendario } from '../calendario'
@@ -8,6 +9,7 @@ import { Riga, Sezione } from '../componenti/Righe'
 import { useDati } from '../dati'
 import { giaInstallata, useInstallazione } from '../installazione'
 import { supabase } from '../supabase'
+import { leggiTema, scegliTema, TEMI, type Tema } from '../tema'
 
 export function Altro() {
   const { admin, triumvirato } = useUtente()
@@ -81,6 +83,7 @@ export function Altro() {
         </Sezione>
       )}
       {!giaInstallata() && <Installazione />}
+      <Aspetto />
       <Account />
     </Pagina>
   )
@@ -108,6 +111,29 @@ function Installazione() {
             </li>
           </ul>
         )}
+      </div>
+    </section>
+  )
+}
+
+function Aspetto() {
+  const [tema, setTema] = useState(leggiTema)
+  return (
+    <section>
+      <h2>Aspetto</h2>
+      <div className="scelte" role="group" aria-label="Aspetto">
+        {(Object.keys(TEMI) as Tema[]).map((t) => (
+          <button
+            key={t}
+            aria-pressed={t === tema}
+            onClick={() => {
+              scegliTema(t)
+              setTema(t)
+            }}
+          >
+            {TEMI[t]}
+          </button>
+        ))}
       </div>
     </section>
   )

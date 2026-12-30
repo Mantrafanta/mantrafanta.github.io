@@ -4,6 +4,7 @@ const TRACCIATI = {
   scambio: 'M3 8h16l-4-4M21 16H5l4 4',
   grafico: 'M3 21h18M6 21v-8M12 21V4M18 21V9',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5.5M12 7.5v.4',
   avviso: 'M12 4 2.5 20h19zM12 10v5M12 17.3v.4',
   documento: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
   esci: 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9',

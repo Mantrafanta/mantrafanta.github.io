@@ -5,6 +5,7 @@ import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { Passi } from '../componenti/Passi'
 import { StatoMercato } from '../componenti/StatoMercato'
+import { Stemma } from '../componenti/Stemma'
 import { useAzione, useDati } from '../dati'
 import { situazione } from '../sessioni'
 import { creaTrattativa, leggiMercato } from '../trattative'
@@ -47,6 +48,7 @@ export function NuovaTrattativa() {
                         })
                       }
                     >
+                      <Stemma id={id} nome={nome} lato={40} />
                       <span className="riga-testo">
                         <strong>{nome}</strong>
                       </span>

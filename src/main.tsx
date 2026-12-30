@@ -6,6 +6,9 @@ import { FornitoreSessione } from './accesso/FornitoreSessione'
 import { Aggiornamento } from './componenti/Aggiornamento'
 import './installazione'
 import './stile.css'
+import { applicaTema } from './tema'
+
+applicaTema()
 
 // HashRouter: GitHub Pages serve solo file, con il cancelletto ogni pagina si può ricaricare.
 createRoot(document.getElementById('root')!).render(

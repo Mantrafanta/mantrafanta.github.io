@@ -14,7 +14,14 @@ export function MostraEsito({ esito, children }: { esito: Esito; children?: Reac
 
 /** Al posto della pagina, finché i dati non ci sono; sopra la pagina, se un aggiornamento non riesce. */
 export function StatoLettura(p: { errore?: string; carica: () => Promise<unknown> }) {
-  if (!p.errore) return <p className="attesa">Un momento…</p>
+  if (!p.errore)
+    return (
+      <div className="attesa">
+        <p>Un momento…</p>
+        <div className="sagoma" />
+        <div className="sagoma alta" />
+      </div>
+    )
   return (
     <div role="alert">
       <Avviso tono="errore" titolo={p.errore}>

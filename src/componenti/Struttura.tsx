@@ -4,6 +4,8 @@ import { useUtente } from '../accesso/sessione'
 import { useInRete } from '../rete'
 import { Avviso } from './Avviso'
 import { Icona, type NomeIcona } from './Icona'
+import { Marchio } from './Marchio'
+import { Stemma } from './Stemma'
 
 const VOCI: { a: string; nome: string; icona: NomeIcona }[] = [
   { a: '/', nome: 'Home', icona: 'home' },
@@ -16,7 +18,7 @@ const VOCI: { a: string; nome: string; icona: NomeIcona }[] = [
 /** Barra in basso sul telefono, menu laterale sul computer: è lo stesso elemento. */
 export function Struttura() {
   const inRete = useInRete()
-  const { admin, triumvirato } = useUtente()
+  const { nome, squadra, admin, triumvirato } = useUtente()
   const { pathname } = useLocation()
   const navigazione = useNavigationType()
 
@@ -28,7 +30,7 @@ export function Struttura() {
   return (
     <div className="struttura">
       <nav className="menu" aria-label="Menu principale">
-        <p className="marchio">Mantrafanta</p>
+        <Marchio />
         <ul>
           {VOCI.map((v) => (
             <li key={v.a}>
@@ -47,6 +49,13 @@ export function Struttura() {
             </li>
           )}
         </ul>
+        <div className="chi">
+          {squadra && <Stemma id={squadra.id} nome={squadra.nome} lato={34} />}
+          <span>
+            <strong>{nome}</strong>
+            {squadra && <small>{squadra.nome}</small>}
+          </span>
+        </div>
       </nav>
       <main className="contenuto">
         <div role="status" className="rete">

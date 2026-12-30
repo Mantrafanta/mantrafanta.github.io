@@ -6,9 +6,11 @@ import { StatoLettura } from '../componenti/Esito'
 import { Etichette, nomeRuolo, Ruoli } from '../componenti/Giocatore'
 import { Filtro } from '../componenti/Filtro'
 import { Icona } from '../componenti/Icona'
+import { Numeri } from '../componenti/Numeri'
 import { Pagina } from '../componenti/Pagina'
 import { RoseAggiornate } from '../componenti/RoseAggiornate'
 import { scaricaTabella, Tabella, type Colonna } from '../componenti/Tabella'
+import { Stemma } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
 import {
@@ -33,14 +35,16 @@ export function RosaSquadra() {
       <Link className="indietro" to="/rose">
         <Icona nome="indietro" lato={18} /> Rose
       </Link>
-      <Pagina titolo={squadra?.nome ?? 'Rosa'}>
+      <Pagina
+        titolo={squadra?.nome ?? 'Rosa'}
+        figura={squadra && <Stemma id={id} nome={squadra.nome} lato={64} />}
+        sotto={id === mia ? 'La tua squadra' : (squadra?.presidente ?? 'Senza presidente nell’app')}
+        evidenza={squadra && <NumeriRosa squadra={squadra} limiti={dati!.limiti} />}
+      >
         {!dati ? (
           <StatoLettura errore={errore} carica={carica} />
         ) : squadra ? (
           <>
-            <p className="sottotitolo">
-              {id === mia ? 'La tua squadra' : (squadra.presidente ?? 'Senza presidente nell’app')}
-            </p>
             <RoseAggiornate il={dati.aggiornate} />
             <Rosa key={id} squadra={squadra} dati={dati} />
           </>
@@ -103,7 +107,12 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
 
   return (
     <>
-      <Numeri squadra={s} limiti={dati.limiti} />
+      {s.fuoriLimite.length > 0 && (
+        <Avviso tono="errore" titolo="Rosa fuori limite">
+          {s.fuoriLimite.join('. ')}
+        </Avviso>
+      )}
+      <Composizione rosa={s.rosa} />
       <div className="filtri">
         <Filtro nome="Ruolo" valore={ruolo} cambia={setRuolo} voci={RUOLI} mostra={nomeRuolo} />
         <Filtro
@@ -142,32 +151,57 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
   )
 }
 
-function Numeri({ squadra: s, limiti }: { squadra: Squadra; limiti: Limiti }) {
-  const tono = (ok: boolean) => (ok ? 'tono-ok' : 'tono-errore')
+function NumeriRosa({ squadra: s, limiti }: { squadra: Squadra; limiti: Limiti }) {
+  const tono = (ok: boolean) => (ok ? 'ok' : 'errore')
   return (
-    <>
-      <dl className="numeri">
-        <div className={tono(s.rosa.length >= limiti.rosa_min && s.rosa.length <= limiti.rosa_max)}>
-          <dt>Giocatori</dt>
-          <dd>
-            {s.rosa.length}/{limiti.rosa_max}
-          </dd>
-        </div>
-        <div className={tono(s.portieri >= limiti.portieri_min)}>
-          <dt>Portieri</dt>
-          <dd>{s.portieri}</dd>
-        </div>
-        <div>
-          <dt>Valore rosa</dt>
-          <dd>{numero(s.valore)}</dd>
-        </div>
-      </dl>
-      {s.fuoriLimite.length > 0 && (
-        <Avviso tono="errore" titolo="Rosa fuori limite">
-          {s.fuoriLimite.join('. ')}
-        </Avviso>
-      )}
-    </>
+    <Numeri
+      voci={[
+        {
+          nome: 'Giocatori',
+          valore: `${s.rosa.length}/${limiti.rosa_max}`,
+          parte: s.rosa.length / limiti.rosa_max,
+          tono: tono(s.rosa.length >= limiti.rosa_min && s.rosa.length <= limiti.rosa_max),
+        },
+        {
+          nome: 'Portieri',
+          valore: String(s.portieri),
+          tono: tono(s.portieri >= limiti.portieri_min),
+        },
+        { nome: 'Valore rosa', valore: numero(s.valore) },
+      ]}
+    />
+  )
+}
+
+const COMPOSIZIONE: Record<Reparto, [colore: string, breve: string]> = {
+  P: ['porta', 'Portieri'],
+  D: ['difesa', 'Difensori'],
+  C: ['centro', 'Centrocampo'],
+  A: ['attacco', 'Attaccanti'],
+}
+
+/** Quanti giocatori per reparto, con gli stessi colori dei ruoli. */
+function Composizione({ rosa }: { rosa: InRosa[] }) {
+  const voci = (Object.keys(COMPOSIZIONE) as Reparto[]).map(
+    (r) => [...COMPOSIZIONE[r], rosa.filter((g) => g.reparto === r).length] as const,
+  )
+  if (rosa.length === 0) return null
+  return (
+    <div className="scheda composizione">
+      <div aria-hidden="true">
+        {voci.map(([colore, , quanti]) => (
+          <span key={colore} className={`ruolo-${colore}`} style={{ flexGrow: quanti }} />
+        ))}
+      </div>
+      <ul>
+        {voci.map(([colore, nome, quanti]) => (
+          <li key={colore}>
+            <i className={`ruolo-${colore}`} />
+            <strong>{quanti}</strong> {nome}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
