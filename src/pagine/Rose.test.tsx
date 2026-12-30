@@ -4,8 +4,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ContestoSessione } from '../accesso/sessione'
 import { RosaSquadra } from './RosaSquadra'
 import { Rose } from './Rose'
+import { SchedaGiocatore } from './SchedaGiocatore'
 
-const { tabelle } = vi.hoisted(() => ({ tabelle: {} as Record<string, unknown> }))
+const { tabelle, scheda } = vi.hoisted(() => ({
+  tabelle: {} as Record<string, unknown>,
+  scheda: {} as Record<string, unknown>,
+}))
 vi.mock('../supabase', () => {
   const richiesta = (tabella: string) => {
     const r = Object.assign(Promise.resolve({ data: tabelle[tabella], error: null }), {
@@ -14,6 +18,11 @@ vi.mock('../supabase', () => {
       eq: () => r,
       in: () => r,
       single: () => r,
+      maybeSingle: () =>
+        Promise.resolve({
+          data: tabella === 'rose' ? scheda.oggi : (scheda[tabella] ?? null),
+          error: null,
+        }),
       overrideTypes: () => r,
     })
     return r
@@ -69,6 +78,8 @@ beforeEach(() => {
       { stagione: 2026, chiave: 'rosa_max', valore: 3 },
       { stagione: 2026, chiave: 'portieri_min', valore: 1 },
       { stagione: 2027, chiave: 'rosa_min', valore: 9 },
+      { stagione: 2026, chiave: 'conferma_percento', valore: 200 },
+      { stagione: 2026, chiave: 'svincolo_percento', valore: 50 },
     ],
     movimenti: [
       { id: 1, data: '2026-08-28', descrizione: 'Rossi', importo: -12, operazione: 'X-1' },
@@ -99,6 +110,7 @@ function apri(indirizzo: string) {
         <Routes>
           <Route path="rose" element={<Rose />} />
           <Route path="rose/:squadra" element={<RosaSquadra />} />
+          <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
         </Routes>
       </MemoryRouter>
     </ContestoSessione>,
@@ -184,4 +196,72 @@ test('sul computer la rosa è una tabella ordinabile, con i vuoti in fondo', asy
 test('una squadra che non esiste lo dice', async () => {
   apri('/rose/99')
   expect(await screen.findByText('Questa squadra non esiste.')).toBeTruthy()
+})
+
+test('un giocatore si trova in tutte le rose, anche senza accenti e apostrofi', async () => {
+  tabelle.rose = [giocatore(31, "N'Dìcka E."), giocatore(32, 'Rossi', { squadra: 2 })]
+  apri('/rose')
+  const campo = await screen.findByLabelText('Cerca un giocatore o una squadra')
+  fireEvent.change(campo, { target: { value: 'ndicka' } })
+  expect(screen.getByText('1 risultato')).toBeTruthy()
+  const trovato = screen.getByRole('link')
+  expect(trovato.textContent).toContain("N'Dìcka E.")
+  expect(trovato.textContent).toContain('Atletico Esempio')
+  expect(trovato.getAttribute('href')).toBe('/rose/giocatore/31')
+  fireEvent.change(campo, { target: { value: 'real' } })
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/rose/2')
+  fireEvent.change(campo, { target: { value: 'xyz' } })
+  expect(screen.getByText('Nessun risultato nelle rose della Lega.')).toBeTruthy()
+  fireEvent.change(campo, { target: { value: " ' " } })
+  expect(screen.getAllByRole('link')).toHaveLength(2)
+})
+
+test('la scheda mostra situazione, costi, FVM e passaggi', async () => {
+  Object.assign(scheda, {
+    giocatori: { nome: 'Rossi', ruoli: ['DC'], serie_a: 'Alfa', nato_il: null },
+    oggi: giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30', prezzo: 55 }),
+    costi: { conferma: 110, svincolo: 28 },
+  })
+  tabelle.fvm = [
+    { valore: 30, fotografia: { data: '2026-06-10', momento: 'giugno' } },
+    { valore: 37, fotografia: { data: '2026-08-28', momento: 'agosto' } },
+  ]
+  tabelle.tesseramenti = [
+    { id: 2, squadra: 1, prezzo: 55, dal: '2027-01-10', al: null },
+    { id: 1, squadra: 2, prezzo: 40, dal: null, al: '2027-01-10' },
+  ]
+  apri('/rose/giocatore/13')
+  expect(await screen.findByText('In prestito a Real Prova')).toBeTruthy()
+  expect(screen.getByText('110 cr')).toBeTruthy()
+  expect(screen.getByText('28 cr')).toBeTruthy()
+  expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual([
+    'Agosto 2026',
+    'Giugno 2026',
+  ])
+  expect(screen.getByText('Dal 10 gennaio 2027')).toBeTruthy()
+  expect(screen.getByText(/Già in rosa all’avvio dell’app, fino al 10 gennaio 2027/)).toBeTruthy()
+  expect(screen.getByText(/Manca la data di nascita/)).toBeTruthy()
+})
+
+test('sotto contratto la conferma non serve, e senza FVM lo svincolo non si calcola', async () => {
+  Object.assign(scheda, {
+    giocatori: { nome: 'Bianchi', ruoli: ['DC'], serie_a: null, nato_il: '2000-01-01' },
+    oggi: giocatore(11, 'Bianchi', { contratto_al: '2028-06-30', serie_a: null, fvm: null }),
+    costi: { conferma: null, svincolo: null },
+  })
+  tabelle.fvm = []
+  tabelle.tesseramenti = []
+  apri('/rose/giocatore/11')
+  expect(await screen.findByText('Scade il 30 giugno 2028.')).toBeTruthy()
+  expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
+  expect(screen.getByText('Non calcolabile: manca il FVM')).toBeTruthy()
+  expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()
+})
+
+test('un giocatore che non esiste lo dice', async () => {
+  Object.assign(scheda, { giocatori: null, oggi: null, costi: null })
+  tabelle.fvm = []
+  tabelle.tesseramenti = []
+  apri('/rose/giocatore/99')
+  expect(await screen.findByText('Questo giocatore non esiste.')).toBeTruthy()
 })

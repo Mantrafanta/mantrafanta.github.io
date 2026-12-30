@@ -78,7 +78,11 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
     g.prestito_al &&
     `${g.squadra === s.id ? `di ${nome(g.proprietaria)}` : `a ${nome(g.squadra)}`} fino al ${dataEstesa(g.prestito_al)}`
   const colonne: Colonna<InRosa>[] = [
-    { nome: 'Giocatore', valore: (g) => g.nome },
+    {
+      nome: 'Giocatore',
+      valore: (g) => g.nome,
+      mostra: (g) => <Link to={`/rose/giocatore/${g.giocatore}`}>{g.nome}</Link>,
+    },
     {
       nome: 'Ruoli',
       valore: (g) => g.ruoli.map(nomeRuolo).join(', '),
@@ -239,16 +243,18 @@ function Elenco(p: {
       <h2>{p.titolo}</h2>
       <ul className="righe">
         {p.giocatori.map((g) => (
-          <li key={g.giocatore} className="riga">
-            <Ruoli ruoli={g.ruoli} />
-            <span className="riga-testo">
-              <strong>{g.nome}</strong>
-              <small>
-                {g.serie_a && `${g.serie_a}, `}prezzo {g.prezzo}, FVM {g.fvm ?? 'non disponibile'}
-              </small>
-              {g.prestito_al && <small>In prestito {p.prestito(g)}</small>}
-            </span>
-            <Etichette g={g} />
+          <li key={g.giocatore}>
+            <Link className="riga" to={`/rose/giocatore/${g.giocatore}`}>
+              <Ruoli ruoli={g.ruoli} />
+              <span className="riga-testo">
+                <strong>{g.nome}</strong>
+                <small>
+                  {g.serie_a && `${g.serie_a}, `}prezzo {g.prezzo}, FVM {g.fvm ?? 'non disponibile'}
+                </small>
+                {g.prestito_al && <small>In prestito {p.prestito(g)}</small>}
+              </span>
+              <Etichette g={g} />
+            </Link>
           </li>
         ))}
       </ul>
