@@ -9,3 +9,12 @@ const giorno = (stile: Intl.DateTimeFormatOptions) => {
 export const dataEstesa = giorno({ day: 'numeric', month: 'long', year: 'numeric' })
 export const dataBreve = giorno({ day: '2-digit', month: '2-digit', year: 'numeric' })
 export const anno = (data: string) => data.slice(0, 4)
+/** Giorno e ora di un momento preciso, nell'ora italiana. */
+export const dataOra = (momento: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(momento))

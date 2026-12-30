@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ContestoSessione } from '../accesso/sessione'
 import { Bozza } from './Bozza'
+import { DettaglioTrattativa } from './DettaglioTrattativa'
 import { Mercato } from './Mercato'
 import { NuovaTrattativa } from './NuovaTrattativa'
 
@@ -93,6 +94,7 @@ beforeEach(() => {
     ],
     sessioni: [{ id: 1, nome: 'Invernale', dal: '2020-01-01', al: null }],
     trattative: [bozza()],
+    trattative_passaggi: [],
   })
 })
 afterEach(cleanup)
@@ -111,6 +113,7 @@ const apri = (
       <MemoryRouter initialEntries={[indirizzo]}>
         <Routes>
           <Route path="mercato" element={<Mercato />} />
+          <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
         </Routes>
@@ -219,7 +222,7 @@ test('una proposta non si riapre, e chi non ha una squadra non tratta', async ()
   expect(await screen.findByText('Questa trattativa è già stata proposta.')).toBeTruthy()
   cleanup()
   apri('/mercato', null)
-  expect(await screen.findByText('proposta')).toBeTruthy()
+  expect(await screen.findByText('proposta', { selector: 'span' })).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Nuova trattativa' })).toBeNull()
 })
 
@@ -240,4 +243,81 @@ test('un riacquisto vietato si vede subito, senza bloccare', async () => {
   premi('Avanti')
   expect(screen.getByText('Riacquisto vietato: Neri')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Proponi' })).toHaveProperty('disabled', false)
+})
+
+const proposta = (altro: object = {}) =>
+  bozza({
+    stato: 'proposta',
+    sessione: 1,
+    effetto_il: '2090-01-07',
+    crediti_altra: 12,
+    giocatori: [{ giocatore: 11, da: 1, dati: { nome: 'Verdi' } }],
+    ...altro,
+  })
+const PASSAGGI = [
+  {
+    id: 1,
+    trattativa: 7,
+    stato: 'proposta',
+    quando: '2026-08-12T10:10:00Z',
+    utenti: { nome: 'Marta' },
+  },
+]
+
+test('i filtri del mercato si sommano e si ritrovano tornando dal dettaglio', async () => {
+  tabelle.trattative = [
+    proposta(),
+    proposta({
+      id: 8,
+      stato: 'annullata',
+      giocatori: [{ giocatore: 21, da: 2, dati: { nome: 'Neri' } }],
+    }),
+  ]
+  apri('/mercato')
+  await screen.findByText('Verdi per 12 cr')
+  expect(screen.getByRole('option', { name: 'La mia squadra' })).toBeTruthy()
+  const scegli = (nome: string, valore: string) =>
+    fireEvent.change(screen.getByLabelText(nome), { target: { value: valore } })
+  scegli('Squadra', '1')
+  scegli('Stato', 'proposta')
+  expect(screen.queryByText(/Neri/)).toBeNull()
+  fireEvent.click(screen.getByText('Verdi per 12 cr'))
+  await screen.findByText('Percorso')
+  fireEvent.click(screen.getByRole('link', { name: 'Mercato' }))
+  expect(await screen.findByLabelText('Stato')).toHaveProperty('value', 'proposta')
+  scegli('Stato', 'respinta')
+  expect(screen.getByText('Nessuna trattativa con questi filtri.')).toBeTruthy()
+})
+
+test('il dettaglio mostra accordo e percorso, e chi ha proposto può ritirare', async () => {
+  tabelle.trattative = [proposta()]
+  tabelle.trattative_passaggi = PASSAGGI
+  apri('/mercato/7')
+  expect(await screen.findByText('Proposta da Marta')).toBeTruthy()
+  expect(screen.getByText(/12 agosto.*12:10/)).toBeTruthy()
+  expect(screen.getByText('7 gennaio 2090')).toBeTruthy()
+  expect(screen.getByText('12 cr')).toBeTruthy()
+  premi('Ritira')
+  expect(chiamate('trattativa_ritira')).toEqual([])
+  tabelle.trattative = [proposta({ stato: 'annullata' })]
+  premi('Sì, ritira')
+  expect(await screen.findByText('annullata')).toBeTruthy()
+  expect(chiamate('trattativa_ritira')).toEqual([{ p_trattativa: 7, p_correggi: false }])
+  expect(screen.queryByRole('button', { name: 'Ritira' })).toBeNull()
+})
+
+test('modificare una proposta porta alla bozza nuova; gli altri non hanno pulsanti', async () => {
+  tabelle.trattative = [proposta(), bozza({ id: 9 })]
+  tabelle.trattative_passaggi = PASSAGGI
+  apri('/mercato/7', { id: 2, nome: 'Real Prova' })
+  await screen.findByText('Proposta da Marta')
+  expect(screen.queryByRole('button', { name: 'Modifica' })).toBeNull()
+  cleanup()
+  rpc.mockResolvedValue({ data: 9, error: null })
+  apri('/mercato/7')
+  await screen.findByText('Proposta da Marta')
+  premi('Modifica')
+  premi('Sì, modifica')
+  expect(await screen.findByText('Passo 2 di 3: che cosa si scambia')).toBeTruthy()
+  expect(chiamate('trattativa_ritira')).toEqual([{ p_trattativa: 7, p_correggi: true }])
 })

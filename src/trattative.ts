@@ -35,6 +35,46 @@ const pulisci = (t: Letta): Trattativa => ({
   giocatori: t.giocatori.map(({ dati, ...g }) => ({ ...g, nome: dati.nome })),
 })
 
+export type Passaggio = { id: number; stato: StatoTrattativa; quando: string; chi: string | null }
+export type DatiDettaglio = {
+  trattativa: Trattativa
+  passaggi: Passaggio[]
+  sessione: string | null
+  squadre: Map<number, string>
+}
+/** Vuoto se la trattativa non esiste o è la bozza di un altro. */
+export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> {
+  const [trattativa, passaggi, sessioni, squadre] = await Promise.all([
+    supabase
+      .from('trattative')
+      .select(COLONNE)
+      .eq('id', id)
+      .maybeSingle()
+      .overrideTypes<Letta, { merge: false }>(),
+    supabase
+      .from('trattative_passaggi')
+      .select('id, stato, quando, utenti(nome)')
+      .eq('trattativa', id)
+      .order('id')
+      .overrideTypes<
+        (Omit<Passaggio, 'chi'> & { utenti: { nome: string } | null })[],
+        { merge: false }
+      >(),
+    leggiSessioni(),
+    supabase.from('squadre').select('id, nome'),
+  ])
+  const errore = trattativa.error ?? passaggi.error ?? squadre.error
+  if (errore) throw new Error(spiega(errore))
+  if (!trattativa.data) return null
+  const t = pulisci(trattativa.data)
+  return {
+    trattativa: t,
+    passaggi: passaggi.data!.map(({ utenti, ...p }) => ({ ...p, chi: utenti?.nome ?? null })),
+    sessione: sessioni.find((s) => s.id === t.sessione)?.nome ?? null,
+    squadre: new Map(squadre.data!.map((s) => [s.id as number, s.nome as string])),
+  }
+}
+
 export type DatiMercato = {
   trattative: Trattativa[]
   sessioni: SessioneMercato[]
@@ -107,6 +147,10 @@ export const salvaTrattativa = (id: number, s: Scambio) =>
   })
 export const eliminaBozza = (id: number) => chiama('trattativa_elimina_bozza', { p_trattativa: id })
 export const proponi = (id: number) => chiama('trattativa_proponi', { p_trattativa: id })
+
+/** Con "correggi" lo stesso accordo torna in una bozza nuova, e ne restituisce il numero. */
+export const ritira = (id: number, correggi: boolean) =>
+  chiama<number | null>('trattativa_ritira', { p_trattativa: id, p_correggi: correggi })
 
 /** Dal 1° luglio all'asta principale gli accordi valgono dall'asta; negli altri mesi da subito. */
 export const effettoProposto = (asta: string | null, giorno = oggi()) =>
