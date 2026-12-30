@@ -240,8 +240,29 @@ a.pulsante {
 .esito-pagina {
   margin-top: 16px;
 }
-.scelta-file {
+.scelta-file,
+.conferma {
   margin-top: 16px;
+}
+.righe.elenco {
+  margin-bottom: 12px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.dubbio {
+  padding: 12px 0;
+}
+.dubbio small {
+  display: block;
+  color: var(--secondario);
+}
+.dubbio p {
+  margin: 8px 0 12px;
+  font-size: 0.9rem;
+}
+.pulsante[aria-pressed='true'] {
+  border-color: var(--principale);
+  background: var(--principale-chiaro);
 }
 .scheda + .avviso {
   margin-top: 12px;
