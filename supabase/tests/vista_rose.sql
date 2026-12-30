@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 -- Squadre e giocatori inventati. L'asta è il 20 agosto 2026: è U21 chi è nato dopo il 20 agosto 2004.
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -21,9 +21,9 @@ insert into public.tesseramenti (giocatore, squadra, prezzo, dal, al) values
 insert into public.prestiti (tesseramento, squadra, dal, al)
 select id, pg_temp.sq('Due'), null::date, current_date + 5 from public.tesseramenti where giocatore = 900001
 union all select id, pg_temp.sq('Due'), null, current_date - 5 from public.tesseramenti where giocatore = 900002;
-insert into public.contratti (tesseramento, al)
-select id, '2020-06-30'::date from public.tesseramenti where giocatore = 900002
-union all select id, '2090-06-30' from public.tesseramenti where giocatore = 900003;
+insert into public.contratti (tesseramento, al, anni)
+select id, '2020-06-30'::date, 2 from public.tesseramenti where giocatore = 900002
+union all select id, '2090-06-30', 3 from public.tesseramenti where giocatore = 900003;
 insert into public.fotografie (data, momento) values ('2025-06-10', 'giugno'), ('2025-08-20', 'agosto');
 insert into public.fvm (fotografia, giocatore, valore) values ('2025-06-10', 900001, 11), ('2025-08-20', 900001, 12);
 
@@ -40,6 +40,7 @@ select results_eq('select proprietaria, squadra from r where giocatore = 900001'
 select results_eq('select squadra, prestito_al from r where giocatore = 900002', $$ select pg_temp.sq('Uno'), null::date $$, 'finito il prestito torna da solo');
 select is((select contratto_al from r where giocatore = 900002), null, 'un contratto scaduto non compare');
 select is((select contratto_al from r where giocatore = 900003), '2090-06-30'::date, 'uno in corso sì');
+select results_eq('select contratto_anni from r order by giocatore', 'values (null), (null), (3)', 'con la sua durata');
 select is((select fvm from r where giocatore = 900001), 12, 'il FVM è l''ultimo salvato');
 select results_eq('select u21 from r order by giocatore', 'values (false), (true), (null)', 'è U21 chi il giorno dell''asta non ha ancora 22 anni');
 select is((select count(*)::int from r where fvm is null), 2, 'il FVM mancante resta vuoto');

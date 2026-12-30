@@ -15,6 +15,7 @@ const g = (giocatore: number, proprietaria: number, squadra = proprietaria) =>
     prezzo: giocatore,
     prestito_al: squadra === proprietaria ? null : '2099-06-30',
     contratto_al: '2100-06-30',
+    contratto_anni: 3,
   }) as InRosa
 const vedi = (rose: InRosa[], id: number, future: Futura[]) => {
   const limiti = { rosa_min: 0, rosa_max: 40, portieri_min: 0 }
@@ -58,8 +59,14 @@ test('chi è venduto porta via prezzo e perde il contratto; chi va in prestito r
   expect(prevista.ceduti).toEqual([])
   const altra = vedi(rose, 2, future).prevista
   expect(altra.rosa).toMatchObject([
-    { giocatore: 10, contratto_al: null, prestito_al: null, mossa: { tipo: 'In arrivo' } },
-    { giocatore: 20, prestito_al: '2100-06-30', contratto_al: '2100-06-30' },
+    {
+      giocatore: 10,
+      contratto_al: null,
+      contratto_anni: null,
+      prestito_al: null,
+      mossa: { tipo: 'In arrivo' },
+    },
+    { giocatore: 20, prestito_al: '2100-06-30', contratto_al: '2100-06-30', contratto_anni: 3 },
   ])
   expect(altra.valore).toBe(10)
 })

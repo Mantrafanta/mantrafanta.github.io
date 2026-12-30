@@ -45,6 +45,7 @@ const giocatore = (id: number, nome: string, altro: object = {}) => ({
   prezzo: 10,
   prestito_al: null,
   contratto_al: null,
+  contratto_anni: null,
   fvm: 12,
   u21: false,
   ...altro,
@@ -66,7 +67,7 @@ beforeEach(() => {
     ],
     utenti: [{ nome: 'Marta', squadra: 2 }],
     rose: [
-      giocatore(11, 'Bianchi', { contratto_al: '2028-06-30' }),
+      giocatore(11, 'Bianchi', { contratto_al: '2028-06-30', contratto_anni: 3 }),
       giocatore(12, 'Neri', { reparto: 'P', ruoli: ['POR'], prezzo: 1200, u21: true }),
       giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30' }),
       giocatore(21, 'Verdi', { proprietaria: 2, squadra: 2, fvm: null, serie_a: null, u21: null }),
@@ -131,7 +132,7 @@ test('la rosa mostra limiti, reparti, contratti e prestiti', async () => {
   apri('/rose/1')
   expect(await screen.findByText('2/3')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Portieri' })).toBeTruthy()
-  expect(screen.getByText('Contratto 2028')).toBeTruthy()
+  expect(screen.getByText('3 ANNI')).toBeTruthy()
   expect(screen.getByText('U21', { selector: 'span' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'In prestito ad altre squadre' })).toBeTruthy()
   expect(screen.getByText('In prestito a Real Prova fino al 30 giugno 2027')).toBeTruthy()
@@ -266,13 +267,19 @@ test('la scheda mostra situazione, costi, FVM e passaggi', async () => {
 test('sotto contratto la conferma non serve, e senza FVM lo svincolo non si calcola', async () => {
   Object.assign(scheda, {
     giocatori: { nome: 'Bianchi', ruoli: ['DC'], serie_a: null, nato_il: '2000-01-01' },
-    oggi: giocatore(11, 'Bianchi', { contratto_al: '2028-06-30', serie_a: null, fvm: null }),
+    oggi: giocatore(11, 'Bianchi', {
+      contratto_al: '2028-06-30',
+      contratto_anni: 3,
+      serie_a: null,
+      fvm: null,
+    }),
     costi: { conferma: null, svincolo: null },
   })
   tabelle.fvm = []
   tabelle.tesseramenti = []
   apri('/rose/giocatore/11')
-  expect(await screen.findByText('Scade il 30 giugno 2028.')).toBeTruthy()
+  expect(await screen.findByText('Sotto contratto: 3 ANNI')).toBeTruthy()
+  expect(screen.getByText('Scade il 30 giugno 2028.')).toBeTruthy()
   expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
   expect(screen.getByText('Non calcolabile: manca il FVM')).toBeTruthy()
   expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 -- Squadre, persone e giocatori inventati. Id alti, per non incontrare quelli veri.
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -53,6 +53,8 @@ select lives_ok($$ insert into public.prestiti (tesseramento, squadra, dal, al) 
   'dal giorno dopo se ne può fare un altro');
 select throws_ok($$ insert into public.contratti (tesseramento, al) select id, '2028-06-29' from t $$,
   '23514', null, 'un contratto scade il 30 giugno');
+select throws_ok($$ insert into public.contratti (tesseramento, al, anni) select id, '2028-06-30', 4 from t $$,
+  '23514', null, 'e dura 2 o 3 anni');
 select lives_ok($$ insert into public.contratti (tesseramento, al) select id, '2028-06-30' from t $$, 'un contratto si registra');
 select throws_ok($$ insert into public.contratti (tesseramento, dal, al) select id, '2027-07-01', '2029-06-30' from t $$,
   '23P01', null, 'ma uno alla volta');
