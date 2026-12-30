@@ -106,11 +106,11 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
           <h2>Da registrare a parte</h2>
           <p className="nota-pagina">
             Trattative, svincoli e altri prestiti non si salvano da questo file: le rose dell'app
-            restano come sono. Se la trattativa è già registrata, la trovi collegata.
+            restano come sono. Se l'operazione è già registrata, la trovi collegata.
           </p>
           <ul className="righe">
-            {altrove.map((d) => (
-              <Giocatore key={d.chiave} nome={d.nome} nota={d.nota} trattativa={d.trattativa} />
+            {altrove.map(({ chiave, ...d }) => (
+              <Giocatore key={chiave} {...d} />
             ))}
           </ul>
         </section>
@@ -211,6 +211,18 @@ function Dubbio(p: {
           scelte={[
             { testo: `Sì, è in prestito a ${c.a}`, valore: SI },
             { testo: 'No, non registrarlo', valore: NO },
+          ]}
+        />
+      )
+    case 'svincolato':
+      return (
+        <Domanda
+          {...comuni}
+          titolo={`${c.squadra} ha ripreso ${c.nome}?`}
+          nota={`Nell'app è svincolato dal ${c.il}, nel file c'è ancora. Nella stessa sessione non si può riprendere (regolamento, punto 8).`}
+          scelte={[
+            { testo: 'No, Leghe non è aggiornato', valore: NO },
+            { testo: 'Sì, è un nuovo acquisto', valore: SI },
           ]}
         />
       )

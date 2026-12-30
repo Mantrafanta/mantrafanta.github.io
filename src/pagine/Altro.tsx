@@ -15,7 +15,12 @@ export function Altro() {
           nota="Slot usati e dichiarazione estiva"
           a="/altro/contratti"
         />
-        <Riga icona="esci" titolo="Svincoli" />
+        <Riga
+          icona="esci"
+          titolo="Svincoli"
+          nota="Quanto si recupera, con o senza sostituto"
+          a="/altro/svincoli"
+        />
         <Riga icona="scudo" titolo="Clausole rescissorie" />
       </Sezione>
       <Sezione titolo="La Lega">

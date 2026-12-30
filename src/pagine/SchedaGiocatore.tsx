@@ -77,6 +77,11 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
       <div className="colonne">
         <div>
           {g && <Costi s={s} />}
+          {g && (triumvirato || squadra?.id === g.proprietaria) && (
+            <Link className="pulsante secondario" to={`/altro/svincoli?giocatore=${g.giocatore}`}>
+              Svincola
+            </Link>
+          )}
           <section>
             <h2>FVM di Lega</h2>
             {s.fvm.length > 0 ? (
