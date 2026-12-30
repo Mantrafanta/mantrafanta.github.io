@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(18);
 
 -- Persone, squadre e giocatori inventati
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -58,7 +58,23 @@ select results_eq('select giocatore, squadra, prezzo, dal from public.tesseramen
 select is((select prezzo from public.tesseramenti where giocatore = 900003 and al is not null), 30, 'il passaggio precedente resta com''era');
 select is((select count(*)::int from interno.registro where tabella = 'tesseramenti' and motivo like 'Caricamento %'), 3,
   'il registro collega le modifiche al caricamento');
-select is_empty('select * from public.movimenti where squadra in (select id from sq)', 'i crediti non cambiano');
+select results_eq('select squadra, importo, descrizione from public.movimenti where squadra in (select id from sq)',
+  $$ values (pg_temp.sq('Due'), -5, 'Bianchi') $$,
+  'chi compra spende il prezzo; correggere quello di chi era già in rosa non tocca i crediti');
+create function pg_temp.budget(p text) returns bigint language sql as $$ select sum(attuale) from public.budget where squadra = pg_temp.sq(p) $$;
+select is(pg_temp.budget('Due'), 0::bigint, 'un acquisto non cambia il budget: passa dai crediti alla rosa');
+set local role authenticated;
+select public.rose_importa('rose2.xlsx', repeat('c', 64), null, '[]',
+  jsonb_build_array(jsonb_build_object('giocatore', 900002, 'squadra', pg_temp.sq('Due'), 'prima', 5, 'prezzo', 8)));
+reset role;
+select is((select sum(importo)::int from public.movimenti where squadra = pg_temp.sq('Due')), -8,
+  'se era un acquisto fatto nell''app, il prezzo corretto cambia anche i crediti');
+set local role authenticated;
+select public.caricamento_annulla(max(id)) from public.caricamenti;
+select public.caricamento_annulla(max(id)) from public.caricamenti where annullato_il is null;
+reset role;
+select results_eq($$ select sum(importo)::int, count(*)::int from public.movimenti where squadra = pg_temp.sq('Due') $$,
+  'values (0, 4)', 'annullando i file i crediti tornano, con movimenti contrari');
 
 select * from finish();
 rollback;
