@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useUtente } from '../accesso/sessione'
 import { useAzione, useDati } from '../dati'
-import type { Diritto } from '../diritti'
 import {
   approva,
   controllaProposta,
@@ -14,7 +12,6 @@ import {
 } from '../trattative'
 import { Avviso } from './Avviso'
 import { Campo } from './Campo'
-import { RispostaRecompra } from './Diritti'
 import { EffettoTrattativa } from './EffettoTrattativa'
 import { MostraEsito, StatoLettura } from './Esito'
 
@@ -26,17 +23,11 @@ export function Verifiche(p: {
   carica: () => Promise<unknown>
 }) {
   const { dati, errore, carica } = useDati(leggiContesto)
-  const mia = useUtente().squadra?.id
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
   const v = controllaProposta(dati, p.t)
-  const daRispondere = (d: Diritto) =>
-    d.terzo === p.t.id && d.titolare === mia && d.stato === 'aperto'
   return (
     <>
       <EffettoTrattativa lati={v.lati} comuni={v.comuni} />
-      {dati.recompra.filter(daRispondere).map((d) => (
-        <RispostaRecompra key={d.id} d={d} carica={carica} />
-      ))}
       {v.persi.length > 0 && (
         <div className="conferma">
           <Avviso tono="errore" titolo="Non si può più approvare">

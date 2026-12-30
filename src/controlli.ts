@@ -1,5 +1,4 @@
-import type { Diritto } from './diritti'
-import { dataEstesa, numero } from './formato'
+import { numero } from './formato'
 import { dopoMesi } from './prestiti'
 import { fuoriLimite, type InRosa, type Limiti } from './rose'
 import type { SessioneMercato } from './sessioni'
@@ -82,29 +81,4 @@ export function controllaPrestito(g: Scambiato, effetto: string | null): Control
         ? 'Dura meno di 6 mesi e non finisce il 30 giugno.'
         : null
   return testo ? [{ titolo: `Durata del prestito di ${g.nome}`, testo, regola: '13.5' }] : []
-}
-
-/** Chi ha una recompra può riprendersi il giocatore prima che vada a un terzo. */
-export function controllaRecompra(
-  g: Scambiato,
-  t: Pick<Trattativa, 'id' | 'proponente' | 'altra'>,
-  recompra: Diritto[],
-  squadra: (id: number) => string | undefined,
-): Controllo[] {
-  return recompra
-    .filter(
-      (d) =>
-        d.giocatore === g.giocatore &&
-        d.stato === 'aperto' &&
-        d.titolare !== t.proponente &&
-        d.titolare !== t.altra,
-    )
-    .map((d) => ({
-      titolo: `${squadra(d.titolare)} ha la recompra su ${g.nome}`,
-      testo:
-        d.terzo === t.id && d.terzo_entro
-          ? `Può riprenderlo fino al ${dataEstesa(d.terzo_entro)}. Fino ad allora si approva solo se rinuncia.`
-          : 'Dalla proposta ha qualche giorno per riprenderlo.',
-      regola: '13.5',
-    }))
 }

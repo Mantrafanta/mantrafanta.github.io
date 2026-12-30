@@ -66,7 +66,8 @@ const bozza = (altro: object = {}) => ({
   stato: 'bozza',
   sessione: null,
   giocatori: [],
-  condizioni: [],
+  condizioni: null,
+  controllo_il: null,
   ...altro,
 })
 
@@ -87,6 +88,7 @@ beforeEach(() => {
     rose: [
       giocatore(11, 'Verdi', 1),
       giocatore(12, 'Prestato', 1, { squadra: 2, prestito_al: '2090-06-30' }),
+      giocatore(13, 'Altrove', 1, { squadra: 3, prestito_al: '2090-06-30' }),
       giocatore(21, 'Neri', 2, { contratto_al: '2090-06-30', prezzo: 30 }),
     ],
     budget: [{ squadra: 1, voce: 'gol', attuale: 5, previsto: 5 }],
@@ -99,7 +101,6 @@ beforeEach(() => {
     trattative: [bozza()],
     trattative_passaggi: [],
     movimenti: [],
-    diritti: [],
   })
 })
 afterEach(cleanup)
@@ -141,7 +142,7 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', true)
 
   premi('Aggiungi un giocatore di Atletico Esempio')
-  expect(screen.queryByRole('button', { name: /Prestato/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Altrove/ })).toBeNull()
   premi(/Verdi/)
   premi('Aggiungi un giocatore di Real Prova')
   premi(/Neri/)
@@ -173,10 +174,10 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(rpc.mock.calls.at(-1)![0]).toBe('trattativa_proponi')
 })
 
-test('una condizione si aggiunge, si salva e si toglie', async () => {
+test('le condizioni sono un testo libero, con il giorno in cui controllarle', async () => {
   tabelle.trattative = [
     bozza({
-      giocatori: [{ giocatore: 11, da: 1, dati: { nome: 'Verdi' } }],
+      giocatori: [{ giocatore: 11, da: 1, prestito_al: null, dati: { nome: 'Verdi' } }],
       effetto_il: '2090-01-07',
     }),
   ]
@@ -184,38 +185,23 @@ test('una condizione si aggiunge, si salva e si toglie', async () => {
   await screen.findByText('Verdi')
   premi('Avanti')
   expect(screen.getByText('Passo 3 di 4: condizioni')).toBeTruthy()
-  premi('Aggiungi una condizione')
-  const scrivi = (campo: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
-  scrivi('Tipo', 'evento')
-  scrivi('Chi paga', '2')
-  scrivi('Crediti ogni volta', '1')
-  scrivi('Massimo in tutto', '11')
-  scrivi('Per ogni', 'presenza')
-  // Scadenza e giocatore sono già proposti.
-  premi('Aggiungi')
-  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
-  expect(screen.getByText('Verdi, entro il 30 giugno 2090, paga Real Prova')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', false)
+  fireEvent.change(screen.getByLabelText('Che cosa avete deciso'), {
+    target: { value: '3 crediti se fa 30 presenze' },
+  })
+  expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', true)
+  fireEvent.change(screen.getByLabelText('Quando controllarle'), {
+    target: { value: '2090-06-30' },
+  })
+  premi('Avanti')
+  expect(screen.getByText('3 crediti se fa 30 presenze')).toBeTruthy()
+  expect(screen.getByText('Da controllare il 30 giugno 2090')).toBeTruthy()
   await waitFor(() =>
     expect(chiamate('trattativa_salva').at(-1)).toMatchObject({
-      p_condizioni: [
-        {
-          tipo: 'evento',
-          giocatore: 11,
-          paga: 2,
-          importo: 1,
-          massimo: 11,
-          scadenza: '2090-06-30',
-          testo: 'presenza',
-        },
-      ],
+      p_condizioni: '3 crediti se fa 30 presenze',
+      p_controllo_il: '2090-06-30',
     }),
   )
-  premi('Avanti')
-  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
-  premi('Indietro')
-  premi('Togli 1 cr per ogni presenza, massimo 11')
-  expect(screen.getByText('Nessuna: l’accordo finisce qui.')).toBeTruthy()
 })
 
 test('la bozza si salva da sola, e se non riesce lo dice', async () => {
@@ -426,7 +412,7 @@ test('per respingere serve un motivo, e la propria squadra la decide un altro', 
 
 test('chi non è più della squadra che cede ferma l’approvazione', async () => {
   tabelle.trattative = [
-    proposta({ giocatori: [{ giocatore: 12, da: 1, dati: { nome: 'Prestato' } }] }),
+    proposta({ giocatori: [{ giocatore: 13, da: 1, dati: { nome: 'Altrove' } }] }),
   ]
   apri('/mercato/7', TERZA, true)
   fireEvent.click(await screen.findByLabelText(/Ufficializzata/))
@@ -463,7 +449,7 @@ test('uno scambio alla pari di prima dell’app si corregge', async () => {
   expect(screen.queryByRole('button', { name: 'Correggi crediti' })).toBeNull()
 })
 
-test('un prestito con riscatto: il diritto segue il giocatore e il suo valore non si sposta', async () => {
+test('in prestito si sposta il giocatore ma non il suo valore', async () => {
   tabelle.trattative = [
     bozza({
       giocatori: [{ giocatore: 11, da: 1, prestito_al: null, dati: { nome: 'Verdi' } }],
@@ -471,89 +457,34 @@ test('un prestito con riscatto: il diritto segue il giocatore e il suo valore no
     }),
   ]
   apri('/mercato/bozza/7')
-  const scrivi = (campo: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
   await screen.findByText('Verdi')
-  scrivi('Come passa Verdi', 'prestito')
+  fireEvent.change(screen.getByLabelText('Come passa Verdi'), { target: { value: 'prestito' } })
   expect(screen.getByLabelText('Fine del prestito di Verdi')).toHaveProperty('value', '2090-06-30')
   premi('Avanti')
-  premi('Aggiungi una condizione')
-  expect(screen.queryByRole('option', { name: 'Recompra' })).toBeNull()
-  scrivi('Tipo', 'riscatto')
-  expect(screen.getByText('Lo esercita e lo paga Real Prova.')).toBeTruthy()
-  scrivi('Crediti', '20')
-  premi('Aggiungi')
-  expect(screen.getByText('Diritto di riscatto a 20 cr')).toBeTruthy()
-  expect(screen.getByText('Verdi, entro il 30 giugno 2090, spetta a Real Prova')).toBeTruthy()
   premi('Avanti')
   expect(screen.getByText('Riceve Verdi in prestito')).toBeTruthy()
   // Atletico Esempio: un giocatore in meno in rosa, stesso valore.
-  expect(screen.getAllByText('1 → 0')).toHaveLength(1)
-  expect(screen.getByText('20 → 20')).toBeTruthy()
+  expect(screen.getByText('1 → 0')).toBeTruthy()
+  expect(screen.getAllByText('30 → 30')).toHaveLength(2)
   await waitFor(() =>
     expect(chiamate('trattativa_salva').at(-1)).toMatchObject({
       p_giocatori: [{ giocatore: 11, da: 1, prestito_al: '2090-06-30' }],
-      p_condizioni: [
-        { tipo: 'riscatto', giocatore: 11, paga: 2, importo: 20, scadenza: '2090-06-30' },
-      ],
     }),
   )
-  premi('Indietro')
-  premi('Indietro')
-  scrivi('Come passa Verdi', 'definitivo')
+})
+
+test('chi lo ha in prestito lo può comprare: la rosa resta uguale, il valore passa', async () => {
+  apri('/mercato/bozza/7')
+  await screen.findByText('Atletico Esempio cede')
+  premi('Aggiungi un giocatore di Atletico Esempio')
+  premi(/Prestato/)
   premi('Avanti')
-  expect(screen.getByText('Nessuna: l’accordo finisce qui.')).toBeTruthy()
-})
-
-const recompra = (altro: object = {}) => ({
-  id: 4,
-  trattativa: 7,
-  giocatore: 11,
-  tipo: 'recompra',
-  titolare: 1,
-  cedente: 1,
-  ricevente: 2,
-  entro: '2090-08-21',
-  terzo: null,
-  terzo_entro: null,
-  esercitata_il: null,
-  registrato: false,
-  stato: 'aperto',
-  ...altro,
-})
-
-test('una recompra la esercita solo chi ce l’ha, dopo una conferma', async () => {
-  const condizione = { id: 4, tipo: 'recompra', giocatore: 11, paga: 1, importo: 15 }
-  tabelle.trattative = [
-    proposta({ stato: 'approvata', effetto_il: '2026-01-07', condizioni: [condizione] }),
-  ]
-  tabelle.diritti = [recompra()]
-  apri('/mercato/7', { id: 2, nome: 'Real Prova' })
-  await screen.findByText('Recompra a 15 cr')
-  expect(screen.queryByRole('button', { name: 'Esercita' })).toBeNull()
-  cleanup()
-  apri('/mercato/7')
-  await screen.findByText('Verdi, entro il 21 agosto 2090, spetta a Atletico Esempio')
-  premi('Esercita')
-  expect(screen.getByText(/Atletico Esempio paga 15 cr a Real Prova e Verdi/)).toBeTruthy()
-  expect(chiamate('diritto_esercita')).toEqual([])
-  tabelle.diritti = [recompra({ stato: 'esercitato', esercitata_il: '2027-07-02' })]
-  premi('Sì, esercita')
-  expect(await screen.findByText(/aspetta la data dell’asta principale/)).toBeTruthy()
-  expect(chiamate('diritto_esercita')).toEqual([{ p_diritto: 4 }])
-})
-
-test('chi ha la recompra risponde alla trattativa di un terzo', async () => {
-  tabelle.trattative = [proposta({ altra: 3, proponente: 2 })]
-  tabelle.squadre = [...(tabelle.squadre as object[]), TERZA]
-  tabelle.diritti = [recompra({ trattativa: 5, terzo: 7, terzo_entro: '2090-01-10' })]
-  apri('/mercato/7')
-  expect(await screen.findByText('Atletico Esempio ha la recompra su Verdi')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Vai alla recompra' })).toBeTruthy()
-  premi('Rinuncio')
-  await waitFor(() =>
-    expect(chiamate('recompra_rinuncia')).toEqual([{ p_diritto: 4, p_trattativa: 7 }]),
-  )
+  premi('Avanti')
+  expect(screen.getByText('Riceve Prestato')).toBeTruthy()
+  expect(screen.getByText('1 → 1')).toBeTruthy()
+  expect(screen.getByText('2 → 2')).toBeTruthy()
+  expect(screen.getByText('30 → 20')).toBeTruthy()
+  expect(screen.getByText('30 → 40')).toBeTruthy()
 })
 
 test('il Triumvirato interrompe un prestito con il rimborso o con un sostituto', async () => {
