@@ -67,7 +67,7 @@ function Contenuto({ dati }: { dati: DatiHome }) {
             <ul className="righe conferma">
               {gestione.length > 0 && (
                 <Voce
-                  a="/altro"
+                  a="/altro/gestione"
                   titolo="Gestione della Lega"
                   nota={gestione.map((a) => a.titolo).join('. ')}
                 />

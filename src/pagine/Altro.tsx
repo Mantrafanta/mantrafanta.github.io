@@ -1,4 +1,5 @@
 import { useUtente } from '../accesso/sessione'
+import { diGestione, leggiAvvisi } from '../avvisi'
 import { dichiarazioniAperte, leggiCalendario } from '../calendario'
 import { clausoleAperte } from '../clausole'
 import { CambioPassword } from '../componenti/CambioPassword'
@@ -11,6 +12,7 @@ import { supabase } from '../supabase'
 export function Altro() {
   const { admin, triumvirato } = useUtente()
   const calendario = useDati(leggiCalendario).dati
+  const avvisi = useDati(leggiAvvisi).dati
   return (
     <Pagina titolo="Altro">
       <Sezione titolo="La mia squadra">
@@ -60,73 +62,12 @@ export function Altro() {
       {(admin || triumvirato) && (
         <Sezione titolo="Gestione">
           <Riga
-            icona="orologio"
-            titolo="Stagione"
-            nota="Che cosa fare in ogni fase e i file da caricare"
-            a="/altro/stagione"
+            icona="regola"
+            titolo="Gestione della Lega"
+            nota="Approvazioni, stagione, file e dati"
+            a="/altro/gestione"
+            quante={avvisi?.filter(diGestione).length}
           />
-          {triumvirato && (
-            <>
-              <Riga
-                icona="fatto"
-                titolo="Approvazioni"
-                nota="Trattative e richieste che aspettano il Triumvirato"
-                a="/altro/approvazioni"
-              />
-              <Riga
-                icona="scambio"
-                titolo="Sessioni di mercato"
-                nota="Apertura e chiusura, asta e dichiarazioni"
-                a="/altro/sessioni"
-              />
-              <Riga
-                icona="grafico"
-                titolo="NBA"
-                nota="A giugno riporta la Lega a 7.000"
-                a="/altro/nba"
-              />
-              <Riga
-                icona="home"
-                titolo="FPF e fattore casa"
-                nota="Dopo l’asta decide il fattore casa della nuova stagione"
-                a="/altro/fpf"
-              />
-            </>
-          )}
-          {admin && (
-            <>
-              <Riga
-                icona="esterno"
-                titolo="Dati da Leghe"
-                nota="Gol, classifica finale, gettoni e crediti residui"
-                a="/altro/dati-leghe"
-              />
-              <Riga
-                icona="piu"
-                titolo="Bonus e rettifiche"
-                nota="Coppe, ULMI, multe e correzioni in crediti"
-                a="/altro/bonus"
-              />
-              <Riga
-                icona="persone"
-                titolo="Utenti e ruoli"
-                nota="Inviti, ruoli e sospensioni"
-                a="/altro/utenti"
-              />
-              <Riga
-                icona="regola"
-                titolo="Parametri"
-                nota="Importi, limiti e nomi delle squadre"
-                a="/altro/parametri"
-              />
-              <Riga
-                icona="file"
-                titolo="Importazione file"
-                nota="Lista calciatori, rose e classifica"
-                a="/altro/importazione"
-              />
-            </>
-          )}
         </Sezione>
       )}
       {!giaInstallata() && <Installazione />}

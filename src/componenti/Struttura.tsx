@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { useUtente } from '../accesso/sessione'
 import { useInRete } from '../rete'
 import { Avviso } from './Avviso'
 import { Icona, type NomeIcona } from './Icona'
@@ -15,6 +16,7 @@ const VOCI: { a: string; nome: string; icona: NomeIcona }[] = [
 /** Barra in basso sul telefono, menu laterale sul computer: è lo stesso elemento. */
 export function Struttura() {
   const inRete = useInRete()
+  const { admin, triumvirato } = useUtente()
   const { pathname } = useLocation()
   const navigazione = useNavigationType()
 
@@ -36,6 +38,14 @@ export function Struttura() {
               </NavLink>
             </li>
           ))}
+          {(admin || triumvirato) && (
+            <li className="solo-largo">
+              <NavLink to="/altro/gestione">
+                <Icona nome="regola" />
+                Gestione
+              </NavLink>
+            </li>
+          )}
         </ul>
       </nav>
       <main className="contenuto">
