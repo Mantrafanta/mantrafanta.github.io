@@ -6,6 +6,7 @@ import { StatoLettura } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Numeri } from '../componenti/Numeri'
 import { Pagina } from '../componenti/Pagina'
+import { Stemma } from '../componenti/Stemma'
 import { Tabella, type Colonna } from '../componenti/Tabella'
 import { useDati } from '../dati'
 import { conSegno, dataEstesa, numero } from '../formato'
@@ -40,7 +41,12 @@ function Lega({ dati }: { dati: DatiBilanci }) {
     {
       nome: 'Squadra',
       valore: (s) => s.nome,
-      mostra: (s) => <Link to={`/bilanci/${s.id}`}>{s.nome}</Link>,
+      mostra: (s) => (
+        <Link className="con-stemma" to={`/bilanci/${s.id}`}>
+          <Stemma id={s.id} nome={s.nome} lato={30} />
+          {s.nome}
+        </Link>
+      ),
     },
     { nome: 'Valore rosa', valore: (s) => s.rosa, mostra: (s) => numero(s.rosa) },
     {
@@ -93,6 +99,7 @@ function Lega({ dati }: { dati: DatiBilanci }) {
           {squadre.map((s) => (
             <li key={s.id}>
               <Link className="riga" to={`/bilanci/${s.id}`}>
+                <Stemma id={s.id} nome={s.nome} lato={40} />
                 <span className="riga-testo">
                   <strong>{s.nome}</strong>
                   <small>

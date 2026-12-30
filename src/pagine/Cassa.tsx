@@ -20,6 +20,7 @@ import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { Numeri } from '../componenti/Numeri'
 import { Pagina } from '../componenti/Pagina'
 import { Spunta } from '../componenti/Spunta'
+import { Stemma } from '../componenti/Stemma'
 import { useAzione, useDati } from '../dati'
 import { dataBreve, euro, euroConSegno } from '../formato'
 import { oggi } from '../prestiti'
@@ -58,6 +59,7 @@ function Contenuto({ dati, carica }: Contenuto) {
         {squadre.map((s) => (
           <li key={s.id}>
             <Squadra
+              id={s.id}
               nome={s.nome}
               conto={s.conto}
               aperta={s.id === squadra?.id}
@@ -104,6 +106,7 @@ function Contenuto({ dati, carica }: Contenuto) {
 }
 
 function Squadra(p: {
+  id: number
   nome: string
   conto: ReturnType<typeof contoSquadra>
   aperta: boolean
@@ -115,6 +118,7 @@ function Squadra(p: {
   return (
     <details open={p.aperta}>
       <summary className="riga">
+        <Stemma id={p.id} nome={p.nome} lato={40} />
         <span className="riga-testo">
           <strong>{p.nome}</strong>
           <small>

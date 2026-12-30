@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { StatoLettura } from '../componenti/Esito'
-import { Ruoli } from '../componenti/Giocatore'
+import { nomeRuolo, Ruoli } from '../componenti/Giocatore'
 import { Interruzione } from '../componenti/Interruzione'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { Maglia } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
 import { eta, leggiScheda, type Scheda } from '../giocatore'
@@ -21,7 +22,24 @@ export function SchedaGiocatore() {
       <Link className="indietro" to={squadra ? `/rose/${squadra}` : '/rose'}>
         <Icona nome="indietro" lato={18} /> {squadra ? dati?.squadre[squadra] : 'Rose'}
       </Link>
-      <Pagina titolo={dati?.nome ?? 'Giocatore'}>
+      <Pagina
+        titolo={dati?.nome ?? 'Giocatore'}
+        figura={dati && <Maglia squadra={squadra} testo={nomeRuolo(dati.ruoli[0] ?? '–')} />}
+        sotto={
+          dati &&
+          [dati.serie_a ?? 'Fuori listone', dati.nato_il && `${eta(dati.nato_il)} anni`]
+            .filter(Boolean)
+            .join(', ')
+        }
+        evidenza={
+          dati && (
+            <div className="ruoli-scheda">
+              <Ruoli ruoli={dati.ruoli} />
+              {dati.oggi?.u21 && <span className="etichetta tono-info">U21</span>}
+            </div>
+          )
+        }
+      >
         {dati === undefined ? (
           <StatoLettura errore={errore} carica={carica} />
         ) : dati === null ? (
@@ -39,15 +57,6 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
   const g = s.oggi
   return (
     <>
-      <p className="sottotitolo">
-        {[s.serie_a ?? 'Fuori listone', s.nato_il && `${eta(s.nato_il)} anni`]
-          .filter(Boolean)
-          .join(', ')}
-      </p>
-      <div className="ruoli-scheda">
-        <Ruoli ruoli={s.ruoli} />
-        {g?.u21 && <span className="etichetta tono-info">U21</span>}
-      </div>
       {!g && (
         <Avviso tono="info" titolo="Non è in nessuna rosa">
           Oggi nessuna squadra della Lega lo possiede.

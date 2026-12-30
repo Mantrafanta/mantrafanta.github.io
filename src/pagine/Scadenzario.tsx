@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { StatoLettura } from '../componenti/Esito'
 import { Filtro } from '../componenti/Filtro'
+import { Giorno } from '../componenti/Giorno'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { useDati } from '../dati'
@@ -66,6 +67,7 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
               {voci.map((s) => (
                 <li key={[s.tipo, s.a, s.data, s.titolo].join()}>
                   <Link className="riga" to={s.a}>
+                    <Giorno data={s.data} />
                     <span className="riga-testo">
                       <strong>{s.titolo}</strong>
                       <small>

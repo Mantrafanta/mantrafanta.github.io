@@ -14,6 +14,7 @@ import { Filtro } from '../componenti/Filtro'
 import { Icona } from '../componenti/Icona'
 import { Numeri } from '../componenti/Numeri'
 import { Pagina } from '../componenti/Pagina'
+import { Stemma } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { conSegno, dataBreve, dataEstesa, numero } from '../formato'
 import { nomeStagione, VOCI_FPF, vociFpf } from '../fpf'
@@ -29,14 +30,12 @@ export function BilancioSquadra() {
       <Link className="indietro" to="/bilanci">
         <Icona nome="indietro" lato={18} /> Bilanci
       </Link>
-      <Pagina titolo={squadra?.nome ?? 'Bilancio'}>
-        {!dati ? (
-          <StatoLettura errore={errore} carica={carica} />
-        ) : squadra ? (
-          <>
-            <p className="sottotitolo">
-              {id === mia ? 'La tua squadra' : (squadra.presidente ?? 'Senza presidente nell’app')}
-            </p>
+      <Pagina
+        titolo={squadra?.nome ?? 'Bilancio'}
+        figura={squadra && <Stemma id={id} nome={squadra.nome} lato={64} />}
+        sotto={id === mia ? 'La tua squadra' : (squadra?.presidente ?? 'Senza presidente nell’app')}
+        evidenza={
+          squadra && (
             <Numeri
               voci={[
                 ['Valore rosa', numero(squadra.rosa)],
@@ -44,6 +43,13 @@ export function BilancioSquadra() {
                 ['Fattore casa', conSegno(squadra.fattore)],
               ]}
             />
+          )
+        }
+      >
+        {!dati ? (
+          <StatoLettura errore={errore} carica={carica} />
+        ) : squadra ? (
+          <>
             <p className="nota-pagina">
               {squadra.leghe
                 ? `Crediti letti su Leghe il ${dataEstesa(squadra.leghe.letti_il)}. `

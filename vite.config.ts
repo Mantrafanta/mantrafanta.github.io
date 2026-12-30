@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       includeAssets: ['icona.svg', 'icona-apple.png'],
       manifest: {
         id: '/',
@@ -16,8 +17,8 @@ export default defineConfig({
         lang: 'it',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f3f5f2',
-        theme_color: '#f3f5f2',
+        background_color: '#f2f5f1',
+        theme_color: '#f2f5f1',
         icons: [
           { src: 'icona-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icona-512.png', sizes: '512x512', type: 'image/png' },

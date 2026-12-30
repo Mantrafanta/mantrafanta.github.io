@@ -6,6 +6,7 @@ import { Filtro } from '../componenti/Filtro'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { EtichettaSessione } from '../componenti/StatoMercato'
+import { Stemmi } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { dataBreve } from '../formato'
 import { periodo } from '../sessioni'
@@ -104,6 +105,7 @@ function Elenco({ dati, trattative }: { dati: DatiMercato; trattative: Trattativ
         {trovate.map((t) => (
           <li key={t.id}>
             <Link className="riga" to={`/mercato/${t.id}`} state={{ filtri: filtri.toString() }}>
+              <Stemmi squadre={[t.proponente, t.altra].map((s) => [s, dati.squadre.get(s)])} />
               <span className="riga-testo">
                 <strong>{riassunto(t)}</strong>
                 <small>

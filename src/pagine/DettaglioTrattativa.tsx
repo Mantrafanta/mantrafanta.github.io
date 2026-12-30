@@ -10,6 +10,7 @@ import { Esiti, NuovoEsito } from '../componenti/Esiti'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { Stemma, Stemmi } from '../componenti/Stemma'
 import { useAzione, useDati } from '../dati'
 import { conSegno, dataEstesa, dataOra, numero } from '../formato'
 import { leggiDettaglio, riassunto, ritira, statoMostrato, type DatiDettaglio } from '../trattative'
@@ -32,7 +33,23 @@ export function DettaglioTrattativa() {
       >
         <Icona nome="indietro" lato={18} /> {dati?.sessione ?? 'Mercato'}
       </Link>
-      <Pagina titolo={t ? riassunto(t) : 'Trattativa'}>
+      <Pagina
+        titolo={t ? riassunto(t) : 'Trattativa'}
+        figura={
+          t &&
+          t.stato !== 'bozza' && (
+            <Stemmi squadre={[t.proponente, t.altra].map((s) => [s, dati.squadre.get(s)])} />
+          )
+        }
+        sotto={
+          t && (
+            <>
+              <EtichettaStato t={t} />{' '}
+              {dati.sessione ?? (t.codice && `${t.codice}, di prima dell’app`)}
+            </>
+          )
+        }
+      >
         {dati === undefined ? (
           <StatoLettura errore={errore} carica={carica} />
         ) : dati === null ? (
@@ -57,9 +74,6 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
   const coinvolta = mia || squadra?.id === t.altra
   return (
     <>
-      <p className="sottotitolo">
-        <EtichettaStato t={t} /> {dati.sessione ?? (t.codice && `${t.codice}, di prima dell’app`)}
-      </p>
       <div className="colonne">
         <div>
           <Cede dati={dati} squadra={t.proponente} crediti={t.crediti_proponente} />
@@ -155,7 +169,10 @@ function Cede(p: { dati: DatiDettaglio; squadra: number; crediti: number }) {
   const giocatori = p.dati.trattativa.giocatori.filter((g) => g.da === p.squadra)
   return (
     <section>
-      <h2>{p.dati.squadre.get(p.squadra)} cede</h2>
+      <h2 className="con-stemma">
+        <Stemma id={p.squadra} nome={p.dati.squadre.get(p.squadra) ?? ''} lato={26} />
+        {p.dati.squadre.get(p.squadra)} cede
+      </h2>
       <ul className="righe">
         {giocatori.map((g) => (
           <li key={g.giocatore}>
