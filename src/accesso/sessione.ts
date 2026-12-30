@@ -17,6 +17,10 @@ export type Sessione =
 
 export const ContestoSessione = createContext<Sessione>({ stato: 'caricamento' })
 
+/** Rilegge il profilo, per esempio dopo che un ruolo è cambiato. */
+export const ContestoAggiorna = createContext<() => Promise<void>>(async () => {})
+export const useAggiornaSessione = () => useContext(ContestoAggiorna)
+
 export const useSessione = () => useContext(ContestoSessione)
 
 /** Da usare nelle pagine che si vedono solo dopo l'accesso. */

@@ -5,6 +5,7 @@ import { giaInstallata, useInstallazione } from '../installazione'
 import { supabase } from '../supabase'
 
 export function Altro() {
+  const { admin } = useUtente()
   return (
     <Pagina titolo="Altro">
       <Sezione titolo="La mia squadra">
@@ -24,6 +25,16 @@ export function Altro() {
           a="https://leghe.fantacalcio.it/mantrafanta"
         />
       </Sezione>
+      {admin && (
+        <Sezione titolo="Gestione">
+          <Riga
+            icona="persone"
+            titolo="Utenti e ruoli"
+            nota="Inviti, ruoli e sospensioni"
+            a="/altro/utenti"
+          />
+        </Sezione>
+      )}
       {!giaInstallata() && <Installazione />}
       <Account />
     </Pagina>

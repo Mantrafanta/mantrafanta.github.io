@@ -118,6 +118,9 @@ a {
 .scheda > * + * {
   margin-top: 12px;
 }
+.scheda > [role='status']:empty + * {
+  margin-top: 0;
+}
 .righe {
   margin: 0;
   padding: 0 12px;
@@ -176,6 +179,11 @@ a {
   font-weight: 700;
   cursor: pointer;
 }
+a.pulsante {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
 .pulsante:disabled {
   background: #dde3de;
   color: #74827a;
@@ -199,7 +207,8 @@ a {
   font-size: 0.85rem;
   font-weight: 700;
 }
-.campo input {
+.campo input,
+.campo select {
   width: 100%;
   height: 48px;
   padding: 0 14px;
@@ -221,6 +230,86 @@ a {
 }
 .nota {
   text-align: center;
+}
+
+/* Gestione */
+.sottotitolo,
+.attesa {
+  margin: -10px 0 16px;
+  color: var(--secondario);
+}
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.etichette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+summary.riga {
+  cursor: pointer;
+}
+summary.riga::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: solid var(--secondario);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+details[open] > summary.riga::after {
+  transform: rotate(-135deg);
+}
+summary.riga::-webkit-details-marker {
+  display: none;
+}
+.dettaglio {
+  max-width: 480px;
+  padding: 8px 4px 20px;
+}
+.dettaglio > * + * {
+  margin-top: 16px;
+}
+.dettaglio .nota {
+  text-align: left;
+}
+.link-pronto {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--principale-chiaro);
+}
+.spunta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.spunta input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--principale);
+}
+.spunta strong,
+.spunta small {
+  display: block;
+}
+.spunta small {
+  color: var(--secondario);
+}
+.spunta + .azioni,
+.spunta + .pulsante,
+.spunta + [role='status'] {
+  margin-top: 12px;
 }
 
 /* Schermate prima dell'accesso */

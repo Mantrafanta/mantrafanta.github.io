@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Icona, type NomeIcona } from './Icona'
 
 export function Sezione({ titolo, children }: { titolo: string; children: ReactNode }) {
@@ -14,6 +15,7 @@ type Riga = { icona: NomeIcona; titolo: string; nota?: string; a?: string }
 
 /** Senza indirizzo la voce è visibile ma non ancora utilizzabile. */
 export function Riga({ icona, titolo, nota, a }: Riga) {
+  const interna = a?.startsWith('/')
   const contenuto = (
     <>
       <Icona nome={icona} lato={22} />
@@ -21,17 +23,30 @@ export function Riga({ icona, titolo, nota, a }: Riga) {
         <strong>{titolo}</strong>
         {nota && <small>{nota}</small>}
       </span>
-      {a ? <Icona nome="esterno" lato={18} /> : <span className="etichetta">In arrivo</span>}
+      {a ? (
+        <Icona nome={interna ? 'avanti' : 'esterno'} lato={18} />
+      ) : (
+        <span className="etichetta">In arrivo</span>
+      )}
     </>
   )
+  if (!a) {
+    return (
+      <li>
+        <div className="riga spenta">{contenuto}</div>
+      </li>
+    )
+  }
   return (
     <li>
-      {a ? (
+      {interna ? (
+        <Link className="riga" to={a}>
+          {contenuto}
+        </Link>
+      ) : (
         <a className="riga" href={a} target="_blank" rel="noreferrer">
           {contenuto}
         </a>
-      ) : (
-        <div className="riga spenta">{contenuto}</div>
       )}
     </li>
   )

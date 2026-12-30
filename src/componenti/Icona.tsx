@@ -12,6 +12,10 @@ const TRACCIATI = {
   euro: 'M18 6a7 7 0 1 0 0 12M4 10.5h9M4 13.5h9',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5',
   esterno: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  persone:
+    'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.5 2.7 3.5 5.5',
+  avanti: 'M9 5l7 7-7 7',
+  fatto: 'M5 12.5l4.5 4.5L19 7.5',
   piu: 'M12 5v14M5 12h14',
 } as const
 
