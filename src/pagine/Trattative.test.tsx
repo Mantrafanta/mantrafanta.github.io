@@ -7,6 +7,7 @@ import { Bozza } from './Bozza'
 import { DettaglioTrattativa } from './DettaglioTrattativa'
 import { Mercato } from './Mercato'
 import { NuovaTrattativa } from './NuovaTrattativa'
+import { SchedaGiocatore } from './SchedaGiocatore'
 
 const { rpc, tabelle } = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -65,7 +66,8 @@ const bozza = (altro: object = {}) => ({
   stato: 'bozza',
   sessione: null,
   giocatori: [],
-  condizioni: [],
+  condizioni: null,
+  controllo_il: null,
   ...altro,
 })
 
@@ -86,6 +88,7 @@ beforeEach(() => {
     rose: [
       giocatore(11, 'Verdi', 1),
       giocatore(12, 'Prestato', 1, { squadra: 2, prestito_al: '2090-06-30' }),
+      giocatore(13, 'Altrove', 1, { squadra: 3, prestito_al: '2090-06-30' }),
       giocatore(21, 'Neri', 2, { contratto_al: '2090-06-30', prezzo: 30 }),
     ],
     budget: [{ squadra: 1, voce: 'gol', attuale: 5, previsto: 5 }],
@@ -121,6 +124,7 @@ const apri = (
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
+          <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
         </Routes>
       </MemoryRouter>
     </ContestoSessione>,
@@ -138,7 +142,7 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', true)
 
   premi('Aggiungi un giocatore di Atletico Esempio')
-  expect(screen.queryByRole('button', { name: /Prestato/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Altrove/ })).toBeNull()
   premi(/Verdi/)
   premi('Aggiungi un giocatore di Real Prova')
   premi(/Neri/)
@@ -163,17 +167,17 @@ test('dalla scelta della squadra alla proposta', async () => {
     p_crediti_altra: 0,
     p_effetto_il: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as string,
     p_giocatori: [
-      { giocatore: 11, da: 1 },
-      { giocatore: 21, da: 2 },
+      { giocatore: 11, da: 1, prestito_al: null },
+      { giocatore: 21, da: 2, prestito_al: null },
     ],
   })
   expect(rpc.mock.calls.at(-1)![0]).toBe('trattativa_proponi')
 })
 
-test('una condizione si aggiunge, si salva e si toglie', async () => {
+test('le condizioni sono un testo libero, con il giorno in cui controllarle', async () => {
   tabelle.trattative = [
     bozza({
-      giocatori: [{ giocatore: 11, da: 1, dati: { nome: 'Verdi' } }],
+      giocatori: [{ giocatore: 11, da: 1, prestito_al: null, dati: { nome: 'Verdi' } }],
       effetto_il: '2090-01-07',
     }),
   ]
@@ -181,38 +185,23 @@ test('una condizione si aggiunge, si salva e si toglie', async () => {
   await screen.findByText('Verdi')
   premi('Avanti')
   expect(screen.getByText('Passo 3 di 4: condizioni')).toBeTruthy()
-  premi('Aggiungi una condizione')
-  const scrivi = (campo: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
-  scrivi('Tipo', 'evento')
-  scrivi('Chi paga', '2')
-  scrivi('Crediti ogni volta', '1')
-  scrivi('Massimo in tutto', '11')
-  scrivi('Per ogni', 'presenza')
-  // Scadenza e giocatore sono già proposti.
-  premi('Aggiungi')
-  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
-  expect(screen.getByText('Verdi, entro il 30 giugno 2090, paga Real Prova')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', false)
+  fireEvent.change(screen.getByLabelText('Che cosa avete deciso'), {
+    target: { value: '3 crediti se fa 30 presenze' },
+  })
+  expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', true)
+  fireEvent.change(screen.getByLabelText('Quando controllarle'), {
+    target: { value: '2090-06-30' },
+  })
+  premi('Avanti')
+  expect(screen.getByText('3 crediti se fa 30 presenze')).toBeTruthy()
+  expect(screen.getByText('Da controllare il 30 giugno 2090')).toBeTruthy()
   await waitFor(() =>
     expect(chiamate('trattativa_salva').at(-1)).toMatchObject({
-      p_condizioni: [
-        {
-          tipo: 'evento',
-          giocatore: 11,
-          paga: 2,
-          importo: 1,
-          massimo: 11,
-          scadenza: '2090-06-30',
-          testo: 'presenza',
-        },
-      ],
+      p_condizioni: '3 crediti se fa 30 presenze',
+      p_controllo_il: '2090-06-30',
     }),
   )
-  premi('Avanti')
-  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
-  premi('Indietro')
-  premi('Togli 1 cr per ogni presenza, massimo 11')
-  expect(screen.getByText('Nessuna: l’accordo finisce qui.')).toBeTruthy()
 })
 
 test('la bozza si salva da sola, e se non riesce lo dice', async () => {
@@ -423,7 +412,7 @@ test('per respingere serve un motivo, e la propria squadra la decide un altro', 
 
 test('chi non è più della squadra che cede ferma l’approvazione', async () => {
   tabelle.trattative = [
-    proposta({ giocatori: [{ giocatore: 12, da: 1, dati: { nome: 'Prestato' } }] }),
+    proposta({ giocatori: [{ giocatore: 13, da: 1, dati: { nome: 'Altrove' } }] }),
   ]
   apri('/mercato/7', TERZA, true)
   fireEvent.click(await screen.findByLabelText(/Ufficializzata/))
@@ -458,4 +447,95 @@ test('uno scambio alla pari di prima dell’app si corregge', async () => {
   apri('/mercato/7')
   await screen.findByText('effettiva')
   expect(screen.queryByRole('button', { name: 'Correggi crediti' })).toBeNull()
+})
+
+test('in prestito si sposta il giocatore ma non il suo valore', async () => {
+  tabelle.trattative = [
+    bozza({
+      giocatori: [{ giocatore: 11, da: 1, prestito_al: null, dati: { nome: 'Verdi' } }],
+      effetto_il: '2090-01-07',
+    }),
+  ]
+  apri('/mercato/bozza/7')
+  await screen.findByText('Verdi')
+  fireEvent.change(screen.getByLabelText('Come passa Verdi'), { target: { value: 'prestito' } })
+  expect(screen.getByLabelText('Fine del prestito di Verdi')).toHaveProperty('value', '2090-06-30')
+  premi('Avanti')
+  premi('Avanti')
+  expect(screen.getByText('Riceve Verdi in prestito')).toBeTruthy()
+  // Atletico Esempio: un giocatore in meno in rosa, stesso valore.
+  expect(screen.getByText('1 → 0')).toBeTruthy()
+  expect(screen.getAllByText('30 → 30')).toHaveLength(2)
+  await waitFor(() =>
+    expect(chiamate('trattativa_salva').at(-1)).toMatchObject({
+      p_giocatori: [{ giocatore: 11, da: 1, prestito_al: '2090-06-30' }],
+    }),
+  )
+})
+
+test('chi lo ha in prestito lo può comprare: la rosa resta uguale, il valore passa', async () => {
+  apri('/mercato/bozza/7')
+  await screen.findByText('Atletico Esempio cede')
+  premi('Aggiungi un giocatore di Atletico Esempio')
+  premi(/Prestato/)
+  premi('Avanti')
+  premi('Avanti')
+  expect(screen.getByText('Riceve Prestato')).toBeTruthy()
+  expect(screen.getByText('1 → 1')).toBeTruthy()
+  expect(screen.getByText('2 → 2')).toBeTruthy()
+  expect(screen.getByText('30 → 20')).toBeTruthy()
+  expect(screen.getByText('30 → 40')).toBeTruthy()
+})
+
+test('il Triumvirato interrompe un prestito con il rimborso o con un sostituto', async () => {
+  Object.assign(tabelle, {
+    giocatori: [{ id: 12, nome: 'Prestato', ruoli: ['DC'], serie_a: null, nato_il: null }],
+    costi: [],
+    fvm: [],
+    tesseramenti: [],
+    prestiti: [
+      {
+        id: 30,
+        trattative: {
+          proponente: 1,
+          crediti_proponente: 0,
+          crediti_altra: 9,
+          trattative_giocatori: [{ giocatore: 12 }],
+        },
+      },
+    ],
+    parametri: [
+      ...(tabelle.parametri as object[]),
+      { stagione: 2026, chiave: 'prestito_interrotto_percento', valore: 50 },
+    ],
+  })
+  apri('/rose/giocatore/12', TERZA)
+  await screen.findByText('In prestito a Real Prova')
+  expect(screen.queryByRole('button', { name: 'Interrompi il prestito' })).toBeNull()
+  cleanup()
+  apri('/rose/giocatore/12', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Interrompi il prestito' }))
+  expect(await screen.findByText('Atletico Esempio restituisce 5 cr a Real Prova.')).toBeTruthy()
+  premi('Interrompi')
+  await waitFor(() =>
+    expect(chiamate('prestito_interrompi')).toMatchObject([
+      { p_prestito: 30, p_costo: 9, p_sostituto: null },
+    ]),
+  )
+  expect(await screen.findByText('Prestito interrotto')).toBeTruthy()
+  cleanup()
+  apri('/rose/giocatore/12', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Interrompi il prestito' }))
+  await screen.findByText('Atletico Esempio restituisce 5 cr a Real Prova.')
+  fireEvent.change(screen.getByLabelText('Che cosa ha scelto Real Prova'), {
+    target: { value: 'sostituto' },
+  })
+  fireEvent.change(screen.getByLabelText('Sostituto'), { target: { value: '11' } })
+  premi('Interrompi')
+  await waitFor(() =>
+    expect(chiamate('prestito_interrompi').at(-1)).toMatchObject({
+      p_costo: null,
+      p_sostituto: 11,
+    }),
+  )
 })

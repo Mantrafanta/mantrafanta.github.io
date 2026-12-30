@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
-import { ElencoCondizioni, ScriviCondizioni } from '../componenti/Condizioni'
+import { MostraCondizioni, ScriviCondizioni } from '../componenti/Condizioni'
 import { Controlli, EffettoTrattativa } from '../componenti/EffettoTrattativa'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { Ruoli } from '../componenti/Giocatore'
@@ -11,7 +11,8 @@ import { Pagina } from '../componenti/Pagina'
 import { Passi } from '../componenti/Passi'
 import { corrisponde } from '../cerca'
 import { useAzione, useDati } from '../dati'
-import { oggi } from '../prestiti'
+import { dataEstesa } from '../formato'
+import { oggi, periodoStandard } from '../prestiti'
 import type { InRosa, Squadra } from '../rose'
 import { situazione } from '../sessioni'
 import {
@@ -90,6 +91,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
     effetto_il: t.effetto_il && t.effetto_il >= oggi() ? t.effetto_il : effettoProposto(dati.asta),
     giocatori: t.giocatori,
     condizioni: t.condizioni,
+    controllo_il: t.controllo_il,
   })
   const [passo, setPasso] = useState<2 | 3 | 4>(2)
   const passaA = (n: 2 | 3 | 4) => {
@@ -103,30 +105,35 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
 
   const mia = dati.rose.squadre.find((x) => x.id === t.proponente)!
   const altra = dati.rose.squadre.find((x) => x.id === t.altra)!
-  const tutti = new Map(dati.rose.squadre.flatMap((x) => cedibili(x)).map((g) => [g.giocatore, g]))
+  const cede = new Map([
+    [mia.id, cedibili(mia, altra.id)],
+    [altra.id, cedibili(altra, mia.id)],
+  ])
   const scelti = (squadra: number) =>
     s.giocatori
       .filter((g) => g.da === squadra)
-      .flatMap((g) => tutti.get(g.giocatore) ?? [])
-      .filter((g) => g.proprietaria === squadra)
+      .flatMap((g) => cede.get(squadra)!.find((x) => x.giocatore === g.giocatore) ?? [])
   const cedo = scelti(mia.id)
   const ricevo = scelti(altra.id)
   const persi = s.giocatori.filter(
     (g) => ![...cedo, ...ricevo].some((x) => x.giocatore === g.giocatore),
   )
   const cambia = (parte: Partial<Scambio>) => setS({ ...s, ...parte })
-  // Una condizione resta anche se il suo giocatore esce dallo scambio: decide chi scrive se toglierla.
-  const togli = (id: number) =>
+  const togli = (id: number) => cambia({ giocatori: s.giocatori.filter((g) => g.giocatore !== id) })
+  const presta = (id: number, prestito_al: string | null) =>
     cambia({
-      giocatori: s.giocatori.filter((g) => g.giocatore !== id),
-      condizioni: s.condizioni.map((c) => (c.giocatore === id ? { ...c, giocatore: null } : c)),
+      giocatori: s.giocatori.map((g) => (g.giocatore === id ? { ...g, prestito_al } : g)),
     })
   const aggiungi = (g: InRosa) =>
     cambia({
-      giocatori: [...s.giocatori, { giocatore: g.giocatore, da: g.proprietaria, nome: g.nome }],
+      giocatori: [
+        ...s.giocatori,
+        { giocatore: g.giocatore, da: g.proprietaria, nome: g.nome, prestito_al: null },
+      ],
     })
   const { aperta } = situazione(dati.sessioni)
-  const { lati, riacquisti, contratti } = controlla(dati, t, cedo, ricevo, s)
+  const { lati, riacquisti, accordi } = controlla(dati, t, cedo, ricevo, s)
+  const senzaData = !!s.condizioni?.trim() && !s.controllo_il
   const manca =
     persi.length > 0
       ? 'Togli prima i giocatori che non si possono più scambiare.'
@@ -141,11 +148,15 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
   ) => (
     <Lato
       squadra={squadra}
+      cedibili={cede.get(squadra.id)!}
       scelti={giocatori}
       crediti={s[campo]}
       cambiaCrediti={(n) => cambia({ [campo]: n })}
       aggiungi={aggiungi}
       togli={togli}
+      prestitoAl={(id) => s.giocatori.find((g) => g.giocatore === id)!.prestito_al}
+      presta={presta}
+      dal={s.effetto_il ?? oggi()}
     />
   )
 
@@ -164,7 +175,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
         <>
           {persi.map((g) => (
             <Avviso key={g.giocatore} titolo={`${g.nome} non si può più scambiare`}>
-              Ha cambiato squadra o è in prestito.{' '}
+              Ha cambiato squadra o è in prestito a un’altra.{' '}
               <button className="collegamento" onClick={() => togli(g.giocatore)}>
                 Togli
               </button>
@@ -209,35 +220,22 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
           <small className="nota">{manca ?? 'La bozza si salva da sola e la vedi solo tu.'}</small>
         </>
       ) : passo === 3 ? (
-        <ScriviCondizioni
-          condizioni={s.condizioni}
-          giocatori={s.giocatori}
-          squadre={[mia, altra]}
-          dal={s.effetto_il ?? oggi()}
-          cambia={(condizioni) => cambia({ condizioni })}
-        >
+        <>
+          <ScriviCondizioni valore={s} dal={s.effetto_il ?? oggi()} cambia={cambia} />
           <div className="azioni conferma">
-            <button className="pulsante" onClick={() => passaA(4)}>
+            <button className="pulsante" disabled={senzaData} onClick={() => passaA(4)}>
               Avanti
             </button>
             <button className="pulsante secondario" onClick={() => passaA(2)}>
               Indietro
             </button>
           </div>
-        </ScriviCondizioni>
+          {senzaData && <small className="nota">Scegli quando controllare le condizioni.</small>}
+        </>
       ) : (
         <>
-          <EffettoTrattativa lati={lati} comuni={[...riacquisti, ...contratti]} />
-          {s.condizioni.length > 0 && (
-            <section>
-              <h2>Condizioni e pagamenti futuri</h2>
-              <ElencoCondizioni
-                condizioni={s.condizioni}
-                giocatori={s.giocatori}
-                squadre={[mia, altra]}
-              />
-            </section>
-          )}
+          <EffettoTrattativa lati={lati} comuni={[...riacquisti, ...accordi]} />
+          <MostraCondizioni {...s} />
           <div className="conferma">
             <Campo
               etichetta="Data di effetto"
@@ -285,32 +283,43 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
 
 function Lato(p: {
   squadra: Squadra
+  cedibili: InRosa[]
   scelti: InRosa[]
   crediti: number
   cambiaCrediti: (n: number) => void
   aggiungi: (g: InRosa) => void
   togli: (id: number) => void
+  prestitoAl: (id: number) => string | null
+  /** Con una data va in prestito fino a quel giorno, senza passa a titolo definitivo. */
+  presta: (id: number, al: string | null) => void
+  dal: string
 }) {
   const [aperto, setAperto] = useState(false)
   const [cercato, setCercato] = useState('')
   const nome = p.squadra.nome
-  const altri = cedibili(p.squadra).filter(
-    (g) => !p.scelti.includes(g) && corrisponde(g.nome, cercato),
-  )
+  const altri = p.cedibili.filter((g) => !p.scelti.includes(g) && corrisponde(g.nome, cercato))
   return (
     <section>
       <h2>{nome} cede</h2>
       <ul className="righe">
         {p.scelti.map((g) => (
-          <li key={g.giocatore} className="riga">
-            <DatiGiocatore g={g} />
-            <button
-              className="collegamento"
-              aria-label={`Togli ${g.nome}`}
-              onClick={() => p.togli(g.giocatore)}
-            >
-              Togli
-            </button>
+          <li key={g.giocatore}>
+            <div className="riga">
+              <DatiGiocatore g={g} />
+              <button
+                className="collegamento"
+                aria-label={`Togli ${g.nome}`}
+                onClick={() => p.togli(g.giocatore)}
+              >
+                Togli
+              </button>
+            </div>
+            <Passaggio
+              nome={g.nome}
+              al={p.prestitoAl(g.giocatore)}
+              dal={p.dal}
+              cambia={(al) => p.presta(g.giocatore, al)}
+            />
           </li>
         ))}
         <li>
@@ -378,6 +387,38 @@ function Lato(p: {
   )
 }
 
+/** A titolo definitivo o in prestito, e fino a quando. */
+function Passaggio(p: {
+  nome: string
+  al: string | null
+  dal: string
+  cambia: (al: string | null) => void
+}) {
+  return (
+    <div className="passaggio">
+      <select
+        aria-label={`Come passa ${p.nome}`}
+        value={p.al ? 'prestito' : 'definitivo'}
+        onChange={(e) => p.cambia(e.target.value === 'prestito' ? periodoStandard(p.dal).al : null)}
+      >
+        <option value="definitivo">A titolo definitivo</option>
+        <option value="prestito">In prestito</option>
+      </select>
+      {p.al && (
+        <input
+          type="date"
+          aria-label={`Fine del prestito di ${p.nome}`}
+          required
+          min={p.dal}
+          value={p.al}
+          // Una data cancellata non diventa una cessione: resta quella di prima.
+          onChange={(e) => e.target.value && p.cambia(e.target.value)}
+        />
+      )}
+    </div>
+  )
+}
+
 function DatiGiocatore({ g }: { g: InRosa }) {
   return (
     <>
@@ -387,6 +428,7 @@ function DatiGiocatore({ g }: { g: InRosa }) {
         <small>
           prezzo {g.prezzo}, FVM {g.fvm ?? 'non disponibile'}
           {g.contratto_al && ', sotto contratto'}
+          {g.prestito_al && `, in prestito fino al ${dataEstesa(g.prestito_al)}`}
         </small>
       </span>
     </>

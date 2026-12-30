@@ -1,8 +1,10 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
+import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { StatoLettura } from '../componenti/Esito'
 import { Ruoli } from '../componenti/Giocatore'
+import { Interruzione } from '../componenti/Interruzione'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { useDati } from '../dati'
@@ -25,14 +27,15 @@ export function SchedaGiocatore() {
         ) : dati === null ? (
           <div className="scheda">Questo giocatore non esiste.</div>
         ) : (
-          <Contenuto s={dati} />
+          <Contenuto s={dati} carica={carica} />
         )}
       </Pagina>
     </>
   )
 }
 
-function Contenuto({ s }: { s: Scheda }) {
+function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> }) {
+  const { squadra, triumvirato } = useUtente()
   const g = s.oggi
   return (
     <>
@@ -60,6 +63,12 @@ function Contenuto({ s }: { s: Scheda }) {
           È di {s.squadre[g.proprietaria]}. Il prestito finisce il {dataEstesa(g.prestito_al)}.
         </Avviso>
       )}
+      {g?.prestito_al &&
+        triumvirato &&
+        squadra?.id !== g.squadra &&
+        squadra?.id !== g.proprietaria && (
+          <Interruzione g={g} squadre={s.squadre} carica={carica} />
+        )}
       {g?.contratto_al && (
         <Avviso tono="ok" titolo="Sotto contratto">
           Scade il {dataEstesa(g.contratto_al)}.

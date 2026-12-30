@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { controllaConti, controllaRiacquisti, type Conclusa } from './controlli'
+import { controllaConti, controllaPrestito, controllaRiacquisti, type Conclusa } from './controlli'
 
 const LIMITI = { rosa_min: 23, rosa_max: 40, portieri_min: 2 }
 const conti = (giocatori: number, portieri: number, crediti: number) => ({
@@ -40,7 +40,13 @@ test('superare il massimo è permesso solo a mercato aperto', () => {
 test('il riacquisto è vietato solo a chi ha ceduto, nella stessa sessione estiva', () => {
   const estate = { id: 1, nome: 'Estate', dal: '2027-07-01', al: null }
   const concluse: Conclusa[] = [
-    { id: 5, proponente: 1, altra: 2, sessione: 1, giocatori: [{ giocatore: 11, da: 1 }] },
+    {
+      id: 5,
+      proponente: 1,
+      altra: 2,
+      sessione: 1,
+      giocatori: [{ giocatore: 11, da: 1, prestito_al: null }],
+    },
   ]
   const verdi = [{ giocatore: 11, nome: 'Verdi' }]
   const uno = { id: 1, nome: 'Squadra Uno' }
@@ -51,4 +57,15 @@ test('il riacquisto è vietato solo a chi ha ceduto, nella stessa sessione estiv
   expect(prova(uno, { ...estate, id: 2 })).toEqual([])
   expect(prova(uno, { ...estate, dal: '2026-12-22' })).toEqual([])
   expect(controllaRiacquisti(uno, verdi, concluse, undefined)).toEqual([])
+})
+
+test('un prestito dura da 6 mesi a un anno, ma il 30 giugno va sempre bene', () => {
+  const prova = (al: string | null, dal = '2027-01-07') =>
+    controllaPrestito({ giocatore: 11, da: 1, nome: 'Verdi', prestito_al: al }, dal)[0]?.testo
+  expect(prova(null)).toBeUndefined()
+  expect(prova('2027-06-30')).toBeUndefined()
+  expect(prova('2028-01-07')).toBeUndefined()
+  expect(prova('2028-01-08')).toBe('Dura più di un anno.')
+  expect(prova('2027-07-06')).toBe('Dura meno di 6 mesi e non finisce il 30 giugno.')
+  expect(prova('2027-02-28', '2026-08-31')).toBeUndefined()
 })

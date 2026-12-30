@@ -1,4 +1,5 @@
 import { numero } from './formato'
+import { dopoMesi } from './prestiti'
 import { fuoriLimite, type InRosa, type Limiti } from './rose'
 import type { SessioneMercato } from './sessioni'
 import type { Conti, Trattativa } from './trattative'
@@ -39,7 +40,7 @@ export function controllaConti(dopo: Conti, limiti: Limiti, mercatoAperto: boole
 const estiva = (s: SessioneMercato) => s.dal.slice(5) >= '07-01' && s.dal.slice(5) < '12-01'
 
 export type Conclusa = Pick<Trattativa, 'id' | 'proponente' | 'altra' | 'sessione'> & {
-  giocatori: Pick<Trattativa['giocatori'][number], 'giocatore' | 'da'>[]
+  giocatori: Pick<Trattativa['giocatori'][number], 'giocatore' | 'da' | 'prestito_al'>[]
 }
 
 /** Chi torna, con una trattativa, alla squadra che lo ha ceduto nella stessa sessione estiva. */
@@ -54,7 +55,8 @@ export function controllaRiacquisti(
     concluse
       .filter((t) => t.sessione === sessione.id)
       .flatMap((t) => t.giocatori)
-      .filter((g) => g.da === squadra.id)
+      // Prestare non è cedere: chi torna da un prestito era già suo.
+      .filter((g) => g.da === squadra.id && !g.prestito_al)
       .map((g) => g.giocatore),
   )
   return riceve
@@ -65,4 +67,18 @@ export function controllaRiacquisti(
       regola: '8',
       grave: true,
     }))
+}
+
+type Scambiato = Trattativa['giocatori'][number]
+
+/** Da 6 mesi a un anno; il 30 giugno va sempre bene, perché è la scadenza normale. */
+export function controllaPrestito(g: Scambiato, effetto: string | null): Controllo[] {
+  if (!g.prestito_al || !effetto) return []
+  const testo =
+    g.prestito_al > dopoMesi(effetto, 12)
+      ? 'Dura più di un anno.'
+      : g.prestito_al < dopoMesi(effetto, 6) && !g.prestito_al.endsWith('-06-30')
+        ? 'Dura meno di 6 mesi e non finisce il 30 giugno.'
+        : null
+  return testo ? [{ titolo: `Durata del prestito di ${g.nome}`, testo, regola: '13.5' }] : []
 }

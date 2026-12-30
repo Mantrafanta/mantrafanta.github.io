@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
-import { ElencoCondizioni } from '../componenti/Condizioni'
+import { MostraCondizioni } from '../componenti/Condizioni'
 import { Correzione, Verifiche } from '../componenti/Decisioni'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
@@ -57,16 +57,7 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
           <Cede dati={dati} squadra={t.altra} crediti={t.crediti_altra} />
         </div>
         <div>
-          {t.condizioni.length > 0 && (
-            <section>
-              <h2>Condizioni e pagamenti futuri</h2>
-              <ElencoCondizioni
-                condizioni={t.condizioni}
-                giocatori={t.giocatori}
-                squadre={[...dati.squadre].map(([id, nome]) => ({ id, nome }))}
-              />
-            </section>
-          )}
+          <MostraCondizioni {...t} />
           <section>
             <h2>Data di effetto</h2>
             <div className="scheda">
@@ -152,7 +143,11 @@ function Cede(p: { dati: DatiDettaglio; squadra: number; crediti: number }) {
             <Link className="riga" to={`/rose/giocatore/${g.giocatore}`}>
               <span className="riga-testo">
                 <strong>{g.nome}</strong>
-                <small>A titolo definitivo</small>
+                <small>
+                  {g.prestito_al
+                    ? `In prestito fino al ${dataEstesa(g.prestito_al)}`
+                    : 'A titolo definitivo'}
+                </small>
               </span>
               <Icona nome="avanti" lato={18} />
             </Link>
