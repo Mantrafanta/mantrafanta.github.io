@@ -1,8 +1,9 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Avviso } from '../componenti/Avviso'
 import { Riga, Sezione } from '../componenti/Righe'
-import { leggiFogli } from '../importazione/file'
+import { impronta, leggiFogli } from '../importazione/file'
 import { riconosci, TIPI, type Letto } from '../importazione/riconosci'
+import { AnteprimaLista } from './AnteprimaLista'
 import { SoloAdmin } from './SoloAdmin'
 
 export function Importazione() {
@@ -14,9 +15,9 @@ export function Importazione() {
 }
 
 type Stato =
-  | { fase: 'scelta'; errore?: string }
+  | { fase: 'scelta'; errore?: string; fatto?: string }
   | { fase: 'lettura' }
-  | { fase: 'letto'; nome: string; letto: Letto }
+  | { fase: 'letto'; nome: string; impronta: string; letto: Letto }
 
 function Caricamento() {
   const [stato, setStato] = useState<Stato>({ fase: 'scelta' })
@@ -29,12 +30,17 @@ function Caricamento() {
     if (!file) return
     setStato({ fase: 'lettura' })
     try {
-      setStato({ fase: 'letto', nome: file.name, letto: riconosci(await leggiFogli(file)) })
+      const letto = riconosci(await leggiFogli(file))
+      setStato({ fase: 'letto', nome: file.name, impronta: await impronta(file), letto })
     } catch (errore) {
       setStato({ fase: 'scelta', errore: (errore as Error).message })
     }
   }
 
+  const daConfermare =
+    stato.fase === 'letto' && stato.letto.tipo === 'lista' && stato.letto.errori.length === 0
+      ? { nome: stato.nome, impronta: stato.impronta, lista: stato.letto.giocatori }
+      : null
   return (
     <>
       <div role="status">
@@ -44,7 +50,19 @@ function Caricamento() {
             {stato.errore}
           </Avviso>
         )}
+        {stato.fase === 'scelta' && stato.fatto && (
+          <Avviso tono="ok" titolo="Lista caricata">
+            {stato.fatto}.
+          </Avviso>
+        )}
       </div>
+      {daConfermare && (
+        <AnteprimaLista
+          key={daConfermare.impronta}
+          {...daConfermare}
+          fatto={(riassunto) => setStato({ fase: 'scelta', fatto: riassunto })}
+        />
+      )}
       {stato.fase !== 'letto' && <QualiFile />}
       <div className="scelta-file">
         <input
@@ -66,9 +84,12 @@ function Caricamento() {
               ? 'Scegli un altro file'
               : 'Scegli un file'}
         </button>
-        <small className="nota">
-          Per ora l'app legge e controlla il file: non salva e non cambia nulla.
-        </small>
+        {!daConfermare && (
+          <small className="nota">
+            Si salva solo la lista calciatori, dopo la tua conferma. Gli altri file per ora si
+            controllano soltanto.
+          </small>
+        )}
       </div>
     </>
   )

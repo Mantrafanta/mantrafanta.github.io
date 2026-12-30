@@ -57,3 +57,9 @@ export function leggiCsv(testo: string): Foglio {
   righe.at(-1)!.push(cella)
   return righe.map((r) => r.map((c) => c.trim() || null))
 }
+
+/** SHA-256 del contenuto: riconosce un file già caricato, anche se ha cambiato nome. */
+export async function impronta(file: Blob) {
+  const byte = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+  return Array.from(byte, (b) => b.toString(16).padStart(2, '0')).join('')
+}
