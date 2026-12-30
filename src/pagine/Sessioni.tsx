@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CalendarioAsta } from '../componenti/CalendarioAsta'
 import { Campo } from '../componenti/Campo'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { EtichettaSessione, StatoMercato } from '../componenti/StatoMercato'
@@ -18,6 +19,7 @@ export function Sessioni() {
   return (
     <SoloTriumvirato titolo="Sessioni di mercato">
       <Elenco />
+      <CalendarioAsta />
     </SoloTriumvirato>
   )
 }
