@@ -422,6 +422,26 @@ summary.riga::-webkit-details-marker {
   color: var(--secondario);
   font-size: 0.8rem;
 }
+.cerca {
+  width: 100%;
+  height: 48px;
+  margin-bottom: 16px;
+  padding: 0 14px;
+  border: 1px solid #b9c5bd;
+  border-radius: 12px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+}
+.ruoli-scheda {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ruoli-scheda .ruoli {
+  flex-direction: row;
+}
 .indietro {
   display: inline-flex;
   align-items: center;
@@ -690,6 +710,14 @@ summary.riga::-webkit-details-marker {
     max-width: 910px;
     margin: 0;
     padding: 28px 30px;
+  }
+  .colonne {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .cerca {
+    max-width: 420px;
   }
   .salvataggio {
     bottom: 16px;

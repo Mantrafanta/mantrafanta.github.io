@@ -7,6 +7,7 @@ import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
 import { Rose } from './pagine/Rose'
+import { SchedaGiocatore } from './pagine/SchedaGiocatore'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
 
@@ -19,6 +20,7 @@ export function App() {
           <Route index element={<Home />} />
           <Route path="rose" element={<Rose />} />
           <Route path="rose/:squadra" element={<RosaSquadra />} />
+          <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
           <Route
             path="mercato"
             element={
