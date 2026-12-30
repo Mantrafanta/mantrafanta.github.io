@@ -1,0 +1,55 @@
+import { Pagina } from '../componenti/Pagina'
+import { Riga, Sezione } from '../componenti/Righe'
+import { giaInstallata, useInstallazione } from '../installazione'
+
+export function Altro() {
+  return (
+    <Pagina titolo="Altro">
+      <Sezione titolo="La mia squadra">
+        <Riga icona="documento" titolo="Contratti e conferme" />
+        <Riga icona="esci" titolo="Svincoli" />
+        <Riga icona="scudo" titolo="Clausole rescissorie" />
+      </Sezione>
+      <Sezione titolo="La Lega">
+        <Riga icona="orologio" titolo="Scadenzario" />
+        <Riga icona="euro" titolo="Cassa in euro" />
+        <Riga icona="menu" titolo="Registro" />
+        <Riga icona="file" titolo="Regolamento" />
+        <Riga
+          icona="esterno"
+          titolo="Leghe Fantacalcio"
+          nota="Partite, formazioni, classifica, coppe e gettoni"
+          a="https://leghe.fantacalcio.it/mantrafanta"
+        />
+      </Sezione>
+      {!giaInstallata() && <Installazione />}
+    </Pagina>
+  )
+}
+
+function Installazione() {
+  const { disponibile, installa } = useInstallazione()
+  return (
+    <section>
+      <h2>Sul telefono</h2>
+      <div className="scheda">
+        <p>Aggiungi Mantrafanta alla schermata Home per aprirla come le altre app.</p>
+        {disponibile ? (
+          <button className="pulsante" onClick={installa}>
+            Installa
+          </button>
+        ) : (
+          <ul className="istruzioni">
+            <li>
+              <strong>iPhone:</strong> tocca Condividi, poi «Aggiungi alla schermata Home».
+            </li>
+            <li>
+              <strong>Android:</strong> apri il menu del browser, poi «Aggiungi a schermata Home» o
+              «Installa app».
+            </li>
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
