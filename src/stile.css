@@ -240,6 +240,12 @@ a.pulsante {
 .esito-pagina {
   margin-top: 16px;
 }
+.scelta-file {
+  margin-top: 16px;
+}
+.scheda + .avviso {
+  margin-top: 12px;
+}
 .schede {
   display: flex;
   gap: 8px;

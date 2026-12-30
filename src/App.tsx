@@ -3,6 +3,7 @@ import { InArrivo, Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Home } from './pagine/Home'
+import { Importazione } from './pagine/Importazione'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
@@ -38,6 +39,7 @@ export function App() {
             }
           />
           <Route path="altro" element={<Altro />} />
+          <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route

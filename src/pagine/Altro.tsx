@@ -39,6 +39,12 @@ export function Altro() {
             nota="Importi, limiti e nomi delle squadre"
             a="/altro/parametri"
           />
+          <Riga
+            icona="file"
+            titolo="Importazione file"
+            nota="Lista calciatori, rose e classifica"
+            a="/altro/importazione"
+          />
         </Sezione>
       )}
       {!giaInstallata() && <Installazione />}
