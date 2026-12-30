@@ -1,12 +1,12 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
+import { ConfermaPerTutti } from '../componenti/ConfermaPerTutti'
 import { ConMotivo } from '../componenti/ConMotivo'
-import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { StatoLettura } from '../componenti/Esito'
 import { Numeri } from '../componenti/Numeri'
 import { Tabella, type Colonna } from '../componenti/Tabella'
-import { useAzione, useDati } from '../dati'
+import { useDati } from '../dati'
 import { conSegno, numero } from '../formato'
 import { annullaNba, confermaNba, leggiNba, totaleLega, type DatiNba, type RigaNba } from '../nba'
 import { useSchermoLargo } from '../schermo'
@@ -70,7 +70,13 @@ function Contenuto() {
           />
         </>
       ) : (
-        <Conferma dati={dati} carica={carica} />
+        <ConfermaPerTutti
+          apri="Conferma l’NBA"
+          nota="La partenza dipende dalla posizione, la quota è uguale per tutti e porta la Lega esattamente all’obiettivo."
+          avvertenza="Da qui in poi dati di fine stagione e crediti di giugno non si cambiano più, a meno di annullare l’NBA."
+          azione={() => confermaNba(dati.righe)}
+          carica={carica}
+        />
       )}
     </>
   )
@@ -130,47 +136,5 @@ function Importi({ dati }: { dati: DatiNba }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** Vale per tutta la Lega: si conferma in due tocchi. */
-function Conferma({ dati, carica }: { dati: DatiNba; carica: () => Promise<unknown> }) {
-  const [sicuro, setSicuro] = useState(false)
-  const { attesa, esito, esegui } = useAzione(carica)
-  return (
-    <div className="scheda conferma">
-      <p>
-        {sicuro
-          ? 'Da qui in poi dati di fine stagione e crediti di giugno non si cambiano più, a meno di annullare l’NBA.'
-          : 'La partenza dipende dalla posizione, la quota è uguale per tutti e porta la Lega esattamente all’obiettivo.'}
-      </p>
-      <MostraEsito esito={esito} />
-      <div className="azioni">
-        {sicuro ? (
-          <button
-            key="si"
-            className="pulsante"
-            disabled={attesa}
-            onClick={() =>
-              void esegui(async () => {
-                await confermaNba(dati.righe)
-                return {}
-              }).then((fatto) => !fatto && void carica())
-            }
-          >
-            Sì, conferma per tutti
-          </button>
-        ) : (
-          <button key="chiedi" className="pulsante" onClick={() => setSicuro(true)}>
-            Conferma l’NBA
-          </button>
-        )}
-        {sicuro && (
-          <button className="pulsante secondario" onClick={() => setSicuro(false)}>
-            No, torna indietro
-          </button>
-        )}
-      </div>
-    </div>
   )
 }
