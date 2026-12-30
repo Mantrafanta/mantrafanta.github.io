@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { Correzione, Verifiche } from '../componenti/Decisioni'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { useAzione, useDati } from '../dati'
-import { dataEstesa, dataOra, numero } from '../formato'
+import { conSegno, dataEstesa, dataOra, numero } from '../formato'
 import { leggiDettaglio, riassunto, ritira, type DatiDettaglio } from '../trattative'
 
 export function DettaglioTrattativa() {
@@ -41,11 +42,13 @@ export function DettaglioTrattativa() {
 
 function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promise<unknown> }) {
   const t = dati.trattativa
-  const mia = useUtente().squadra?.id === t.proponente
+  const { squadra, triumvirato } = useUtente()
+  const mia = squadra?.id === t.proponente
+  const coinvolta = mia || squadra?.id === t.altra
   return (
     <>
       <p className="sottotitolo">
-        <EtichettaStato stato={t.stato} /> {dati.sessione}
+        <EtichettaStato t={t} /> {dati.sessione ?? (t.codice && `${t.codice}, di prima dell’app`)}
       </p>
       <div className="colonne">
         <div>
@@ -55,7 +58,9 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
         <div>
           <section>
             <h2>Data di effetto</h2>
-            <div className="scheda">{dataEstesa(t.effetto_il!)}</div>
+            <div className="scheda">
+              {t.effetto_il ? dataEstesa(t.effetto_il) : 'Non registrata'}
+            </div>
           </section>
           <section>
             <h2>Percorso</h2>
@@ -68,9 +73,17 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
                       {p.chi && ` da ${p.chi}`}
                     </strong>
                     <small>{dataOra(p.quando)}</small>
+                    {p.nota && <small>Motivo: {p.nota}</small>}
                   </span>
                 </li>
               ))}
+              {t.codice && (
+                <li className="riga">
+                  <span className="riga-testo">
+                    <strong>Caricata con i dati iniziali</strong>
+                  </span>
+                </li>
+              )}
               {t.stato === 'proposta' && (
                 <li className="riga">
                   <span className="riga-testo">
@@ -81,10 +94,39 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
               )}
             </ul>
           </section>
+          {t.stato === 'approvata' && <Movimenti dati={dati} />}
         </div>
       </div>
+      {t.stato === 'proposta' && (
+        <Verifiche t={t} decide={triumvirato} coinvolta={coinvolta} carica={carica} />
+      )}
       {mia && t.stato === 'proposta' && <Ritiro id={t.id} carica={carica} />}
+      {triumvirato && !coinvolta && t.stato === 'approvata' && (
+        <Correzione key={t.crediti_proponente - t.crediti_altra} dati={dati} carica={carica} />
+      )}
     </>
+  )
+}
+
+function Movimenti({ dati }: { dati: DatiDettaglio }) {
+  return (
+    <section>
+      <h2>Crediti registrati</h2>
+      <ul className="righe">
+        {dati.movimenti.map((m) => (
+          <li key={m.id} className="riga">
+            <span className="riga-testo">
+              <strong>{dati.squadre.get(m.squadra)}</strong>
+              <small>
+                {m.descrizione}, {dataEstesa(m.data)}
+              </small>
+            </span>
+            <strong>{conSegno(m.importo)}</strong>
+          </li>
+        ))}
+        {dati.movimenti.length === 0 && <li className="riga">Nessuno: scambio alla pari.</li>}
+      </ul>
+    </section>
   )
 }
 

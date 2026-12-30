@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router'
 import { InArrivo, Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
+import { Approvazioni } from './pagine/Approvazioni'
 import { Bozza } from './pagine/Bozza'
 import { DettaglioTrattativa } from './pagine/DettaglioTrattativa'
 import { Home } from './pagine/Home'
@@ -40,6 +41,7 @@ export function App() {
             }
           />
           <Route path="altro" element={<Altro />} />
+          <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
           <Route path="altro/sessioni" element={<Sessioni />} />

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ContestoSessione } from '../accesso/sessione'
+import { Approvazioni } from './Approvazioni'
 import { Bozza } from './Bozza'
 import { DettaglioTrattativa } from './DettaglioTrattativa'
 import { Mercato } from './Mercato'
@@ -95,6 +96,7 @@ beforeEach(() => {
     sessioni: [{ id: 1, nome: 'Invernale', dal: '2020-01-01', al: null }],
     trattative: [bozza()],
     trattative_passaggi: [],
+    movimenti: [],
   })
 })
 afterEach(cleanup)
@@ -102,18 +104,20 @@ afterEach(cleanup)
 const apri = (
   indirizzo: string,
   squadra: { id: number; nome: string } | null = { id: 1, nome: 'Atletico Esempio' },
+  triumvirato = false,
 ) =>
   render(
     <ContestoSessione
       value={{
         stato: 'dentro',
-        utente: { id: 'm', nome: 'Marta', squadra, triumvirato: false, admin: false },
+        utente: { id: 'm', nome: 'Marta', squadra, triumvirato, admin: false },
       }}
     >
       <MemoryRouter initialEntries={[indirizzo]}>
         <Routes>
           <Route path="mercato" element={<Mercato />} />
           <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
+          <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
         </Routes>
@@ -320,4 +324,89 @@ test('modificare una proposta porta alla bozza nuova; gli altri non hanno pulsan
   premi('Sì, modifica')
   expect(await screen.findByText('Passo 2 di 3: che cosa si scambia')).toBeTruthy()
   expect(chiamate('trattativa_ritira')).toEqual([{ p_trattativa: 7, p_correggi: true }])
+})
+
+const TERZA = { id: 3, nome: 'Sporting Inventato' }
+
+test('il Triumvirato approva dalla coda, solo dopo WhatsApp', async () => {
+  tabelle.trattative = [proposta()]
+  tabelle.trattative_passaggi = PASSAGGI
+  apri('/altro/approvazioni', TERZA, true)
+  fireEvent.click(await screen.findByText('Verdi per 12 cr'))
+  expect(await screen.findByText('Riceve 12 cr')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Approva' })).toHaveProperty('disabled', true)
+  fireEvent.click(screen.getByLabelText(/Ufficializzata su WhatsApp/))
+  premi('Approva')
+  await waitFor(() =>
+    expect(chiamate('trattativa_approva')).toEqual([{ p_trattativa: 7, p_ufficiale: true }]),
+  )
+})
+
+test('se nel frattempo i dati cambiano, prima di approvare si rilegge', async () => {
+  tabelle.trattative = [proposta()]
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByLabelText(/Ufficializzata su WhatsApp/))
+  tabelle.budget = [{ squadra: 2, voce: 'gol', attuale: 40, previsto: 40 }]
+  premi('Approva')
+  expect(await screen.findByText(/Rose o crediti sono cambiati/)).toBeTruthy()
+  expect(chiamate('trattativa_approva')).toEqual([])
+  expect(await screen.findByText('40 → 28')).toBeTruthy()
+  expect(screen.getByLabelText(/Ufficializzata su WhatsApp/)).toHaveProperty('checked', false)
+})
+
+test('per respingere serve un motivo, e la propria squadra la decide un altro', async () => {
+  tabelle.trattative = [proposta()]
+  apri('/mercato/7', TERZA, true)
+  await screen.findByLabelText(/Ufficializzata/)
+  premi('Respingi')
+  expect(screen.getByRole('button', { name: 'Sì, respingi' })).toHaveProperty('disabled', true)
+  fireEvent.change(screen.getByLabelText('Perché la respingi?'), { target: { value: 'Errata' } })
+  premi('Sì, respingi')
+  await waitFor(() =>
+    expect(chiamate('trattativa_respingi')).toEqual([{ p_trattativa: 7, p_motivo: 'Errata' }]),
+  )
+  cleanup()
+  apri('/altro/approvazioni', { id: 2, nome: 'Real Prova' }, true)
+  fireEvent.click(await screen.findByText('È della tua squadra: serve un altro membro'))
+  expect(await screen.findByText('Non puoi deciderla tu')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Approva' })).toBeNull()
+})
+
+test('chi non è più della squadra che cede ferma l’approvazione', async () => {
+  tabelle.trattative = [
+    proposta({ giocatori: [{ giocatore: 12, da: 1, dati: { nome: 'Prestato' } }] }),
+  ]
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByLabelText(/Ufficializzata/))
+  expect(screen.getByText('Non si può più approvare')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Approva' })).toHaveProperty('disabled', true)
+})
+
+test('uno scambio alla pari di prima dell’app si corregge', async () => {
+  tabelle.trattative = [
+    proposta({
+      stato: 'approvata',
+      codice: 'X-01',
+      sessione: null,
+      effetto_il: null,
+      crediti_altra: 0,
+    }),
+  ]
+  apri('/mercato/7', TERZA, true)
+  expect(await screen.findByText('effettiva')).toBeTruthy()
+  expect(screen.getByText('Nessuno: scambio alla pari.')).toBeTruthy()
+  premi('Correggi crediti')
+  fireEvent.change(screen.getByLabelText('Chi paga'), { target: { value: '2' } })
+  fireEvent.change(screen.getByLabelText('Crediti giusti'), { target: { value: '15' } })
+  fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'Mancavano' } })
+  premi('Correggi')
+  await waitFor(() =>
+    expect(chiamate('trattativa_correggi_crediti')).toEqual([
+      { p_trattativa: 7, p_crediti_proponente: 0, p_crediti_altra: 15, p_motivo: 'Mancavano' },
+    ]),
+  )
+  cleanup()
+  apri('/mercato/7')
+  await screen.findByText('effettiva')
+  expect(screen.queryByRole('button', { name: 'Correggi crediti' })).toBeNull()
 })
