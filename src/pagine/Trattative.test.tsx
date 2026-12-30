@@ -65,6 +65,7 @@ const bozza = (altro: object = {}) => ({
   stato: 'bozza',
   sessione: null,
   giocatori: [],
+  condizioni: [],
   ...altro,
 })
 
@@ -129,10 +130,10 @@ const chiamate = (f: string) => rpc.mock.calls.filter((c) => c[0] === f).map((c)
 
 test('dalla scelta della squadra alla proposta', async () => {
   apri('/mercato/nuova')
-  await screen.findByText('Passo 1 di 3: con chi')
+  await screen.findByText('Passo 1 di 4: con chi')
   expect(screen.queryByRole('button', { name: 'Atletico Esempio' })).toBeNull()
   premi('Real Prova')
-  await screen.findByText('Passo 2 di 3: che cosa si scambia')
+  await screen.findByText('Passo 2 di 4: che cosa si scambia')
   expect(chiamate('trattativa_crea')).toEqual([{ p_altra: 2 }])
   expect(screen.getByRole('button', { name: 'Avanti' })).toHaveProperty('disabled', true)
 
@@ -144,6 +145,7 @@ test('dalla scelta della squadra alla proposta', async () => {
   fireEvent.change(screen.getByLabelText('Crediti pagati da Atletico Esempio'), {
     target: { value: '8' },
   })
+  premi('Avanti')
   premi('Avanti')
   expect(screen.getByText('Riceve Neri')).toBeTruthy()
   expect(screen.getByText('Riceve Verdi e 8 cr')).toBeTruthy()
@@ -168,6 +170,51 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(rpc.mock.calls.at(-1)![0]).toBe('trattativa_proponi')
 })
 
+test('una condizione si aggiunge, si salva e si toglie', async () => {
+  tabelle.trattative = [
+    bozza({
+      giocatori: [{ giocatore: 11, da: 1, dati: { nome: 'Verdi' } }],
+      effetto_il: '2090-01-07',
+    }),
+  ]
+  apri('/mercato/bozza/7')
+  await screen.findByText('Verdi')
+  premi('Avanti')
+  expect(screen.getByText('Passo 3 di 4: condizioni')).toBeTruthy()
+  premi('Aggiungi una condizione')
+  const scrivi = (campo: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
+  scrivi('Tipo', 'evento')
+  scrivi('Chi paga', '2')
+  scrivi('Crediti ogni volta', '1')
+  scrivi('Massimo in tutto', '11')
+  scrivi('Per ogni', 'presenza')
+  // Scadenza e giocatore sono già proposti.
+  premi('Aggiungi')
+  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
+  expect(screen.getByText('Verdi, entro il 30 giugno 2090, paga Real Prova')).toBeTruthy()
+  await waitFor(() =>
+    expect(chiamate('trattativa_salva').at(-1)).toMatchObject({
+      p_condizioni: [
+        {
+          tipo: 'evento',
+          giocatore: 11,
+          paga: 2,
+          importo: 1,
+          massimo: 11,
+          scadenza: '2090-06-30',
+          testo: 'presenza',
+        },
+      ],
+    }),
+  )
+  premi('Avanti')
+  expect(screen.getByText('1 cr per ogni presenza, massimo 11')).toBeTruthy()
+  premi('Indietro')
+  premi('Togli 1 cr per ogni presenza, massimo 11')
+  expect(screen.getByText('Nessuna: l’accordo finisce qui.')).toBeTruthy()
+})
+
 test('la bozza si salva da sola, e se non riesce lo dice', async () => {
   rpc.mockImplementation((f: string) =>
     Promise.resolve(
@@ -189,6 +236,7 @@ test('a mercato chiuso si arriva al riepilogo ma non si propone', async () => {
   tabelle.trattative = [bozza({ giocatori: [{ giocatore: 11, da: 1, dati: { nome: 'Verdi' } }] })]
   apri('/mercato/bozza/7')
   await screen.findByText('Verdi')
+  premi('Avanti')
   premi('Avanti')
   expect(screen.getByText('Mercato chiuso')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Proponi' })).toHaveProperty('disabled', true)
@@ -244,6 +292,7 @@ test('un riacquisto vietato si vede subito, senza bloccare', async () => {
   apri('/mercato/bozza/7')
   expect(await screen.findByText('Riacquisto vietato: Neri')).toBeTruthy()
   expect(screen.getByText('Regolamento, punto 8')).toBeTruthy()
+  premi('Avanti')
   premi('Avanti')
   expect(screen.getByText('Riacquisto vietato: Neri')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Proponi' })).toHaveProperty('disabled', false)
@@ -322,7 +371,7 @@ test('modificare una proposta porta alla bozza nuova; gli altri non hanno pulsan
   await screen.findByText('Proposta da Marta')
   premi('Modifica')
   premi('Sì, modifica')
-  expect(await screen.findByText('Passo 2 di 3: che cosa si scambia')).toBeTruthy()
+  expect(await screen.findByText('Passo 2 di 4: che cosa si scambia')).toBeTruthy()
   expect(chiamate('trattativa_ritira')).toEqual([{ p_trattativa: 7, p_correggi: true }])
 })
 

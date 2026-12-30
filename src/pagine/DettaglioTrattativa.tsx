@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { ElencoCondizioni } from '../componenti/Condizioni'
 import { Correzione, Verifiche } from '../componenti/Decisioni'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
@@ -56,6 +57,16 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
           <Cede dati={dati} squadra={t.altra} crediti={t.crediti_altra} />
         </div>
         <div>
+          {t.condizioni.length > 0 && (
+            <section>
+              <h2>Condizioni e pagamenti futuri</h2>
+              <ElencoCondizioni
+                condizioni={t.condizioni}
+                giocatori={t.giocatori}
+                squadre={[...dati.squadre].map(([id, nome]) => ({ id, nome }))}
+              />
+            </section>
+          )}
           <section>
             <h2>Data di effetto</h2>
             <div className="scheda">

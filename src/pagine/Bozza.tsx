@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
+import { ElencoCondizioni, ScriviCondizioni } from '../componenti/Condizioni'
 import { Controlli, EffettoTrattativa } from '../componenti/EffettoTrattativa'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { Ruoli } from '../componenti/Giocatore'
@@ -80,15 +81,18 @@ function useSalvataggio(id: number, s: Scambio) {
   return { salva, errore }
 }
 
+const NOMI = { 2: 'che cosa si scambia', 3: 'condizioni', 4: 'riepilogo' }
+
 function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattativa }) {
   const [s, setS] = useState<Scambio>({
     crediti_proponente: t.crediti_proponente,
     crediti_altra: t.crediti_altra,
     effetto_il: t.effetto_il && t.effetto_il >= oggi() ? t.effetto_il : effettoProposto(dati.asta),
     giocatori: t.giocatori,
+    condizioni: t.condizioni,
   })
-  const [passo, setPasso] = useState<2 | 3>(2)
-  const passaA = (n: 2 | 3) => {
+  const [passo, setPasso] = useState<2 | 3 | 4>(2)
+  const passaA = (n: 2 | 3 | 4) => {
     setPasso(n)
     window.scrollTo(0, 0)
   }
@@ -111,7 +115,12 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
     (g) => ![...cedo, ...ricevo].some((x) => x.giocatore === g.giocatore),
   )
   const cambia = (parte: Partial<Scambio>) => setS({ ...s, ...parte })
-  const togli = (id: number) => cambia({ giocatori: s.giocatori.filter((g) => g.giocatore !== id) })
+  // Una condizione resta anche se il suo giocatore esce dallo scambio: decide chi scrive se toglierla.
+  const togli = (id: number) =>
+    cambia({
+      giocatori: s.giocatori.filter((g) => g.giocatore !== id),
+      condizioni: s.condizioni.map((c) => (c.giocatore === id ? { ...c, giocatore: null } : c)),
+    })
   const aggiungi = (g: InRosa) =>
     cambia({
       giocatori: [...s.giocatori, { giocatore: g.giocatore, da: g.proprietaria, nome: g.nome }],
@@ -142,7 +151,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
 
   return (
     <>
-      <Passi passo={passo} nome={passo === 2 ? 'che cosa si scambia' : 'riepilogo'} />
+      <Passi passo={passo} nome={NOMI[passo]} />
       {errore && (
         <Avviso tono="errore" titolo="Bozza non salvata">
           {errore}{' '}
@@ -199,9 +208,36 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
           <MostraEsito esito={esito} />
           <small className="nota">{manca ?? 'La bozza si salva da sola e la vedi solo tu.'}</small>
         </>
+      ) : passo === 3 ? (
+        <ScriviCondizioni
+          condizioni={s.condizioni}
+          giocatori={s.giocatori}
+          squadre={[mia, altra]}
+          dal={s.effetto_il ?? oggi()}
+          cambia={(condizioni) => cambia({ condizioni })}
+        >
+          <div className="azioni conferma">
+            <button className="pulsante" onClick={() => passaA(4)}>
+              Avanti
+            </button>
+            <button className="pulsante secondario" onClick={() => passaA(2)}>
+              Indietro
+            </button>
+          </div>
+        </ScriviCondizioni>
       ) : (
         <>
           <EffettoTrattativa lati={lati} comuni={[...riacquisti, ...contratti]} />
+          {s.condizioni.length > 0 && (
+            <section>
+              <h2>Condizioni e pagamenti futuri</h2>
+              <ElencoCondizioni
+                condizioni={s.condizioni}
+                giocatori={s.giocatori}
+                squadre={[mia, altra]}
+              />
+            </section>
+          )}
           <div className="conferma">
             <Campo
               etichetta="Data di effetto"
@@ -233,7 +269,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
               >
                 Proponi
               </button>
-              <button className="pulsante secondario" onClick={() => passaA(2)}>
+              <button className="pulsante secondario" onClick={() => passaA(3)}>
                 Indietro
               </button>
             </div>
