@@ -42,10 +42,15 @@ const apri = (...righe: [string, number][]) => {
   render(<AnteprimaRose nome="rose.xlsx" impronta="abc" rose={rose} fatto={fatto} />)
 }
 
-test('se coincidono non propone di salvare', async () => {
+test('se coincidono si conferma solo il file, per aggiornare la data', async () => {
   apri(['Rossi', 10])
   expect(await screen.findByText("Le rose dell'app coincidono con il file")).toBeTruthy()
-  expect(screen.queryByRole('button')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma il file' }))
+  await waitFor(() => expect(fatto).toHaveBeenCalledWith('Le rose non cambiano'))
+  expect(rpc).toHaveBeenCalledWith(
+    'rose_importa',
+    expect.objectContaining({ p_data: null, p_acquisti: [], p_prezzi: [], p_prestiti: [] }),
+  )
 })
 
 test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
@@ -60,14 +65,52 @@ test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
   })
   expect(rpc).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
-  await waitFor(() => expect(fatto).toHaveBeenCalledWith('Acquisti: 1, prezzi corretti: 1'))
+  await waitFor(() =>
+    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, prezzi corretti: 1, prestiti: 0'),
+  )
   expect(rpc).toHaveBeenCalledWith('rose_importa', {
     p_file: 'rose.xlsx',
     p_impronta: 'abc',
     p_data: '2026-12-01',
     p_acquisti: [{ giocatore: 2, squadra: 1, prezzo: 5 }],
     p_prezzi: [{ giocatore: 1, squadra: 1, prima: 10, prezzo: 12 }],
+    p_prestiti: [],
   })
+})
+
+test('propone il prestito a chi lo ha a costo 0, con le date da confermare', async () => {
+  tabelle.squadre = ['Squadra Uno', 'Squadra Due'].map((nome, i) => ({
+    id: i + 1,
+    nome,
+    nomi: [{ nome }],
+  }))
+  const riga = (costo: number) => [{ id: null, nome: 'Rossi', costo }]
+  render(
+    <AnteprimaRose
+      nome="rose.xlsx"
+      impronta="abc"
+      rose={[
+        { nome: 'Squadra Uno', giocatori: riga(10) },
+        { nome: 'Squadra Due', giocatori: riga(0) },
+      ]}
+      fatto={fatto}
+    />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Sì, è in prestito a Squadra Due' }))
+  expect(screen.getByText('Prestito di Rossi, da Squadra Uno a Squadra Due')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Fino al').value).toMatch(/-06-30$/)
+  fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-12-01' } })
+  fireEvent.change(screen.getByLabelText('Fino al'), { target: { value: '2099-01-31' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
+  await waitFor(() => expect(fatto).toHaveBeenCalled())
+  expect(rpc).toHaveBeenCalledWith(
+    'rose_importa',
+    expect.objectContaining({
+      p_data: null,
+      p_acquisti: [],
+      p_prestiti: [{ giocatore: 1, squadra: 2, dal: '2026-12-01', al: '2099-01-31' }],
+    }),
+  )
 })
 
 test('un giocatore sconosciuto blocca il salvataggio', async () => {

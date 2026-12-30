@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Domanda, Errori, GiaCaricato, Giocatore, Gruppo, Numero } from '../componenti/Anteprima'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
+import { DatePrestito } from '../componenti/DatePrestito'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { useAzione, useDati } from '../dati'
 import type { SquadraNelFile } from '../importazione/riconosci'
-import { confrontaRose, importaRose, leggiPerRose, type Caso } from '../importazione/rose'
+import { confrontaRose, importaRose, leggiPerRose, NO, SI, type Caso } from '../importazione/rose'
+import { periodoStandard, type Periodo } from '../prestiti'
 
 type Props = {
   nome: string
@@ -20,14 +22,23 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
   const { dati, errore, carica } = useDati(leggi)
   const [risposte, setRisposte] = useState<Record<string, number>>({})
   const [data, setData] = useState('')
+  const [periodi, setPeriodi] = useState<Record<string, Periodo>>({})
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
 
-  const { errori, uguali, acquisti, prezzi, casi, altrove } = confrontaRose(rose, dati, risposte)
+  const { errori, uguali, acquisti, prezzi, prestiti, casi, altrove } = confrontaRose(
+    rose,
+    dati,
+    risposte,
+  )
+  const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
   const aperti = casi.filter((c) => !(c.chiave in risposte)).length
-  const daSalvare = acquisti.length + prezzi.length
+  const daSalvare = acquisti.length + prezzi.length + prestiti.length
   const differenze =
-    acquisti.length + casi.filter((c) => c.tipo === 'prezzo').length + altrove.length
+    acquisti.length +
+    casi.filter((c) => c.tipo === 'prezzo' || (c.tipo === 'prestito' && risposte[c.chiave] !== NO))
+      .length +
+    altrove.length
 
   const salva = () =>
     void esegui(async () => {
@@ -37,8 +48,13 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         data: acquisti.length > 0 ? data : null,
         acquisti,
         prezzi,
+        prestiti: prestiti.map((x) => ({ ...x, ...periodo(x.chiave) })),
       })
-      fatto(`Acquisti: ${acquisti.length}, prezzi corretti: ${prezzi.length}`)
+      fatto(
+        daSalvare === 0
+          ? 'Le rose non cambiano'
+          : `Acquisti: ${acquisti.length}, prezzi corretti: ${prezzi.length}, prestiti: ${prestiti.length}`,
+      )
       return {}
     })
 
@@ -89,8 +105,8 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         <section>
           <h2>Da registrare a parte</h2>
           <p className="nota-pagina">
-            Trattative, prestiti e svincoli non si salvano da questo file: le rose dell'app restano
-            come sono.
+            Trattative, svincoli e altri prestiti non si salvano da questo file: le rose dell'app
+            restano come sono.
           </p>
           <ul className="righe">
             {altrove.map((d) => (
@@ -104,42 +120,52 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         <Avviso tono="ok" titolo="Le rose dell'app coincidono con il file" />
       )}
 
-      {(daSalvare > 0 || aperti > 0) && (
-        <form
-          className="conferma"
-          onSubmit={(e) => {
-            e.preventDefault()
-            salva()
-          }}
-        >
-          {acquisti.length > 0 && (
-            <Campo
-              etichetta="Data degli acquisti"
-              nota="Il giorno dell'asta o della chiusura del mercato online."
-              type="date"
-              value={data}
-              onChange={(e) => setData(e.target.value)}
-              required
+      <form
+        className="conferma"
+        onSubmit={(e) => {
+          e.preventDefault()
+          salva()
+        }}
+      >
+        {acquisti.length > 0 && (
+          <Campo
+            etichetta="Data degli acquisti"
+            nota="Il giorno dell'asta o della chiusura del mercato online."
+            type="date"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+            required
+          />
+        )}
+        {prestiti.map((x) => (
+          <fieldset key={x.chiave} className="scheda">
+            <legend>
+              Prestito di {x.nome}, da {x.di} a {x.a.nome}
+            </legend>
+            <DatePrestito
+              valore={periodo(x.chiave)}
+              cambia={(v) => setPeriodi({ ...periodi, [x.chiave]: v })}
             />
-          )}
-          <MostraEsito esito={esito} />
-          <button
-            className="pulsante largo"
-            disabled={attesa || aperti > 0 || errori.length > 0 || daSalvare === 0}
-          >
-            {attesa
-              ? 'Un momento…'
-              : errori.length > 0
-                ? 'Conferma: prima risolvi gli errori'
-                : aperti > 0
-                  ? `Conferma: prima risolvi ${aperti === 1 ? '1 caso' : `${aperti} casi`}`
-                  : 'Conferma e salva'}
-          </button>
-          <small className="nota">
-            Finché non confermi, non cambia nulla. I contratti restano quelli dell'app.
-          </small>
-        </form>
-      )}
+          </fieldset>
+        ))}
+        <MostraEsito esito={esito} />
+        <button className="pulsante largo" disabled={attesa || aperti > 0 || errori.length > 0}>
+          {attesa
+            ? 'Un momento…'
+            : errori.length > 0
+              ? 'Conferma: prima risolvi gli errori'
+              : aperti > 0
+                ? `Conferma: prima risolvi ${aperti === 1 ? '1 caso' : `${aperti} casi`}`
+                : daSalvare > 0
+                  ? 'Conferma e salva'
+                  : 'Conferma il file'}
+        </button>
+        <small className="nota">
+          {daSalvare > 0 || aperti > 0
+            ? "Finché non confermi, non cambia nulla. I contratti restano quelli dell'app."
+            : 'Le rose non cambiano: si aggiorna solo la data che tutti vedono in Rose.'}
+        </small>
+      </form>
     </>
   )
 }
@@ -169,11 +195,23 @@ function Dubbio(p: {
         <Domanda
           {...comuni}
           titolo={`Di chi è ${c.nome}?`}
-          nota="Nel file è in più squadre: di solito è di chi lo ha pagato, e l'altra lo ha in prestito."
+          nota="Nel file è in più squadre e il costo non basta a capirlo."
           scelte={c.offerte.map((o) => ({
             testo: `${o.squadra.nome}, costo ${o.costo}`,
             valore: o.squadra.id,
           }))}
+        />
+      )
+    case 'prestito':
+      return (
+        <Domanda
+          {...comuni}
+          titolo={`${c.nome} è in prestito?`}
+          nota={`Nel file è di ${c.di}, che lo ha pagato, e a costo 0 in ${c.a}: dovrebbe giocare lì.`}
+          scelte={[
+            { testo: `Sì, è in prestito a ${c.a}`, valore: SI },
+            { testo: 'No, non registrarlo', valore: NO },
+          ]}
         />
       )
     case 'prezzo':

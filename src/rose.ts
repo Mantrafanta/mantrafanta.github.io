@@ -1,4 +1,4 @@
-import { spiega } from './dati'
+import { chiama, spiega } from './dati'
 import { supabase } from './supabase'
 
 export type Reparto = 'P' | 'D' | 'C' | 'A'
@@ -39,10 +39,16 @@ export type Squadra = {
   saldo: number
   fuoriLimite: string[]
 }
-export type DatiRose = { stagione: number; limiti: Limiti; squadre: Squadra[] }
+export type DatiRose = {
+  stagione: number
+  limiti: Limiti
+  squadre: Squadra[]
+  /** Giorno dell'ultimo file delle rose confermato; vuoto se non ce ne sono. */
+  aggiornate: string | null
+}
 
 export async function leggiRose(): Promise<DatiRose> {
-  const [stagione, squadre, utenti, rose, saldi, parametri] = await Promise.all([
+  const [stagione, squadre, utenti, rose, saldi, parametri, aggiornate] = await Promise.all([
     supabase.from('stagioni').select('anno').eq('stato', 'in_corso').single(),
     supabase.from('squadre').select('id, nome').order('nome'),
     supabase.from('utenti').select('nome, squadra'),
@@ -58,6 +64,7 @@ export async function leggiRose(): Promise<DatiRose> {
       .from('parametri')
       .select('stagione, chiave, valore')
       .in('chiave', ['rosa_min', 'rosa_max', 'portieri_min']),
+    chiama<string | null>('rose_aggiornate_il'),
   ])
   const errore =
     stagione.error ?? squadre.error ?? utenti.error ?? rose.error ?? saldi.error ?? parametri.error
@@ -70,6 +77,7 @@ export async function leggiRose(): Promise<DatiRose> {
   return {
     stagione: anno,
     limiti,
+    aggiornate,
     squadre: squadre.data!.map((s) => {
       const rosa = rose.data!.filter((g) => g.squadra === s.id)
       const portieri = rosa.filter((g) => g.reparto === 'P').length

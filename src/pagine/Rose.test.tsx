@@ -27,7 +27,9 @@ vi.mock('../supabase', () => {
     })
     return r
   }
-  return { supabase: { from: richiesta } }
+  return {
+    supabase: { from: richiesta, rpc: () => Promise.resolve({ data: '2026-12-30', error: null }) },
+  }
 })
 
 // Giocatori e squadre inventati.
@@ -122,6 +124,7 @@ const scegli = (filtro: string, valore: string) =>
 test('la propria squadra è la prima e chi è fuori limite è segnalato', async () => {
   apri('/rose')
   await screen.findByText('2 squadre')
+  expect(screen.getByText('Rose caricate il 30 dicembre 2026')).toBeTruthy()
   const [prima, seconda] = screen.getAllByRole('link')
   expect(prima!.textContent).toContain('Real Prova')
   expect(prima!.textContent).toContain('Tu, 2 giocatori')

@@ -6,6 +6,7 @@ import { StatoLettura } from '../componenti/Esito'
 import { Etichette, nomeRuolo, Ruoli } from '../componenti/Giocatore'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { RoseAggiornate } from '../componenti/RoseAggiornate'
 import { scaricaTabella, Tabella, type Colonna } from '../componenti/Tabella'
 import { useDati } from '../dati'
 import { conSegno, dataBreve, dataEstesa, numero } from '../formato'
@@ -40,6 +41,7 @@ export function RosaSquadra() {
             <p className="sottotitolo">
               {id === mia ? 'La tua squadra' : (squadra.presidente ?? 'Senza presidente nell’app')}
             </p>
+            <RoseAggiornate il={dati.aggiornate} />
             <Rosa key={id} squadra={squadra} dati={dati} />
           </>
         ) : (

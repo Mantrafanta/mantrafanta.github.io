@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(15);
 
 -- Persone, squadre e giocatori inventati
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -33,7 +33,6 @@ set local role authenticated;
 select pg_temp.entra(2);
 select throws_ok($$ select pg_temp.carica(pg_temp.acquisto(900002, 'Due', 5), '[]') $$, '42501', null, 'chi non è admin nemmeno');
 select pg_temp.entra(1);
-select throws_ok($$ select pg_temp.carica('[]', '[]') $$, 'Non c''è niente da salvare');
 select throws_ok($$ select pg_temp.carica(pg_temp.acquisto(900002, 'Due', 5), '[]', null) $$, 'Manca la data degli acquisti');
 select throws_ok($$ select pg_temp.carica(pg_temp.acquisto(900002, 'Due', 5), '[]', current_date + 2) $$,
   'La data degli acquisti non può essere nel futuro');

@@ -1,4 +1,5 @@
 import { chiama, spiega } from '../dati'
+import type { Periodo } from '../prestiti'
 import type { InRosa } from '../rose'
 import { supabase } from '../supabase'
 import { abbina, trovaSquadra } from './abbina'
@@ -56,8 +57,16 @@ export type Caso =
       nellApp: number
       nelFile: number
     }
+  | { chiave: string; tipo: 'prestito'; nome: string; di: string; a: string }
 export type Acquisto = { giocatore: number; nome: string; squadra: SquadraNota; prezzo: number }
 export type Prezzo = { giocatore: number; squadra: number; prima: number; prezzo: number }
+export type Prestito = {
+  chiave: string
+  giocatore: number
+  nome: string
+  di: string
+  a: SquadraNota
+}
 export type Nota = { chiave: string; nome: string; nota: string }
 export type Confronto = {
   /** Impediscono il confronto: vanno risolti altrove. */
@@ -65,14 +74,19 @@ export type Confronto = {
   uguali: number
   acquisti: Acquisto[]
   prezzi: Prezzo[]
+  prestiti: Prestito[]
   casi: Caso[]
   /** Differenze che si spiegano con una trattativa, un prestito o uno svincolo: qui non si salvano. */
   altrove: Nota[]
 }
 
+/** Risposte a un prestito proposto. */
+export const SI = 1
+export const NO = 0
+
 /**
  * Le differenze tra il file e le rose dell'app. "risposte" contiene, per ogni caso, il valore scelto:
- * l'id del giocatore, l'id della squadra o il prezzo da tenere. Un caso senza risposta non produce nulla.
+ * l'id del giocatore, l'id della squadra, il prezzo da tenere, sì o no. Un caso senza risposta non produce nulla.
  */
 export function confrontaRose(
   file: SquadraNelFile[],
@@ -84,6 +98,7 @@ export function confrontaRose(
     uguali: 0,
     acquisti: [],
     prezzi: [],
+    prestiti: [],
     casi: [],
     altrove: [],
   }
@@ -151,6 +166,26 @@ export function confrontaRose(
   return esito
 }
 
+/** Chi è in due squadre gioca dove costa 0. Il file non lo dice apertamente: decide l'admin. */
+function proponiPrestito(
+  giocatore: number,
+  nome: string,
+  di: string,
+  a: SquadraNota,
+  risposte: Record<string, number>,
+  esito: Confronto,
+) {
+  const chiave = `prestito:${giocatore}`
+  esito.casi.push({ chiave, tipo: 'prestito', nome, di, a: a.nome })
+  if (risposte[chiave] === SI) esito.prestiti.push({ chiave, giocatore, nome, di, a })
+  if (risposte[chiave] === NO)
+    esito.altrove.push({
+      chiave,
+      nome,
+      nota: `Di ${di}, nel file è anche in ${a.nome}: prestito non registrato`,
+    })
+}
+
 function confrontaNuovo(
   id: number,
   nome: string,
@@ -159,9 +194,12 @@ function confrontaNuovo(
   esito: Confronto,
 ) {
   let scelta: Riga | undefined = righe[0]!
-  if (righe.length > 1) {
+  const [pagata, gratis] = righe.toSorted((a, b) => b.costo - a.costo)
+  if (righe.length === 2 && pagata!.costo > 0 && gratis!.costo === 0) {
+    scelta = pagata!
+    proponiPrestito(id, nome, scelta.squadra.nome, gratis!.squadra, risposte, esito)
+  } else if (righe.length > 1) {
     const chiave = `di:${id}`
-    // Per prima la squadra che lo ha pagato: di solito l'altra lo ha in prestito.
     const offerte = righe.toSorted((a, b) => b.costo - a.costo)
     esito.casi.push({ chiave, tipo: 'di_chi', nome, offerte })
     scelta = righe.find((r) => r.squadra.id === risposte[chiave])
@@ -186,15 +224,26 @@ function confrontaPresente(
 ) {
   const diCasa = righe.filter((r) => r.squadra.id === g.proprietaria || r.squadra.id === g.squadra)
   const altre = righe.filter((r) => !diCasa.includes(r))
-  for (const r of altre)
-    esito.altrove.push({
-      chiave: `passa:${g.giocatore}:${r.squadra.id}`,
-      nome: g.nome,
-      nota:
-        diCasa.length > 0
-          ? `Di ${squadre.get(g.proprietaria)}, nel file è anche in ${r.squadra.nome}: prestito da registrare`
-          : `Nell'app è di ${squadre.get(g.proprietaria)}, nel file di ${r.squadra.nome}: trattativa da registrare`,
-    })
+  const [altra] = altre
+  if (altre.length === 1 && altra!.costo === 0 && diCasa.length > 0 && g.squadra === g.proprietaria)
+    proponiPrestito(
+      g.giocatore,
+      g.nome,
+      squadre.get(g.proprietaria)!,
+      altra!.squadra,
+      risposte,
+      esito,
+    )
+  else
+    for (const r of altre)
+      esito.altrove.push({
+        chiave: `passa:${g.giocatore}:${r.squadra.id}`,
+        nome: g.nome,
+        nota:
+          diCasa.length > 0
+            ? `Di ${squadre.get(g.proprietaria)}, nel file è anche in ${r.squadra.nome}: da verificare`
+            : `Nell'app è di ${squadre.get(g.proprietaria)}, nel file di ${r.squadra.nome}: trattativa o prestito da registrare`,
+      })
   // Il prezzo si confronta solo con chi lo possiede: chi lo ha in prestito nel file ha costo 0.
   const sua = righe.find((r) => r.squadra.id === g.proprietaria)
   if (sua && sua.costo !== g.prezzo) {
@@ -223,6 +272,7 @@ export const importaRose = (p: {
   data: string | null
   acquisti: Acquisto[]
   prezzi: Prezzo[]
+  prestiti: (Prestito & Periodo)[]
 }) =>
   chiama<number>('rose_importa', {
     p_file: p.file,
@@ -234,4 +284,10 @@ export const importaRose = (p: {
       prezzo: a.prezzo,
     })),
     p_prezzi: p.prezzi,
+    p_prestiti: p.prestiti.map((x) => ({
+      giocatore: x.giocatore,
+      squadra: x.a.id,
+      dal: x.dal,
+      al: x.al,
+    })),
   })

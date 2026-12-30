@@ -757,3 +757,26 @@ summary.riga::-webkit-details-marker {
     left: auto;
   }
 }
+
+.affiancati {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.affiancati input {
+  min-width: 0;
+  padding: 0 8px;
+}
+fieldset.scheda {
+  min-width: 0;
+  margin: 0 0 14px;
+}
+fieldset.scheda legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+fieldset.scheda .affiancati {
+  clear: both;
+}
