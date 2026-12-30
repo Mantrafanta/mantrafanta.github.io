@@ -19,6 +19,8 @@ export type Dichiarazione = {
   obiettivo: number | null
   /** Solo per gli svincoli. */
   caso: CasoSvincolo | null
+  /** Solo per i contratti nuovi: 2 o 3. */
+  anni: number | null
   inviata_il: string | null
   motivo: string | null
   autore: string
@@ -44,7 +46,7 @@ export type Candidato = {
 }
 
 const COLONNE =
-  'id, tipo, squadra, stagione, stato, obiettivo, caso, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
+  'id, tipo, squadra, stagione, stato, obiettivo, caso, anni, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
 type Letta = Omit<Dichiarazione, 'giocatori' | 'autore'> & {
   chi: { nome: string }
   giocatori: (Omit<Dichiarazione['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
