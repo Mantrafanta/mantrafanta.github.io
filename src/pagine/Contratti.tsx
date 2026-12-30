@@ -79,6 +79,29 @@ function Contenuto({ dati }: { dati: DatiContratti }) {
           {dati.contratti.length === 0 && <li className="riga">Nessun contratto.</li>}
         </ul>
       </section>
+      {dati.approvate.length > 0 && (
+        <section>
+          <h2>
+            Dichiarazioni approvate,{' '}
+            {dati.calendario.find((s) => s.anno === dati.approvate[0]!.stagione)?.nome}
+          </h2>
+          <ul className="righe">
+            {dati.approvate.map((d) => (
+              <li key={d.id}>
+                <Link className="riga" to={`/altro/richieste/${d.id}`}>
+                  <span className="riga-testo">
+                    <strong>{d.nome}</strong>
+                    <small>
+                      {d.giocatori.length} {d.giocatori.length === 1 ? 'giocatore' : 'giocatori'}
+                    </small>
+                  </span>
+                  <Icona nome="avanti" lato={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   )
 }

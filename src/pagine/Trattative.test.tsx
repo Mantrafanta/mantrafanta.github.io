@@ -84,6 +84,7 @@ beforeEach(() => {
     )
   Object.assign(tabelle, {
     stagioni: [{ anno: 2026 }],
+    dichiarazioni: [],
     squadre: [
       { id: 1, nome: 'Atletico Esempio' },
       { id: 2, nome: 'Real Prova' },
