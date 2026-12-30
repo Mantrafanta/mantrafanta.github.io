@@ -10,7 +10,7 @@ const { rpc, tabelle } = vi.hoisted(() => ({
 vi.mock('../supabase', () => {
   const lettura = (tabella: string) => {
     const q: Record<string, unknown> = {}
-    for (const f of ['select', 'order', 'range', 'eq', 'limit']) q[f] = () => q
+    for (const f of ['select', 'order', 'range', 'eq', 'is', 'limit']) q[f] = () => q
     q.overrideTypes = () => Promise.resolve({ data: tabelle[tabella], error: null })
     return q
   }

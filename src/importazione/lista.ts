@@ -36,6 +36,7 @@ export async function leggiCaricato(impronta: string) {
     .from('caricamenti')
     .select('tipo, file, creato_il')
     .eq('impronta', impronta)
+    .is('annullato_il', null)
     .order('id', { ascending: false })
     .limit(1)
     .overrideTypes<Caricato[], { merge: false }>()

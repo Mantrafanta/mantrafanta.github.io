@@ -11,7 +11,8 @@ vi.mock('../supabase', () => {
   const lettura = (tabella: string) => {
     const risposta = Promise.resolve({ data: tabelle[tabella], error: null })
     const q: Record<string, unknown> = { then: risposta.then.bind(risposta) }
-    for (const f of ['select', 'order', 'eq', 'limit', 'single', 'overrideTypes']) q[f] = () => q
+    for (const f of ['select', 'order', 'eq', 'is', 'limit', 'single', 'overrideTypes'])
+      q[f] = () => q
     return q
   }
   return { supabase: { rpc, from: lettura } }
