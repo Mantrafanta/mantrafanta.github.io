@@ -8,6 +8,8 @@ const { auth, funzione } = vi.hoisted(() => ({
   auth: { signInWithPassword: vi.fn(), signOut: vi.fn() },
   funzione: vi.fn(),
 }))
+// Qui si provano menu e accesso: le pagine con i dati hanno le loro prove.
+vi.mock('./pagine/Rose', () => ({ Rose: () => <h1>Rose</h1> }))
 vi.mock('./supabase', () => ({ supabase: { auth, functions: { invoke: funzione } } }))
 
 const DENTRO: Sessione = {

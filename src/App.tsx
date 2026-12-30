@@ -5,6 +5,8 @@ import { Altro } from './pagine/Altro'
 import { Home } from './pagine/Home'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
+import { RosaSquadra } from './pagine/RosaSquadra'
+import { Rose } from './pagine/Rose'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
 
@@ -15,14 +17,8 @@ export function App() {
       <Route element={<SoloConAccesso />}>
         <Route element={<Struttura />}>
           <Route index element={<Home />} />
-          <Route
-            path="rose"
-            element={
-              <Pagina titolo="Rose">
-                <InArrivo>Le 10 squadre, con giocatori e contratti.</InArrivo>
-              </Pagina>
-            }
-          />
+          <Route path="rose" element={<Rose />} />
+          <Route path="rose/:squadra" element={<RosaSquadra />} />
           <Route
             path="mercato"
             element={
