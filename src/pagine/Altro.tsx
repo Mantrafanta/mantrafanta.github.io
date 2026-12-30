@@ -33,6 +33,12 @@ export function Altro() {
             nota="Inviti, ruoli e sospensioni"
             a="/altro/utenti"
           />
+          <Riga
+            icona="regola"
+            titolo="Parametri"
+            nota="Importi, limiti e nomi delle squadre"
+            a="/altro/parametri"
+          />
         </Sezione>
       )}
       {!giaInstallata() && <Installazione />}

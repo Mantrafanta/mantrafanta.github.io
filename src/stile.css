@@ -233,6 +233,103 @@ a.pulsante {
 }
 
 /* Gestione */
+.nota-pagina {
+  margin-bottom: 16px;
+  color: var(--secondario);
+}
+.esito-pagina {
+  margin-top: 16px;
+}
+.schede {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 16px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+}
+.schede button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--linea);
+  border-radius: 20px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.schede button[aria-pressed='true'] {
+  border-color: var(--principale);
+  background: var(--principale);
+  color: var(--bianco);
+  font-weight: 700;
+}
+.parametro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+}
+.parametro label {
+  flex: 1;
+}
+.parametro small {
+  display: block;
+  color: var(--secondario);
+}
+.valore {
+  flex: none;
+  width: 104px;
+  text-align: right;
+}
+.valore input {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid #b9c5bd;
+  border-radius: 10px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+  text-align: right;
+}
+.valore input[data-cambiato] {
+  border: 2px solid var(--principale);
+  font-weight: 700;
+}
+.valore input:disabled {
+  background: var(--neutro-chiaro);
+}
+.salvataggio {
+  position: sticky;
+  bottom: calc(var(--barra) + 8px + env(safe-area-inset-bottom));
+  margin-top: 16px;
+  box-shadow: 0 4px 20px rgb(23 35 29 / 15%);
+}
+.nomi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nomi li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.collegamento {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--principale);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .sottotitolo,
 .attesa {
   margin: -10px 0 16px;
@@ -425,6 +522,9 @@ summary.riga::-webkit-details-marker {
     max-width: 910px;
     margin: 0;
     padding: 28px 30px;
+  }
+  .salvataggio {
+    bottom: 16px;
   }
   .aggiornamento {
     bottom: 24px;
