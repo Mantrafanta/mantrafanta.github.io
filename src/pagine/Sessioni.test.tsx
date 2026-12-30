@@ -8,13 +8,18 @@ import { Sessioni } from './Sessioni'
 
 const { rpc, archivio } = vi.hoisted(() => ({
   rpc: vi.fn(),
-  archivio: { sessioni: [] as unknown[] },
+  archivio: {} as Record<string, unknown[]>,
 }))
 vi.mock('../supabase', () => ({
   supabase: {
     rpc,
-    from: () => ({
-      select: () => ({ order: () => Promise.resolve({ data: archivio.sessioni, error: null }) }),
+    from: (tabella: string) => ({
+      select: () => ({
+        order: () => {
+          const r = Promise.resolve({ data: archivio[tabella], error: null })
+          return Object.assign(r, { overrideTypes: () => r })
+        },
+      }),
     }),
   },
 }))
@@ -29,9 +34,25 @@ const ESTIVA = sessione(1, 'Mercato estivo', '2020-07-01', '2020-08-28')
 const APERTA = sessione(2, 'Mercato invernale', '2020-12-22', null)
 const FUTURA = sessione(3, 'Asta online', '2090-02-03', '2090-02-10')
 
+const stagione = (anno: number, asta_il: string | null) => ({
+  anno,
+  nome: `${anno}/${(anno % 100) + 1}`,
+  stato: 'in_corso',
+  asta_il,
+  dichiarazioni_al: null,
+  contratti_al: null,
+  coppa: null,
+})
+
 beforeEach(() => {
   rpc.mockReset().mockResolvedValue({ data: 1, error: null })
   archivio.sessioni = [FUTURA, APERTA, ESTIVA]
+  archivio.squadre = [{ id: 4, nome: 'Atletico Esempio' }]
+  archivio.stagioni = [
+    stagione(2020, '2020-08-28'),
+    { ...stagione(2090, null), stato: 'preparazione' },
+    { ...stagione(2019, null), stato: 'chiusa' },
+  ]
 })
 afterEach(cleanup)
 
@@ -121,4 +142,24 @@ test('se il database rifiuta, il motivo si legge e ciò che è scritto resta', a
   expect(await screen.findByText(perche)).toBeTruthy()
   premi('No, torna indietro')
   expect(screen.getByLabelText('Nome')).toHaveProperty('value', 'Doppia')
+})
+
+test('il Triumvirato fissa asta e dichiarazioni; dopo l’asta cambia solo i contratti', async () => {
+  apri()
+  await screen.findByText('Stagione 2090/91')
+  expect(screen.queryByText('Stagione 2019/20')).toBeNull()
+  // La stagione con l'asta già passata non mostra gli altri campi.
+  expect(screen.getAllByLabelText('Contratti nuovi fino al')).toHaveLength(2)
+  scrivi('Asta principale', '2090-08-28')
+  scrivi('Dichiarazioni 8+3 fino a', '2090-08-28T12:00')
+  scrivi('Vincitrice dell’ultima Coppa', '4')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Salva le date' })[1]!)
+  await screen.findByText('Date salvate')
+  expect(rpc).toHaveBeenCalledWith('stagione_calendario', {
+    p_stagione: 2090,
+    p_asta_il: '2090-08-28',
+    p_dichiarazioni_al: '2090-08-28T12:00',
+    p_contratti_al: null,
+    p_coppa: 4,
+  })
 })

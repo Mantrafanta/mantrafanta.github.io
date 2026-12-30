@@ -4,6 +4,7 @@ import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Approvazioni } from './pagine/Approvazioni'
 import { Bozza } from './pagine/Bozza'
+import { Contratti } from './pagine/Contratti'
 import { DettaglioTrattativa } from './pagine/DettaglioTrattativa'
 import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
@@ -45,6 +46,7 @@ export function App() {
           />
           <Route path="altro" element={<Altro />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
+          <Route path="altro/contratti" element={<Contratti />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />

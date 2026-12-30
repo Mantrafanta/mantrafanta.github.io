@@ -9,7 +9,12 @@ export function Altro() {
   return (
     <Pagina titolo="Altro">
       <Sezione titolo="La mia squadra">
-        <Riga icona="documento" titolo="Contratti e conferme" />
+        <Riga
+          icona="documento"
+          titolo="Contratti e conferme"
+          nota="Slot usati e dichiarazione estiva"
+          a="/altro/contratti"
+        />
         <Riga icona="esci" titolo="Svincoli" />
         <Riga icona="scudo" titolo="Clausole rescissorie" />
       </Sezione>
@@ -43,7 +48,7 @@ export function Altro() {
               <Riga
                 icona="scambio"
                 titolo="Sessioni di mercato"
-                nota="Apertura e chiusura, con le date"
+                nota="Apertura e chiusura, asta e dichiarazioni"
                 a="/altro/sessioni"
               />
             </>
