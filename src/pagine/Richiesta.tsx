@@ -9,6 +9,7 @@ import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { RiepilogoDichiarazione } from '../componenti/RiepilogoDichiarazione'
 import { RiepilogoSvincolo } from '../componenti/RiepilogoSvincolo'
+import { scadenzaContratto } from '../contratti'
 import { useAzione, useDati } from '../dati'
 import {
   approvaRichiesta,
@@ -19,7 +20,7 @@ import {
   titoloRichiesta,
   type DatiRichiesta,
 } from '../dichiarazioni'
-import { dataOra } from '../formato'
+import { dataEstesa, dataOra } from '../formato'
 import { oggi } from '../prestiti'
 
 /** Una richiesta di una squadra: la leggono chi l'ha inviata e il Triumvirato, tutti dopo l'approvazione. */
@@ -74,6 +75,16 @@ function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promis
       )}
       {d.tipo === 'svincolo' ? (
         <RiepilogoSvincolo d={d} />
+      ) : d.tipo === 'contratto' ? (
+        <ul className="righe">
+          <li className="riga">
+            <span className="riga-testo">
+              <strong>{d.giocatori[0]?.nome}</strong>
+              <small>Scade il {dataEstesa(scadenzaContratto(d.stagione, d.anni!))}</small>
+            </span>
+            <span className="etichetta tono-ok">{d.anni} ANNI</span>
+          </li>
+        </ul>
       ) : (
         <RiepilogoDichiarazione
           giocatori={d.giocatori}

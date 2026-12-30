@@ -20,6 +20,7 @@ const dati = (altro: Partial<DatiRichiesta['richiesta']> = {}): DatiRichiesta =>
     stato: 'inviata',
     obiettivo: null,
     caso: null,
+    anni: null,
     inviata_il: '2090-08-01T10:00:00Z',
     motivo: null,
     autore: 'Marta',

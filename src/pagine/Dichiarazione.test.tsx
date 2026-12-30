@@ -63,6 +63,7 @@ const dichiarazione = (altro: object = {}) => ({
   stato: 'bozza',
   obiettivo: null,
   caso: null,
+  anni: null,
   inviata_il: null,
   motivo: null,
   giocatori: [],
