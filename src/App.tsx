@@ -22,7 +22,6 @@ import { Scadenzario } from './pagine/Scadenzario'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
 import { Sessioni } from './pagine/Sessioni'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
-import { Svincoli } from './pagine/Svincoli'
 import { Utenti } from './pagine/Utenti'
 
 export function App() {
@@ -58,7 +57,6 @@ export function App() {
           <Route path="altro/richieste/:richiesta" element={<Richiesta />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
-          <Route path="altro/svincoli" element={<Svincoli />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"

@@ -8,7 +8,6 @@ import { EtichettaDichiarazione } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { RiepilogoDichiarazione } from '../componenti/RiepilogoDichiarazione'
-import { RiepilogoSvincolo } from '../componenti/RiepilogoSvincolo'
 import { scadenzaContratto } from '../contratti'
 import { useAzione, useDati } from '../dati'
 import {
@@ -32,11 +31,9 @@ export function Richiesta() {
   const [indietro, dove] =
     triumvirato && dati?.richiesta.stato === 'inviata'
       ? ['/altro/approvazioni', 'Approvazioni']
-      : dati?.richiesta.tipo === 'svincolo'
-        ? ['/altro/svincoli', 'Svincoli']
-        : dati?.richiesta.tipo === 'clausole'
-          ? ['/altro/clausole', 'Clausole rescissorie']
-          : ['/altro/contratti', 'Contratti e conferme']
+      : dati?.richiesta.tipo === 'clausole'
+        ? ['/altro/clausole', 'Clausole rescissorie']
+        : ['/altro/contratti', 'Contratti e conferme']
   return (
     <>
       <Link className="indietro" to={indietro}>
@@ -75,9 +72,7 @@ function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promis
           {d.motivo}
         </Avviso>
       )}
-      {d.tipo === 'svincolo' ? (
-        <RiepilogoSvincolo d={d} />
-      ) : d.tipo === 'contratto' ? (
+      {d.tipo === 'contratto' ? (
         <ul className="righe">
           <li className="riga">
             <span className="riga-testo">

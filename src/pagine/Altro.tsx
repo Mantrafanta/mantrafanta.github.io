@@ -16,12 +16,6 @@ export function Altro() {
           a="/altro/contratti"
         />
         <Riga
-          icona="esci"
-          titolo="Svincoli"
-          nota="Quanto si recupera, con o senza sostituto"
-          a="/altro/svincoli"
-        />
-        <Riga
           icona="scudo"
           titolo="Clausole rescissorie"
           nota="Le mie e quelle di tutta la Lega"

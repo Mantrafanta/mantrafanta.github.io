@@ -1,14 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { InApp } from './lista'
 import type { SquadraNelFile } from './riconosci'
-import {
-  confrontaRose,
-  NO,
-  SI,
-  type Proprieta,
-  type Registrata,
-  type SvincoloRegistrato,
-} from './rose'
+import { confrontaRose, NO, SI, type Proprieta, type Registrata } from './rose'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 
@@ -47,8 +40,7 @@ const confronta = (
   rose: Proprieta[],
   risposte: Record<string, number> = {},
   registrate: Registrata[] = [],
-  svincoli: SvincoloRegistrato[] = [],
-) => confrontaRose(f, { noti, squadre, rose, registrate, svincoli }, risposte)
+) => confrontaRose(f, { noti, squadre, rose, registrate }, risposte)
 
 test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto', () => {
   const rose = [di(1, 1, 10), di(3, 1, 7, 2)]
@@ -56,6 +48,7 @@ test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto
     uguali: 2,
     errori: [],
     acquisti: [],
+    uscite: [],
     prezzi: [],
     prestiti: [],
     casi: [],
@@ -136,21 +129,11 @@ test('prezzo diverso: si salva solo se si sceglie quello del file', () => {
   ])
 })
 
-test('chi cambia squadra o esce non si salva', () => {
-  const rose = [di(1, 1, 10), di(5, 1, 3)]
-  const d = confronta(file([], [['Rossi', 10]]), rose)
-  expect(d.altrove.map((x) => x.nota)).toEqual([
-    "Nell'app è di Uno, nel file di Due: trattativa o prestito da registrare",
-    "Nell'app è di Uno, nel file non c'è: svincolo da registrare",
-  ])
-  expect(d.acquisti.length + d.prezzi.length).toBe(0)
-})
-
 test('un nome solo simile si chiede, e intanto nessuno risulta mancante', () => {
   const f = file([['Neri', 4]])
   const aperto = confronta(f, [di(4, 1, 4)])
   expect(aperto.casi).toMatchObject([{ chiave: 'chi:1:Neri', candidati: [{ id: 4 }] }])
-  expect(aperto.altrove).toEqual([])
+  expect(aperto.uscite).toEqual([])
   expect(confronta(f, [di(4, 1, 4)], { 'chi:1:Neri': 4 }).uguali).toBe(1)
 })
 
@@ -202,7 +185,7 @@ test('la differenza spiegata da una trattativa registrata la collega', () => {
   ])
   // Una trattativa con un'altra squadra, o già superata, non spiega niente.
   for (const r of [con({ altra: 3 }), con({})])
-    expect(nota(passato, mio, r)[0]!.trattativa).toBeUndefined()
+    expect(confronta(passato, mio, {}, r).casi).toMatchObject([{ tipo: 'passato' }])
 })
 
 test('un prestito già in una trattativa non si propone una seconda volta', () => {
@@ -226,55 +209,33 @@ test('un prestito già in una trattativa non si propone una seconda volta', () =
   ])
 })
 
-const svincolo = (
-  stato: SvincoloRegistrato['stato'],
-  giocatore: number,
-  sostituto?: number,
-): SvincoloRegistrato => ({
-  id: 70,
-  squadra: 1,
-  stato,
-  decisa_il: stato === 'approvata' ? '2026-12-20T10:00:00Z' : null,
-  giocatori: [
-    { giocatore, come: 'svincolo' },
-    ...(sostituto ? [{ giocatore: sostituto, come: 'sostituto' as const }] : []),
-  ],
-})
-
-test('chi manca è collegato al suo svincolo, o a quello da registrare', () => {
+test('chi non è più nel file esce dalla rosa, se nessuna trattativa conclusa lo riguarda', () => {
   const rose = [di(1, 1, 10), di(2, 1, 5)]
-  const { altrove, acquisti } = confronta(
-    file([['Gialli', 3]]),
-    rose,
-    {},
-    [],
-    [svincolo('inviata', 1, 5)],
-  )
-  expect(altrove).toMatchObject([
-    { nome: 'Gialli', svincolo: 70 },
-    { nome: 'Rossi', svincolo: 70 },
-    { nome: 'Bianchi', svincola: 2 },
-  ])
-  // Il sostituto entra con lo svincolo, non come acquisto.
-  expect(acquisti).toEqual([])
-})
-
-test('chi è svincolato ma è ancora nel file si chiede, e non diventa un acquisto da solo', () => {
-  const prova = (risposte: Record<string, number> = {}, f = file([['Rossi', 10]])) =>
-    confronta(f, [], risposte, [], [svincolo('approvata', 1)])
-  expect(prova().casi).toEqual([
+  const { uscite, altrove } = confronta(file([]), rose, {}, [
     {
-      chiave: 'svincolato:1',
-      tipo: 'svincolato',
-      nome: 'Rossi',
-      squadra: 'Uno',
-      il: '20 dicembre 2026',
+      id: 8,
+      proponente: 1,
+      altra: 2,
+      stato: 'approvata',
+      effetto_il: '2099-08-28',
+      giocatori: [{ giocatore: 2, da: 1, prestito_al: null }],
     },
   ])
-  expect(prova().acquisti).toEqual([])
-  expect(prova({ 'svincolato:1': NO }).altrove).toMatchObject([{ nome: 'Rossi', svincolo: 70 }])
-  expect(prova({ 'svincolato:1': SI }).acquisti).toMatchObject([{ giocatore: 1, prezzo: 10 }])
-  // Se lo prende un'altra squadra è un acquisto normale.
-  const altra = prova({}, file([], [['Rossi', 8]]))
-  expect([altra.casi, altra.acquisti.length]).toEqual([[], 1])
+  expect(uscite).toMatchObject([{ giocatore: 1, nome: 'Rossi', squadra: { id: 1 } }])
+  expect(altrove).toMatchObject([{ nome: 'Bianchi', trattativa: 8 }])
+})
+
+test('chi cambia squadra senza trattativa può essere stato svincolato e ricomprato', () => {
+  const prova = (risposte: Record<string, number> = {}) =>
+    confronta(file([], [['Rossi', 8]]), [di(1, 1, 10)], risposte)
+  expect(prova().casi).toEqual([
+    { chiave: 'passato:1', tipo: 'passato', nome: 'Rossi', da: 'Uno', a: 'Due' },
+  ])
+  expect([prova().uscite, prova().acquisti]).toEqual([[], []])
+  const si = prova({ 'passato:1': SI })
+  expect(si.uscite).toMatchObject([{ giocatore: 1, squadra: { id: 1 } }])
+  expect(si.acquisti).toMatchObject([{ giocatore: 1, squadra: { id: 2 }, prezzo: 8 }])
+  const no = prova({ 'passato:1': NO })
+  expect([no.uscite, no.acquisti]).toEqual([[], []])
+  expect(no.altrove).toMatchObject([{ nome: 'Rossi', chiave: 'passato:1' }])
 })
