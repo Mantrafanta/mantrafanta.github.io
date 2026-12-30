@@ -19,7 +19,7 @@ const g = (giocatore: number, proprietaria: number, squadra = proprietaria) =>
 const vedi = (rose: InRosa[], id: number, future: Futura[]) => {
   const limiti = { rosa_min: 0, rosa_max: 40, portieri_min: 0 }
   const squadre = [1, 2, 3].map((x) =>
-    componiSquadra({ id: x, nome: `S${x}`, presidente: null, budget: {} as never }, rose, limiti),
+    componiSquadra({ id: x, nome: `S${x}`, presidente: null }, rose, limiti),
   )
   return prevedi({ squadre, limiti } as DatiRose, squadre[id - 1]!, future)
 }

@@ -1,4 +1,3 @@
-import { numero } from './formato'
 import { dopoMesi } from './prestiti'
 import { fuoriLimite, type InRosa, type Limiti } from './rose'
 import type { SessioneMercato } from './sessioni'
@@ -7,33 +6,17 @@ import type { Conti, Trattativa } from './trattative'
 /** Un avviso su una trattativa, con i punti del regolamento da cui viene. Avvisa, non blocca. */
 export type Controllo = { titolo: string; testo: string; regola: string; grave?: boolean }
 
-/** Rosa e crediti di una squadra dopo lo scambio. */
-export function controllaConti(dopo: Conti, limiti: Limiti, mercatoAperto: boolean): Controllo[] {
-  const avvisi: Controllo[] = []
+/** La rosa di una squadra dopo lo scambio. I crediti no: il saldo sta su Leghe, l'app non lo conosce. */
+export function controllaRosa(dopo: Conti, limiti: Limiti, mercatoAperto: boolean): Controllo[] {
   const rosa = fuoriLimite(dopo.giocatori, dopo.portieri, limiti)
-  if (rosa.length > 0) {
-    // Durante una sessione si può superare solo il massimo.
-    const soloTroppi = rosa.length === 1 && dopo.giocatori > limiti.rosa_max
-    const rimedio =
-      soloTroppi && mercatoAperto
-        ? ' È permesso solo a mercato aperto: va sistemata entro la chiusura.'
-        : ''
-    avvisi.push({
-      titolo: 'Rosa fuori limite',
-      testo: `${rosa.join('. ')}.${rimedio}`,
-      regola: '7 e 17',
-    })
-  }
-  if (dopo.crediti < 0) {
-    const n = -dopo.crediti
-    avvisi.push({
-      titolo: 'Crediti sotto zero',
-      testo: `Dopo lo scambio ${n === 1 ? 'manca 1 credito' : `mancano ${numero(n)} crediti`}.`,
-      regola: '11 e 17',
-      grave: true,
-    })
-  }
-  return avvisi
+  if (rosa.length === 0) return []
+  // Durante una sessione si può superare solo il massimo.
+  const soloTroppi = rosa.length === 1 && dopo.giocatori > limiti.rosa_max
+  const rimedio =
+    soloTroppi && mercatoAperto
+      ? ' È permesso solo a mercato aperto: va sistemata entro la chiusura.'
+      : ''
+  return [{ titolo: 'Rosa fuori limite', testo: `${rosa.join('. ')}.${rimedio}`, regola: '7 e 17' }]
 }
 
 /** Il divieto di riacquisto vale per il fantamercato estivo, che apre a luglio e finisce con le aste. */

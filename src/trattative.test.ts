@@ -4,25 +4,23 @@ import { effetto, effettoProposto, riassunto, type Trattativa } from './trattati
 
 const giocatore = (nome: string, prezzo: number, reparto: InRosa['reparto'] = 'D') =>
   ({ nome, prezzo, reparto }) as InRosa
-const importi = (attuale: number) => ({ attuale, previsto: attuale })
 const squadra = {
   rosa: Array.from({ length: 23 }, () => giocatore('x', 1)),
   portieri: 2,
   valore: 600,
-  budget: { rosa: importi(600), crediti: importi(8), totale: importi(608), voci: [] },
 } as unknown as Squadra
 
-test('chi passa porta con sé il suo prezzo e i crediti si spostano', () => {
-  const e = effetto(squadra, [giocatore('Verdi', 30)], [giocatore('Neri', 50)], 10, 0)
-  expect(e.dopo).toEqual({ giocatori: 23, portieri: 2, valore: 620, crediti: -2, budget: 618 })
+test('chi passa porta con sé il suo prezzo', () => {
+  const e = effetto(squadra, [giocatore('Verdi', 30)], [giocatore('Neri', 50)], 0)
+  expect(e.dopo).toEqual({ giocatori: 23, portieri: 2, valore: 620 })
   expect(e.riceve).toBe('Neri')
 })
 
 test('cedendo per crediti rosa e portieri calano', () => {
-  const e = effetto(squadra, [giocatore('Bianchi', 5, 'P')], [], 0, 12)
-  expect(e.dopo).toMatchObject({ giocatori: 22, portieri: 1, crediti: 20 })
+  const e = effetto(squadra, [giocatore('Bianchi', 5, 'P')], [], 12)
+  expect(e.dopo).toMatchObject({ giocatori: 22, portieri: 1 })
   expect(e.riceve).toBe('12 cr')
-  expect(effetto(squadra, [], [], 0, 0).riceve).toBe('niente')
+  expect(effetto(squadra, [], [], 0).riceve).toBe('niente')
 })
 
 test('in estate si propone la data dell’asta, negli altri mesi oggi', () => {

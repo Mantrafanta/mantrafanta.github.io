@@ -94,7 +94,6 @@ beforeEach(() => {
       giocatore(13, 'Altrove', 1, { squadra: 3, prestito_al: '2090-06-30' }),
       giocatore(21, 'Neri', 2, { contratto_al: '2090-06-30', prezzo: 30 }),
     ],
-    budget: [{ squadra: 1, voce: 'gol', attuale: 5, previsto: 5 }],
     parametri: [
       { stagione: 2026, chiave: 'rosa_min', valore: 1 },
       { stagione: 2026, chiave: 'rosa_max', valore: 40 },
@@ -161,10 +160,9 @@ test('dalla scelta della squadra alla proposta', async () => {
   premi('Avanti')
   expect(screen.getByText('Riceve Neri')).toBeTruthy()
   expect(screen.getByText('Riceve Verdi e 8 cr')).toBeTruthy()
-  expect(screen.getByText('5 → −3')).toBeTruthy()
-  expect(screen.getByText('Dopo lo scambio mancano 3 crediti.')).toBeTruthy()
+  expect(screen.getByText('30 → 50')).toBeTruthy()
+  expect(screen.queryByText(/[Bb]udget|sotto zero|da spendere/)).toBeNull()
   expect(screen.getByText('Il contratto di Neri decade')).toBeTruthy()
-  expect(screen.getByText('Regolamento, punti 11 e 17')).toBeTruthy()
   expect(screen.getByText('Regolamento, punto 13.1')).toBeTruthy()
 
   premi('Proponi')
@@ -436,11 +434,11 @@ test('se nel frattempo i dati cambiano, prima di approvare si rilegge', async ()
   tabelle.trattative = [proposta()]
   apri('/mercato/7', TERZA, true)
   fireEvent.click(await screen.findByLabelText(/Ufficializzata su WhatsApp/))
-  tabelle.budget = [{ squadra: 2, voce: 'gol', attuale: 40, previsto: 40 }]
+  tabelle.rose = [giocatore(11, 'Verdi', 1, { prezzo: 25 })]
   premi('Approva')
-  expect(await screen.findByText(/Rose o crediti sono cambiati/)).toBeTruthy()
+  expect(await screen.findByText(/Le rose sono cambiate/)).toBeTruthy()
   expect(chiamate('trattativa_approva')).toEqual([])
-  expect(await screen.findByText('40 → 28')).toBeTruthy()
+  expect(await screen.findByText('25 → 0')).toBeTruthy()
   expect(screen.getByLabelText(/Ufficializzata su WhatsApp/)).toHaveProperty('checked', false)
 })
 
@@ -629,6 +627,25 @@ test('lo scadenzario mette in cima le condizioni passate e filtra per squadra e 
   fireEvent.click(screen.getByText('Verdi per 12 cr'))
   expect(await screen.findByText('Da controllare il 30 settembre 2026')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Registra un controllo' })).toBeNull()
+})
+
+test('lo scadenzario ricorda i crediti già decisi, in una riga per le due squadre', async () => {
+  const movimento = (squadra: number, importo: number, operazione: string | null) => ({
+    squadra,
+    data: '2090-01-01',
+    descrizione: operazione ? 'Verdi, condizioni maturate' : 'Premio',
+    importo,
+    operazione,
+  })
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true, codice: 'X-1' })]
+  tabelle.movimenti = [movimento(1, 1200, 'X-1'), movimento(2, -1200, 'X-1'), movimento(2, 3, null)]
+  apri('/altro/scadenzario')
+  const riga = (await screen.findByText('Verdi, condizioni maturate')).closest('a')!
+  expect(riga.textContent).toContain('Crediti, 1 gennaio 2090')
+  expect(riga.textContent).toContain('Real Prova paga 1200 cr a Atletico Esempio')
+  expect(riga.getAttribute('href')).toBe('/mercato/7')
+  const premio = screen.getByText('Real Prova riceve 3 cr').closest('a')!
+  expect(premio.getAttribute('href')).toBe('/rose/2')
 })
 
 test('il Triumvirato registra che cosa è successo, con o senza crediti', async () => {

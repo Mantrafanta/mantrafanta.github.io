@@ -64,7 +64,7 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
             <h2>{titolo}</h2>
             <ul className="righe">
               {voci.map((s) => (
-                <li key={s.tipo + s.a}>
+                <li key={[s.tipo, s.a, s.data, s.titolo].join()}>
                   <Link className="riga" to={s.a}>
                     <span className="riga-testo">
                       <strong>{s.titolo}</strong>

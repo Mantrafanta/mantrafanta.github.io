@@ -1,7 +1,7 @@
 import { chiama, spiega } from './dati'
 import { oggi } from './prestiti'
 import {
-  controllaConti,
+  controllaRosa,
   controllaPrestito,
   controllaRiacquisti,
   type Conclusa,
@@ -282,8 +282,6 @@ export type Conti = {
   giocatori: number
   portieri: number
   valore: number
-  crediti: number
-  budget: number
 }
 export type Effetto = { prima: Conti; dopo: Conti; riceve: string }
 
@@ -295,7 +293,6 @@ export function effetto(
   squadra: Squadra,
   cede: InRosa[],
   riceve: InRosa[],
-  paga: number,
   incassa: number,
   inPrestito: (giocatore: number) => boolean = () => false,
 ): Effetto {
@@ -306,19 +303,14 @@ export function effetto(
     giocatori: squadra.rosa.length,
     portieri: squadra.portieri,
     valore: squadra.valore,
-    crediti: squadra.budget.crediti.attuale,
-    budget: squadra.budget.totale.attuale,
   }
   // Chi è già in prestito dall'altra parte non cambia rosa.
   const mossi = (g: InRosa[]) => g.filter((x) => x.squadra === x.proprietaria)
   const [entra, esce] = [mossi(riceve), mossi(cede)]
-  const valore = prezzi(riceve) - prezzi(cede)
   const dopo: Conti = {
     giocatori: prima.giocatori + entra.length - esce.length,
     portieri: prima.portieri + portieri(entra) - portieri(esce),
-    valore: prima.valore + valore,
-    crediti: prima.crediti + incassa - paga,
-    budget: prima.budget + valore + incassa - paga,
+    valore: prima.valore + prezzi(riceve) - prezzi(cede),
   }
   return {
     prima,
@@ -351,12 +343,12 @@ export function controlla(
   const lato = (squadra: Squadra, e: Effetto): LatoControllato => ({
     nome: squadra.nome,
     effetto: e,
-    avvisi: controllaConti(e.dopo, rose.limiti, !!aperta),
+    avvisi: controllaRosa(e.dopo, rose.limiti, !!aperta),
   })
   return {
     lati: [
-      lato(mia, effetto(mia, cede, riceve, s.crediti_proponente, s.crediti_altra, inPrestito)),
-      lato(altra, effetto(altra, riceve, cede, s.crediti_altra, s.crediti_proponente, inPrestito)),
+      lato(mia, effetto(mia, cede, riceve, s.crediti_altra, inPrestito)),
+      lato(altra, effetto(altra, riceve, cede, s.crediti_proponente, inPrestito)),
     ],
     riacquisti: [
       ...controllaRiacquisti(mia, riceve, concluse, aperta),

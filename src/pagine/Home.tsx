@@ -5,7 +5,7 @@ export function Home() {
   const utente = useUtente()
   return (
     <Pagina titolo={utente.squadra?.nome ?? `Ciao, ${utente.nome}`} nome="Home">
-      <InArrivo>Budget, cose da fare e scadenze della tua squadra.</InArrivo>
+      <InArrivo>Cose da fare e scadenze della tua squadra.</InArrivo>
     </Pagina>
   )
 }

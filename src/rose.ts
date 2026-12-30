@@ -1,4 +1,3 @@
-import { componi, type Budget } from './budget'
 import { chiama, spiega } from './dati'
 import { supabase } from './supabase'
 
@@ -25,8 +24,6 @@ export type InRosa = {
   fvm: number | null
   u21: boolean | null
 }
-/** Una riga della vista "budget": il valore della rosa oppure una causale dei movimenti. */
-export type VoceBudget = { squadra: number; voce: string; attuale: number; previsto: number }
 export type Limiti = { rosa_min: number; rosa_max: number; portieri_min: number }
 export type Squadra = {
   id: number
@@ -39,7 +36,6 @@ export type Squadra = {
   portieri: number
   /** Prezzi dei giocatori di proprietà, anche se in prestito altrove. */
   valore: number
-  budget: Budget
   fuoriLimite: string[]
 }
 export type DatiRose = {
@@ -51,7 +47,7 @@ export type DatiRose = {
 }
 
 export async function leggiRose(): Promise<DatiRose> {
-  const [stagione, squadre, utenti, rose, budget, parametri, aggiornate] = await Promise.all([
+  const [stagione, squadre, utenti, rose, parametri, aggiornate] = await Promise.all([
     supabase.from('stagioni').select('anno').eq('stato', 'in_corso').single(),
     supabase.from('squadre').select('id, nome').order('nome'),
     supabase.from('utenti').select('nome, squadra'),
@@ -63,17 +59,12 @@ export async function leggiRose(): Promise<DatiRose> {
       .order('nome')
       .overrideTypes<InRosa[], { merge: false }>(),
     supabase
-      .from('budget')
-      .select('squadra, voce, attuale, previsto')
-      .overrideTypes<VoceBudget[], { merge: false }>(),
-    supabase
       .from('parametri')
       .select('stagione, chiave, valore')
       .in('chiave', ['rosa_min', 'rosa_max', 'portieri_min']),
     chiama<string | null>('rose_aggiornate_il'),
   ])
-  const errore =
-    stagione.error ?? squadre.error ?? utenti.error ?? rose.error ?? budget.error ?? parametri.error
+  const errore = stagione.error ?? squadre.error ?? utenti.error ?? rose.error ?? parametri.error
   if (errore) throw new Error(spiega(errore))
 
   const anno = stagione.data!.anno as number
@@ -90,7 +81,6 @@ export async function leggiRose(): Promise<DatiRose> {
           id: s.id,
           nome: s.nome,
           presidente: utenti.data!.find((u) => u.squadra === s.id)?.nome ?? null,
-          budget: componi(budget.data!.filter((v) => v.squadra === s.id)),
         },
         rose.data!,
         limiti,
@@ -101,7 +91,7 @@ export async function leggiRose(): Promise<DatiRose> {
 
 /** Una squadra con i suoi giocatori, presi da quelli di tutta la Lega, e i controlli sui limiti. */
 export function componiSquadra(
-  { id, nome, presidente, budget }: Pick<Squadra, 'id' | 'nome' | 'presidente' | 'budget'>,
+  { id, nome, presidente }: Pick<Squadra, 'id' | 'nome' | 'presidente'>,
   tutti: InRosa[],
   limiti: Limiti,
 ): Squadra {
@@ -111,7 +101,6 @@ export function componiSquadra(
     id,
     nome,
     presidente,
-    budget,
     rosa,
     ceduti: tutti.filter((g) => g.proprietaria === id && g.squadra !== id),
     portieri,
@@ -131,25 +120,4 @@ export function fuoriLimite(giocatori: number, portieri: number, l: Limiti) {
       `${portieri} ${portieri === 1 ? 'portiere' : 'portieri'}, il minimo è ${l.portieri_min}`,
     )
   return problemi
-}
-
-export type Movimento = {
-  id: number
-  data: string
-  causale: string
-  descrizione: string
-  importo: number
-  operazione: string | null
-}
-
-export async function leggiMovimenti(squadra: number, stagione: number): Promise<Movimento[]> {
-  const { data, error } = await supabase
-    .from('movimenti')
-    .select('id, data, causale, descrizione, importo, operazione')
-    .eq('squadra', squadra)
-    .eq('stagione', stagione)
-    .order('data', { ascending: false })
-    .order('id', { ascending: false })
-  if (error) throw new Error(spiega(error))
-  return data
 }
