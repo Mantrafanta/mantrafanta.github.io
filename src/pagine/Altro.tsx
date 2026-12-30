@@ -61,6 +61,12 @@ export function Altro() {
                 nota="A giugno riporta la Lega a 7.000"
                 a="/altro/nba"
               />
+              <Riga
+                icona="home"
+                titolo="FPF e fattore casa"
+                nota="Dopo l’asta decide il fattore casa della nuova stagione"
+                a="/altro/fpf"
+              />
             </>
           )}
           {admin && (

@@ -10,6 +10,7 @@ import { Contratti } from './pagine/Contratti'
 import { DatiLeghe } from './pagine/DatiLeghe'
 import { DettaglioTrattativa } from './pagine/DettaglioTrattativa'
 import { DichiarazioneEstiva } from './pagine/DichiarazioneEstiva'
+import { Fpf } from './pagine/Fpf'
 import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
 import { Mercato } from './pagine/Mercato'
@@ -57,6 +58,7 @@ export function App() {
           <Route path="altro/contratti" element={<Contratti />} />
           <Route path="altro/dati-leghe" element={<DatiLeghe />} />
           <Route path="altro/dichiarazione" element={<DichiarazioneEstiva />} />
+          <Route path="altro/fpf" element={<Fpf />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/nba" element={<Nba />} />
           <Route path="altro/parametri" element={<Parametri />} />
