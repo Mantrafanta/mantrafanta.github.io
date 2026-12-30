@@ -16,6 +16,20 @@ export function GiaCaricato({
   )
 }
 
+/** Errori che impediscono di confermare, con il modo di risolverli. */
+export function Errori({ errori }: { errori: string[] }) {
+  if (errori.length === 0) return null
+  return (
+    <Avviso tono="errore" titolo="Prima di continuare">
+      <ul className="istruzioni">
+        {errori.map((e) => (
+          <li key={e}>{e}</li>
+        ))}
+      </ul>
+    </Avviso>
+  )
+}
+
 export function Numero({ titolo, valore }: { titolo: string; valore: number }) {
   return (
     <div>
