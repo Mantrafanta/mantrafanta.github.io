@@ -30,6 +30,8 @@ export type Trattativa = {
   /** Condizioni e pagamenti futuri: testo libero e il giorno in cui controllare se si sono verificati. */
   condizioni: string | null
   controllo_il: string | null
+  /** Vero se non c'è più niente da controllare. */
+  condizioni_chiuse: boolean
 }
 /** Ciò che si può cambiare in una bozza. */
 export type Scambio = Pick<
@@ -43,7 +45,7 @@ export type Scambio = Pick<
 >
 
 const COLONNE =
-  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, prestito_al, dati:giocatori(nome)), condizioni, controllo_il'
+  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, prestito_al, dati:giocatori(nome)), condizioni, controllo_il, condizioni_chiuse'
 type Letta = Omit<Trattativa, 'giocatori'> & {
   giocatori: (Omit<Trattativa['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
 }
@@ -66,16 +68,26 @@ export type MovimentoTrattativa = {
   descrizione: string
   importo: number
 }
+export type Esito = {
+  id: number
+  testo: string
+  paga: number | null
+  importo: number | null
+  ricontrolla_il: string | null
+  quando: string
+  chi: string | null
+}
 export type DatiDettaglio = {
   trattativa: Trattativa
   passaggi: Passaggio[]
   movimenti: MovimentoTrattativa[]
+  esiti: Esito[]
   sessione: string | null
   squadre: Map<number, string>
 }
 /** Vuoto se la trattativa non esiste o è la bozza di un altro. */
 export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> {
-  const [trattativa, passaggi, sessioni, squadre] = await Promise.all([
+  const [trattativa, passaggi, sessioni, squadre, esiti] = await Promise.all([
     supabase
       .from('trattative')
       .select(COLONNE)
@@ -93,8 +105,17 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
       >(),
     leggiSessioni(),
     supabase.from('squadre').select('id, nome'),
+    supabase
+      .from('trattative_esiti')
+      .select('id, testo, paga, importo, ricontrolla_il, quando, utenti(nome)')
+      .eq('trattativa', id)
+      .order('id')
+      .overrideTypes<
+        (Omit<Esito, 'chi'> & { utenti: { nome: string } | null })[],
+        { merge: false }
+      >(),
   ])
-  const errore = trattativa.error ?? passaggi.error ?? squadre.error
+  const errore = trattativa.error ?? passaggi.error ?? squadre.error ?? esiti.error
   if (errore) throw new Error(spiega(errore))
   if (!trattativa.data) return null
   const t = pulisci(trattativa.data)
@@ -109,6 +130,7 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
     trattativa: t,
     passaggi: passaggi.data!.map(({ utenti, ...p }) => ({ ...p, chi: utenti?.nome ?? null })),
     movimenti: movimenti.data,
+    esiti: esiti.data!.map(({ utenti, ...e }) => ({ ...e, chi: utenti?.nome ?? null })),
     sessione: sessioni.find((s) => s.id === t.sessione)?.nome ?? null,
     squadre: new Map(squadre.data!.map((s) => [s.id as number, s.nome as string])),
   }
@@ -235,7 +257,12 @@ export const cedibili = (s: Squadra, altra: number) => [
 ]
 
 /** Per esempio "Verdi ⇄ Neri + 10 cr" oppure "Marroni per 14 cr". */
-export function riassunto(t: Trattativa) {
+export function riassunto(
+  t: Pick<
+    Trattativa,
+    'proponente' | 'altra' | 'crediti_proponente' | 'crediti_altra' | 'giocatori'
+  >,
+) {
   const lato = (squadra: number, crediti: number) => {
     const nomi = t.giocatori
       .filter((g) => g.da === squadra)

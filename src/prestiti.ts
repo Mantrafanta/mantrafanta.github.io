@@ -90,3 +90,6 @@ export const interrompi = (
     p_costo: 'costo' in esito ? esito.costo : null,
     p_sostituto: 'sostituto' in esito ? esito.sostituto : null,
   })
+
+export const dopoGiorni = (giorno: string, giorni: number) =>
+  new Date(Date.parse(giorno) + giorni * 86_400_000).toISOString().slice(0, 10)

@@ -8,6 +8,12 @@ const giorno = (stile: Intl.DateTimeFormatOptions) => {
 }
 export const dataEstesa = giorno({ day: 'numeric', month: 'long', year: 'numeric' })
 export const dataBreve = giorno({ day: '2-digit', month: '2-digit', year: 'numeric' })
+const perMese = giorno({ month: 'long', year: 'numeric' })
+/** Per esempio "Giugno 2027". */
+export const mese = (data: string) => {
+  const m = perMese(data)
+  return m[0]!.toUpperCase() + m.slice(1)
+}
 export const anno = (data: string) => data.slice(0, 4)
 /** Giorno e ora di un momento preciso, nell'ora italiana. */
 export const dataOra = (momento: string) =>

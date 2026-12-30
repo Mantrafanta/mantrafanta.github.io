@@ -7,6 +7,7 @@ import { Bozza } from './Bozza'
 import { DettaglioTrattativa } from './DettaglioTrattativa'
 import { Mercato } from './Mercato'
 import { NuovaTrattativa } from './NuovaTrattativa'
+import { Scadenzario } from './Scadenzario'
 import { SchedaGiocatore } from './SchedaGiocatore'
 
 const { rpc, tabelle } = vi.hoisted(() => ({
@@ -19,7 +20,7 @@ vi.mock('../supabase', () => {
     const r: Record<string, unknown> = {
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: dato, error: null }).then(ok),
     }
-    for (const f of ['select', 'order', 'in', 'gte', 'overrideTypes']) r[f] = () => r
+    for (const f of ['select', 'order', 'in', 'is', 'not', 'gte', 'overrideTypes']) r[f] = () => r
     // Filtra solo sulle colonne presenti nei dati di prova.
     r.eq = (colonna: string, valore: unknown) => {
       dato = (dato as Record<string, unknown>[]).filter(
@@ -68,6 +69,7 @@ const bozza = (altro: object = {}) => ({
   giocatori: [],
   condizioni: null,
   controllo_il: null,
+  condizioni_chiuse: false,
   ...altro,
 })
 
@@ -101,6 +103,9 @@ beforeEach(() => {
     trattative: [bozza()],
     trattative_passaggi: [],
     movimenti: [],
+    trattative_esiti: [],
+    prestiti: [],
+    contratti: [],
   })
 })
 afterEach(cleanup)
@@ -121,6 +126,7 @@ const apri = (
         <Routes>
           <Route path="mercato" element={<Mercato />} />
           <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
+          <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
@@ -538,4 +544,80 @@ test('il Triumvirato interrompe un prestito con il rimborso o con un sostituto',
       p_sostituto: 11,
     }),
   )
+})
+
+const conCondizioni = (altro: object = {}) =>
+  proposta({
+    stato: 'approvata',
+    effetto_il: '2026-08-28',
+    condizioni: '3 crediti se fa 30 presenze',
+    controllo_il: '2026-09-30',
+    ...altro,
+  })
+
+test('lo scadenzario mette in cima le condizioni passate e filtra per squadra e tipo', async () => {
+  tabelle.trattative = [conCondizioni()]
+  tabelle.prestiti = [
+    {
+      al: '2090-06-30',
+      squadra: 2,
+      tesseramenti: { squadra: 1, giocatori: { id: 12, nome: 'Prestato' } },
+    },
+  ]
+  tabelle.contratti = [
+    { al: '2091-06-30', tesseramenti: { squadra: 2, giocatori: { id: 21, nome: 'Neri' } } },
+  ]
+  apri('/altro/scadenzario')
+  await screen.findByText('Da controllare')
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Da controllare',
+    'Giugno 2090',
+    'Giugno 2091',
+  ])
+  expect(screen.getByText('Torna da Real Prova a Atletico Esempio')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Squadra'), { target: { value: '1' } })
+  expect(screen.queryByText('Neri')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'contratto' } })
+  expect(screen.getByText('Nessuna scadenza con questi filtri.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'condizioni' } })
+  fireEvent.click(screen.getByText('Verdi per 12 cr'))
+  expect(await screen.findByText('Da controllare il 30 settembre 2026')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Registra un controllo' })).toBeNull()
+})
+
+test('il Triumvirato registra che cosa è successo, con o senza crediti', async () => {
+  tabelle.trattative = [conCondizioni()]
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Registra un controllo' }))
+  const scrivi = (campo: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
+  scrivi('Che cosa è successo', '30 presenze')
+  expect(screen.queryByLabelText('Crediti')).toBeNull()
+  scrivi('Chi paga', '2')
+  scrivi('Crediti', '3')
+  scrivi('C’è altro da controllare?', 'chiudi')
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
+  tabelle.trattative_esiti = [
+    {
+      id: 1,
+      testo: '30 presenze',
+      paga: 2,
+      importo: 3,
+      ricontrolla_il: null,
+      quando: '2026-10-01T10:00:00Z',
+      utenti: { nome: 'Elio' },
+    },
+  ]
+  premi('Registra')
+  expect(await screen.findByText('Real Prova paga 3 cr')).toBeTruthy()
+  expect(screen.getByText('Già controllate, non c’è altro')).toBeTruthy()
+  expect(chiamate('condizioni_esito')).toEqual([
+    {
+      p_trattativa: 7,
+      p_testo: '30 presenze',
+      p_paga: 2,
+      p_importo: 3,
+      p_ricontrolla_il: null,
+    },
+  ])
 })
