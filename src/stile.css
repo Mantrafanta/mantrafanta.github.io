@@ -517,6 +517,9 @@ summary.riga::-webkit-details-marker {
 .movimenti small {
   display: block;
 }
+.righe > .movimenti > li:first-child {
+  border-top: 0;
+}
 .filtri {
   display: flex;
   flex-wrap: wrap;

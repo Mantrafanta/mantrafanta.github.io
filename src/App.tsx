@@ -1,8 +1,10 @@
 import { Link, Route, Routes } from 'react-router'
-import { InArrivo, Pagina } from './componenti/Pagina'
+import { Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Approvazioni } from './pagine/Approvazioni'
+import { Bilanci } from './pagine/Bilanci'
+import { BilancioSquadra } from './pagine/BilancioSquadra'
 import { Bonus } from './pagine/Bonus'
 import { Bozza } from './pagine/Bozza'
 import { Clausole } from './pagine/Clausole'
@@ -43,14 +45,8 @@ export function App() {
           <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
-          <Route
-            path="bilanci"
-            element={
-              <Pagina titolo="Bilanci">
-                <InArrivo>I conti delle 10 squadre e il simulatore.</InArrivo>
-              </Pagina>
-            }
-          />
+          <Route path="bilanci" element={<Bilanci />} />
+          <Route path="bilanci/:squadra" element={<BilancioSquadra />} />
           <Route path="altro" element={<Altro />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="altro/bonus" element={<Bonus />} />
