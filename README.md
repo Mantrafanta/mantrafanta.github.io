@@ -39,3 +39,5 @@ npm run db:ferma   # lo elimina
 Questi comandi lavorano solo in locale. Al database reale le modifiche si applicano dopo l'unione su `main`, una alla volta, con un backup prima se ci sono dati.
 
 Le tabelle nuove nascono chiuse: ogni modifica che ne crea una attiva le regole di accesso (`enable row level security`) e concede solo i permessi che servono, mai ad `anon`. Un file già applicato non si cambia: si aggiunge una modifica nuova.
+
+Dall'app non si scrive mai direttamente nelle tabelle. Ogni modifica passa da una funzione, che per prima cosa chiama `accesso.richiedi_squadra`, `accesso.richiedi_triumvirato` o `accesso.richiedi_admin`.
