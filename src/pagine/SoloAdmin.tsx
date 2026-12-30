@@ -11,6 +11,11 @@ export function SoloAdmin(p: Riservata) {
 export function SoloTriumvirato(p: Riservata) {
   return <Se {...p} puo={useUtente().triumvirato} chi="al Triumvirato" />
 }
+/** Per ciò che riguarda entrambi: ognuno poi agisce secondo il suo ruolo. */
+export function SoloGestione(p: Riservata) {
+  const { admin, triumvirato } = useUtente()
+  return <Se {...p} puo={admin || triumvirato} chi="a Triumvirato e admin" />
+}
 
 function Se({ titolo, children, puo, chi }: Riservata & { puo: boolean; chi: string }) {
   return (
