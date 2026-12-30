@@ -1,24 +1,37 @@
 import { useUtente } from '../accesso/sessione'
+import { dichiarazioniAperte, leggiCalendario } from '../calendario'
+import { clausoleAperte } from '../clausole'
+import { CambioPassword } from '../componenti/CambioPassword'
 import { Pagina } from '../componenti/Pagina'
 import { Riga, Sezione } from '../componenti/Righe'
+import { useDati } from '../dati'
 import { giaInstallata, useInstallazione } from '../installazione'
 import { supabase } from '../supabase'
 
 export function Altro() {
   const { admin, triumvirato } = useUtente()
+  const calendario = useDati(leggiCalendario).dati
   return (
     <Pagina titolo="Altro">
       <Sezione titolo="La mia squadra">
         <Riga
           icona="documento"
           titolo="Contratti e conferme"
-          nota="Slot usati e dichiarazione estiva"
+          nota={
+            calendario && dichiarazioniAperte(calendario)
+              ? 'La dichiarazione estiva è aperta'
+              : 'Slot usati e dichiarazione estiva'
+          }
           a="/altro/contratti"
         />
         <Riga
           icona="scudo"
           titolo="Clausole rescissorie"
-          nota="Le mie e quelle di tutta la Lega"
+          nota={
+            !calendario || clausoleAperte(calendario)
+              ? 'Le mie e quelle di tutta la Lega'
+              : 'Si scelgono dopo il mercato di gennaio'
+          }
           a="/altro/clausole"
         />
       </Sezione>
@@ -167,6 +180,7 @@ function Account() {
         >
           Esci da questo dispositivo
         </button>
+        <CambioPassword />
       </div>
     </section>
   )

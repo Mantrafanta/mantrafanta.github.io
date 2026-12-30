@@ -12,6 +12,7 @@ const { auth, funzione } = vi.hoisted(() => ({
 vi.mock('./pagine/Rose', () => ({ Rose: () => <h1>Rose</h1> }))
 vi.mock('./pagine/Mercato', () => ({ Mercato: () => <h1>Mercato</h1> }))
 vi.mock('./pagine/Bilanci', () => ({ Bilanci: () => <h1>Bilanci</h1> }))
+vi.mock('./home', () => ({ leggiHome: () => new Promise(() => {}) }))
 vi.mock('./supabase', () => ({ supabase: { auth, functions: { invoke: funzione } } }))
 
 const DENTRO: Sessione = {

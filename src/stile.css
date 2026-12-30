@@ -908,3 +908,10 @@ fieldset.scheda .spunta {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Home */
+.numeri a {
+  color: inherit;
+  text-decoration-color: #b9c5bd;
+  text-underline-offset: 4px;
+}
