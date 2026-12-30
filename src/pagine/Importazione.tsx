@@ -7,6 +7,7 @@ import { AnteprimaClassifica } from './AnteprimaClassifica'
 import { AnteprimaLista } from './AnteprimaLista'
 import { AnteprimaRose } from './AnteprimaRose'
 import { SoloAdmin } from './SoloAdmin'
+import { StoricoCaricamenti } from './StoricoCaricamenti'
 
 export function Importazione() {
   return (
@@ -94,6 +95,7 @@ function Caricamento() {
           <small className="nota">Prima di salvare vedi che cosa cambia, e confermi tu.</small>
         )}
       </div>
+      {stato.fase === 'scelta' && <StoricoCaricamenti />}
     </>
   )
 }

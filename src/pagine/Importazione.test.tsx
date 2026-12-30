@@ -10,6 +10,7 @@ vi.mock('./AnteprimaRose', () => ({
     <p>Confronto: {rose.map((s) => s.nome).join(', ')}</p>
   ),
 }))
+vi.mock('./StoricoCaricamenti', () => ({ StoricoCaricamenti: () => null }))
 afterEach(cleanup)
 
 function apri(admin = true) {
