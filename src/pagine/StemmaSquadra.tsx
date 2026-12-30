@@ -1,69 +1,40 @@
-import { useCallback, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
-import { Campo } from '../componenti/Campo'
-import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { MostraEsito } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { Maglia, Stemma } from '../componenti/Stemma'
-import { useAzione, useDati } from '../dati'
-import { leggiNomi } from '../registro'
+import { useAzione } from '../dati'
 import { salvaStemma, togliStemma, useStemmi } from '../stemmi'
 
-/** Il presidente cambia lo stemma della sua squadra, l'admin quello di tutte. */
+/** Ogni presidente cambia solo lo stemma della sua squadra. */
 export function StemmaSquadra() {
-  const { squadra: mia, admin } = useUtente()
-  const parametro = Number(useParams().squadra) || undefined
-  const [scelta, setScelta] = useState(admin ? (parametro ?? mia?.id) : mia?.id)
-  const leggi = useCallback(async () => (await leggiNomi()).squadre, [])
-  const { dati: squadre, errore, carica } = useDati(leggi)
-  const id = scelta ?? (admin && squadre ? Number([...squadre.keys()][0]) : undefined)
-  const nome = squadre?.get(String(id))
+  const { squadra } = useUtente()
+  const dallaRosa = (useLocation().state as { rosa?: boolean } | null)?.rosa
   return (
     <>
-      <Link className="indietro" to={parametro ? `/rose/${parametro}` : '/altro'}>
-        <Icona nome="indietro" lato={18} /> {parametro ? 'Rosa' : 'Altro'}
+      <Link className="indietro" to={squadra && dallaRosa ? `/rose/${squadra.id}` : '/altro'}>
+        <Icona nome="indietro" lato={18} /> {squadra && dallaRosa ? squadra.nome : 'Altro'}
       </Link>
       <Pagina
         titolo="Stemma"
-        figura={id && nome && <Stemma id={id} nome={nome} lato={96} />}
-        sotto={nome}
+        figura={squadra && <Stemma id={squadra.id} nome={squadra.nome} lato={96} />}
+        sotto={squadra?.nome}
         evidenza={
-          id &&
-          nome && (
+          squadra && (
             <div className="prova-maglia">
-              <Maglia squadra={id} testo="Pc" />
+              <Maglia squadra={squadra.id} testo="Pc" />
               <span>La maglia prende i colori dello stemma.</span>
             </div>
           )
         }
       >
-        {!squadre ? (
-          <StatoLettura errore={errore} carica={carica} />
-        ) : !id ? (
-          <div className="scheda">Non sei presidente di nessuna squadra.</div>
+        {squadra ? (
+          <Cambia squadra={squadra.id} />
         ) : (
-          <>
-            {admin && (
-              <Campo etichetta="Squadra">
-                {(comuni) => (
-                  <select
-                    {...comuni}
-                    value={id}
-                    onChange={(e) => setScelta(Number(e.target.value))}
-                  >
-                    {[...squadre].map(([s, n]) => (
-                      <option key={s} value={s}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Campo>
-            )}
-            <Cambia key={id} squadra={id} />
-          </>
+          <div className="scheda">Non sei presidente di nessuna squadra.</div>
         )}
       </Pagina>
     </>

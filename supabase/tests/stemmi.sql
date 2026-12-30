@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 -- Squadre e persone inventate: 1 e 2 sono presidenti, 3 è admin senza squadra, 4 è sospeso.
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -37,8 +37,11 @@ select pg_temp.entra(4);
 select throws_ok($$ select public.stemma_leggi(pg_temp.sq('Uno')) $$, '42501', null, 'chi è sospeso non lo vede');
 select throws_ok($$ select pg_temp.salva('Uno', 'AAAA') $$, '42501', null, 'e non lo cambia, nemmeno se era admin');
 select pg_temp.entra(3);
+select throws_ok($$ select pg_temp.salva('Uno', 'BBBB') $$, '42501', null, 'nemmeno l''admin cambia quello degli altri');
+select throws_ok($$ select public.stemma_togli(pg_temp.sq('Uno')) $$, '42501', null, 'né lo toglie');
+select pg_temp.entra(1);
 select pg_temp.salva('Uno', 'BBBB');
-select is(public.stemma_leggi(pg_temp.sq('Uno')), 'iVBORw0KGgoBBBB', 'l''admin sostituisce quello di chiunque');
+select is(public.stemma_leggi(pg_temp.sq('Uno')), 'iVBORw0KGgoBBBB', 'il presidente lo sostituisce');
 select public.stemma_togli(pg_temp.sq('Uno'));
 select is(public.stemma_leggi(pg_temp.sq('Uno')), null, 'tolto, l''immagine non c''è più');
 set local role anon;

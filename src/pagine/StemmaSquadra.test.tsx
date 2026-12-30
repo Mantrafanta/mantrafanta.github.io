@@ -9,11 +9,6 @@ const { righe, rpc } = vi.hoisted(() => ({ righe: { stemmi: [] as unknown[] }, r
 vi.mock('../supabase', () => {
   const dati: Record<string, () => unknown> = {
     stemmi: () => righe.stemmi,
-    squadre: () => [
-      { id: 1, nome: 'Squadra Uno' },
-      { id: 2, nome: 'Squadra Due' },
-    ],
-    utenti: () => [],
   }
   const from = (tabella: string) => {
     const r = Object.assign(Promise.resolve({ data: dati[tabella]!(), error: null }), {
@@ -32,14 +27,14 @@ afterEach(() => {
   rpc.mockReset()
 })
 
-function apri(altro: Partial<Utente>, pagina = '/altro/stemma') {
+function apri(altro: Partial<Utente>) {
   const utente = { id: 'm', nome: 'Marta', squadra: null, triumvirato: false, admin: false }
   return render(
     <ContestoSessione value={{ stato: 'dentro', utente: { ...utente, ...altro } }}>
-      <MemoryRouter initialEntries={[pagina]}>
+      <MemoryRouter initialEntries={['/altro/stemma']}>
         <FornitoreStemmi>
           <Routes>
-            <Route path="altro/stemma/:squadra?" element={<StemmaSquadra />} />
+            <Route path="altro/stemma" element={<StemmaSquadra />} />
           </Routes>
         </FornitoreStemmi>
       </MemoryRouter>
@@ -48,17 +43,17 @@ function apri(altro: Partial<Utente>, pagina = '/altro/stemma') {
 }
 const caricato = { squadra: 1, quando: 'a', colori: ['#aa0000', '#ffffff', '#440000'] }
 
-test('il presidente cambia solo la sua squadra, anche se l’indirizzo ne chiede un’altra', async () => {
-  apri({ squadra: { id: 1, nome: 'Squadra Uno' } }, '/altro/stemma/2')
+test('anche l’admin cambia solo lo stemma della sua squadra', async () => {
+  apri({ admin: true, squadra: { id: 1, nome: 'Squadra Uno' } })
   expect(await screen.findByRole('button', { name: 'Scegli un’immagine' })).toBeTruthy()
   expect(screen.getByText('Squadra Uno')).toBeTruthy()
-  expect(screen.queryByLabelText('Squadra')).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
 })
 
-test('l’admin sceglie la squadra', async () => {
-  apri({ admin: true }, '/altro/stemma/2')
-  const scelta = await screen.findByLabelText<HTMLSelectElement>('Squadra')
-  expect(scelta.value).toBe('2')
+test('senza una squadra non c’è niente da cambiare', () => {
+  apri({ admin: true })
+  expect(screen.getByText('Non sei presidente di nessuna squadra.')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
 })
 
 test('uno stemma caricato si vede, si riusa e si toglie solo dopo la conferma', async () => {

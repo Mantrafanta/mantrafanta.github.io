@@ -76,7 +76,7 @@ export function App() {
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
           <Route path="altro/stagione" element={<Stagione />} />
-          <Route path="altro/stemma/:squadra?" element={<StemmaSquadra />} />
+          <Route path="altro/stemma" element={<StemmaSquadra />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"
