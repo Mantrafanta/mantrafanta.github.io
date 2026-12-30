@@ -21,8 +21,15 @@ export function DettaglioTrattativa() {
   const t = dati?.trattativa
   return (
     <>
-      <Link className="indietro" to={{ pathname: '/mercato', search: filtri }}>
-        <Icona nome="indietro" lato={18} /> Mercato
+      <Link
+        className="indietro"
+        to={
+          t && t.stato !== 'bozza'
+            ? { pathname: `/mercato/sessione/${t.sessione ?? 'altre'}`, search: filtri }
+            : '/mercato'
+        }
+      >
+        <Icona nome="indietro" lato={18} /> {dati?.sessione ?? 'Mercato'}
       </Link>
       <Pagina titolo={t ? riassunto(t) : 'Trattativa'}>
         {dati === undefined ? (

@@ -8,6 +8,7 @@ import { DettaglioTrattativa } from './pagine/DettaglioTrattativa'
 import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
 import { Mercato } from './pagine/Mercato'
+import { SessioneMercato } from './pagine/SessioneMercato'
 import { NuovaTrattativa } from './pagine/NuovaTrattativa'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
@@ -30,6 +31,7 @@ export function App() {
           <Route path="rose/:squadra" element={<RosaSquadra />} />
           <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
           <Route path="mercato" element={<Mercato />} />
+          <Route path="mercato/sessione/:sessione" element={<SessioneMercato />} />
           <Route path="mercato/:trattativa" element={<DettaglioTrattativa />} />
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
