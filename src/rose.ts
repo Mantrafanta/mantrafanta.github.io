@@ -84,21 +84,39 @@ export async function leggiRose(): Promise<DatiRose> {
     stagione: anno,
     limiti,
     aggiornate,
-    squadre: squadre.data!.map((s) => {
-      const rosa = rose.data!.filter((g) => g.squadra === s.id)
-      const portieri = rosa.filter((g) => g.reparto === 'P').length
-      return {
-        id: s.id,
-        nome: s.nome,
-        presidente: utenti.data!.find((u) => u.squadra === s.id)?.nome ?? null,
-        rosa,
-        ceduti: rose.data!.filter((g) => g.proprietaria === s.id && g.squadra !== s.id),
-        portieri,
-        valore: somma(rose.data!.filter((g) => g.proprietaria === s.id).map((g) => g.prezzo)),
-        budget: componi(budget.data!.filter((v) => v.squadra === s.id)),
-        fuoriLimite: fuoriLimite(rosa.length, portieri, limiti),
-      }
-    }),
+    squadre: squadre.data!.map((s) =>
+      componiSquadra(
+        {
+          id: s.id,
+          nome: s.nome,
+          presidente: utenti.data!.find((u) => u.squadra === s.id)?.nome ?? null,
+          budget: componi(budget.data!.filter((v) => v.squadra === s.id)),
+        },
+        rose.data!,
+        limiti,
+      ),
+    ),
+  }
+}
+
+/** Una squadra con i suoi giocatori, presi da quelli di tutta la Lega, e i controlli sui limiti. */
+export function componiSquadra(
+  { id, nome, presidente, budget }: Pick<Squadra, 'id' | 'nome' | 'presidente' | 'budget'>,
+  tutti: InRosa[],
+  limiti: Limiti,
+): Squadra {
+  const rosa = tutti.filter((g) => g.squadra === id)
+  const portieri = rosa.filter((g) => g.reparto === 'P').length
+  return {
+    id,
+    nome,
+    presidente,
+    budget,
+    rosa,
+    ceduti: tutti.filter((g) => g.proprietaria === id && g.squadra !== id),
+    portieri,
+    valore: somma(tutti.filter((g) => g.proprietaria === id).map((g) => g.prezzo)),
+    fuoriLimite: fuoriLimite(rosa.length, portieri, limiti),
   }
 }
 

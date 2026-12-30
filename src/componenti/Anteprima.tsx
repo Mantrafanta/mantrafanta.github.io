@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { dataEstesa } from '../formato'
 import { Avviso } from './Avviso'
 
@@ -57,12 +58,18 @@ export function Gruppo(p: { titolo: string; quanti: number; children: ReactNode 
   )
 }
 
-export function Giocatore({ nome, nota }: { nome: string; nota: string }) {
+/** Il collegamento si apre a parte, per non perdere il file che si sta controllando. */
+export function Giocatore(p: { nome: string; nota: string; trattativa?: number }) {
   return (
     <li className="riga">
       <span className="riga-testo">
-        <strong>{nome}</strong>
-        <small>{nota}</small>
+        <strong>{p.nome}</strong>
+        <small>{p.nota}</small>
+        {p.trattativa && (
+          <Link to={`/mercato/${p.trattativa}`} target="_blank">
+            Apri la trattativa
+          </Link>
+        )}
       </span>
     </li>
   )
