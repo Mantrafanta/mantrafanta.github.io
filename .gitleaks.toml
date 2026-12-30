@@ -1,0 +1,20 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-chiave-segreta"
+description = "Chiave segreta di Supabase"
+regex = '''sb_secret_[A-Za-z0-9_-]{16,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "supabase-token-personale"
+description = "Token di accesso personale di Supabase"
+regex = '''sbp_[a-f0-9]{40}'''
+keywords = ["sbp_"]
+
+[[rules]]
+id = "postgres-con-password"
+description = "Indirizzo del database con la password"
+regex = '''postgres(?:ql)?://[^:\s/]+:([^@\s\[]{6,})@[^\s/]*supabase'''
+keywords = ["postgres"]
