@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router'
 import { App } from './App'
+import { FornitoreSessione } from './accesso/FornitoreSessione'
 import { Aggiornamento } from './componenti/Aggiornamento'
 import './installazione'
 import './stile.css'
@@ -10,7 +11,9 @@ import './stile.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
-      <App />
+      <FornitoreSessione>
+        <App />
+      </FornitoreSessione>
     </HashRouter>
     <Aggiornamento />
   </StrictMode>,

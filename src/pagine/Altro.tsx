@@ -1,6 +1,8 @@
+import { useUtente } from '../accesso/sessione'
 import { Pagina } from '../componenti/Pagina'
 import { Riga, Sezione } from '../componenti/Righe'
 import { giaInstallata, useInstallazione } from '../installazione'
+import { supabase } from '../supabase'
 
 export function Altro() {
   return (
@@ -23,6 +25,7 @@ export function Altro() {
         />
       </Sezione>
       {!giaInstallata() && <Installazione />}
+      <Account />
     </Pagina>
   )
 }
@@ -49,6 +52,29 @@ function Installazione() {
             </li>
           </ul>
         )}
+      </div>
+    </section>
+  )
+}
+
+function Account() {
+  const utente = useUtente()
+  const ruoli = [utente.triumvirato && 'Triumvirato', utente.admin && 'Admin'].filter(Boolean)
+  return (
+    <section>
+      <h2>Account</h2>
+      <div className="scheda">
+        <p>
+          <strong>{utente.nome}</strong>
+          <br />
+          {[utente.squadra?.nome, ...ruoli].filter(Boolean).join(' · ')}
+        </p>
+        <button
+          className="pulsante secondario"
+          onClick={() => void supabase.auth.signOut({ scope: 'local' })}
+        >
+          Esci da questo dispositivo
+        </button>
       </div>
     </section>
   )

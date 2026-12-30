@@ -30,9 +30,10 @@ Se una pubblicazione introduce un problema, si annulla la sua pull request con "
 Ogni modifica al database è un file in `supabase/migrations`, con le sue prove in `supabase/tests`. Serve Docker.
 
 ```sh
-npm run db:avvia   # crea un database temporaneo e applica tutte le modifiche
+npm run db:avvia   # avvia un Supabase temporaneo e applica tutte le modifiche
 npm run db:ricrea  # lo ricrea da zero
 npm run db:prove   # controlla permessi e calcoli
+npm run db:prove-accesso  # prova inviti, password e login dall'inizio alla fine (serve psql)
 npm run db:ferma   # lo elimina
 ```
 
@@ -41,3 +42,11 @@ Questi comandi lavorano solo in locale. Al database reale le modifiche si applic
 Le tabelle nuove nascono chiuse: ogni modifica che ne crea una attiva le regole di accesso (`enable row level security`) e concede solo i permessi che servono, mai ad `anon`. Un file già applicato non si cambia: si aggiunge una modifica nuova.
 
 Dall'app non si scrive mai direttamente nelle tabelle. Ogni modifica passa da una funzione, che per prima cosa chiama `accesso.richiedi_squadra`, `accesso.richiedi_triumvirato` o `accesso.richiedi_admin`.
+
+## Accesso
+
+Ci si registra solo con un invito: un link che scade dopo 7 giorni e vale una volta. Chi dimentica la password riceve dall'admin un link nuovo, che dura 2 giorni.
+
+Il link lo controlla la funzione `supabase/functions/invito`, che gira su Supabase con la chiave segreta: la fornisce Supabase e non sta mai nel codice. Nel database resta solo l'impronta del codice, non il codice. La funzione si pubblica dopo l'unione, insieme alle modifiche al database, senza la verifica del token (`verify_jwt: false`), perché chi la usa non ha ancora un accesso.
+
+`npm run dev` usa il progetto reale. Per usare quello locale, vedi `.env.example`.
