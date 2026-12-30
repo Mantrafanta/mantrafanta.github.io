@@ -116,10 +116,10 @@ test("le rose dell'export di Leghe, con blocchi di lunghezza diversa", () => {
   })
 })
 
-test('chi è in due squadre si segnala, anche se scritto in modo diverso', () => {
+test('chi è in due squadre non è un errore: può essere un prestito', () => {
   const letto = rose(["N'Dicka", 10, null, 'Ndicka', 0], ['totale', 10, null, 'totale', 0])
   expect(letto.errori).toEqual([])
-  expect(letto.avvisi).toEqual(["In più di una squadra: N'Dicka"])
+  expect(letto.avvisi).toEqual([])
 })
 
 test('rose incomplete o con i conti sbagliati', () => {

@@ -5,6 +5,11 @@ import { ContestoSessione } from '../accesso/sessione'
 import { Importazione } from './Importazione'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
+vi.mock('./AnteprimaRose', () => ({
+  AnteprimaRose: ({ rose }: { rose: { nome: string }[] }) => (
+    <p>Confronto: {rose.map((s) => s.nome).join(', ')}</p>
+  ),
+}))
 afterEach(cleanup)
 
 function apri(admin = true) {
@@ -36,7 +41,7 @@ test('mostra che cosa contiene il file', async () => {
   scegli('Squadra Uno;costo;;Squadra Due;costo\nRossi;10;;Verdi;7\ntotale;10;;totale;7')
   expect(await screen.findByText('2 squadre, 2 giocatori')).toBeTruthy()
   expect(screen.getByText('Il file è completo e leggibile')).toBeTruthy()
-  expect(screen.getByText('1 giocatore, valore 7')).toBeTruthy()
+  expect(screen.getByText('Confronto: Squadra Uno, Squadra Due')).toBeTruthy()
 })
 
 test('mostra gli errori, poi si può scegliere un altro file', async () => {
@@ -44,6 +49,7 @@ test('mostra gli errori, poi si può scegliere un altro file', async () => {
   scegli('Squadra Uno;costo\nRossi;10\ntotale;12')
   expect(await screen.findByText('1 errore nel file')).toBeTruthy()
   expect(screen.queryByText('Il file è completo e leggibile')).toBeNull()
+  expect(screen.queryByText(/^Confronto/)).toBeNull()
   scegli('Pane;2')
   expect(await screen.findByText('File non riconosciuto')).toBeTruthy()
 })

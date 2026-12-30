@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { Domanda, GiaCaricato, Giocatore, Gruppo, Numero } from '../componenti/Anteprima'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { useAzione, useDati } from '../dati'
-import { dataEstesa } from '../formato'
 import {
   confrontaLista,
   importaLista,
@@ -57,11 +57,7 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
 
   return (
     <>
-      {dati.giaCaricato && (
-        <Avviso titolo="Hai già caricato questo file">
-          Il {dataEstesa(dati.giaCaricato.creato_il)}, con il nome {dati.giaCaricato.file}.
-        </Avviso>
-      )}
+      <GiaCaricato caricato={dati.giaCaricato} />
       {usciti.length > presenti / 4 && (
         <Avviso titolo="Escono molti giocatori">
           {usciti.length} su {presenti}: controlla che il file sia completo e della stagione giusta.
@@ -167,44 +163,6 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
 const descrivi = (g: InApp | NellaLista) =>
   [g.ruoli.join('/'), g.serie_a ?? 'fuori dalla Serie A'].join(' · ')
 
-function Numero({ titolo, valore }: { titolo: string; valore: number }) {
-  return (
-    <div>
-      <dt>{titolo}</dt>
-      <dd>{valore}</dd>
-    </div>
-  )
-}
-
-function Gruppo(p: { titolo: string; quanti: number; children: ReactNode }) {
-  if (p.quanti === 0) return null
-  return (
-    <li>
-      <details>
-        <summary className="riga">
-          <span className="riga-testo">
-            <strong>
-              {p.titolo}: {p.quanti}
-            </strong>
-          </span>
-        </summary>
-        <ul className="righe elenco">{p.children}</ul>
-      </details>
-    </li>
-  )
-}
-
-function Giocatore({ nome, nota }: { nome: string; nota: string }) {
-  return (
-    <li className="riga">
-      <span className="riga-testo">
-        <strong>{nome}</strong>
-        <small>{nota}</small>
-      </span>
-    </li>
-  )
-}
-
 function Dubbio(p: {
   caso: Caso
   risposta: boolean | undefined
@@ -216,34 +174,27 @@ function Dubbio(p: {
   // aggiorna chi c'è già, con un altro id aggiunge una seconda persona.
   const scelte = stessoId
     ? [
-        { testo: 'Sì, aggiorna', accetta: true },
-        { testo: 'No, lascia com’è', accetta: false },
+        { testo: 'Sì, aggiorna', valore: true },
+        { testo: 'No, lascia com’è', valore: false },
       ]
     : [
-        { testo: 'Sì, non aggiungerlo', accetta: false },
-        { testo: 'No, sono due persone', accetta: true },
+        { testo: 'Sì, non aggiungerlo', valore: false },
+        { testo: 'No, sono due persone', valore: true },
       ]
   return (
-    <li className="dubbio">
-      <strong>È la stessa persona?</strong>
-      <small>{p.caso.perche}</small>
+    <Domanda
+      titolo="È la stessa persona?"
+      nota={p.caso.perche}
+      di={nelFile.nome}
+      scelte={scelte}
+      risposta={p.risposta}
+      rispondi={p.rispondi}
+    >
       <p>
         Nel file: {nelFile.nome}, {descrivi(nelFile)}, id {nelFile.id}
         <br />
         Nell'app: {nellApp.nome}, {descrivi(nellApp)}, id {nellApp.id}
       </p>
-      <div className="azioni" role="group" aria-label={`È la stessa persona? ${nelFile.nome}`}>
-        {scelte.map((s) => (
-          <button
-            key={s.testo}
-            className="pulsante secondario"
-            aria-pressed={p.risposta === s.accetta}
-            onClick={() => p.rispondi(s.accetta)}
-          >
-            {s.testo}
-          </button>
-        ))}
-      </div>
-    </li>
+    </Domanda>
   )
 }

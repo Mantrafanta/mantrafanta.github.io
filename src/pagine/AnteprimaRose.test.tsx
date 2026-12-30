@@ -1,0 +1,79 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { SquadraNelFile } from '../importazione/riconosci'
+import { AnteprimaRose } from './AnteprimaRose'
+
+const { rpc, tabelle } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  tabelle: {} as Record<string, unknown[]>,
+}))
+vi.mock('../supabase', () => {
+  const lettura = (tabella: string) => {
+    const risposta = Promise.resolve({ data: tabelle[tabella], error: null })
+    const q: Record<string, unknown> = { then: risposta.then.bind(risposta) }
+    for (const f of ['select', 'order', 'range', 'eq', 'limit', 'overrideTypes']) q[f] = () => q
+    return q
+  }
+  return { supabase: { rpc, from: lettura } }
+})
+
+const fatto = vi.fn()
+beforeEach(() => {
+  fatto.mockReset()
+  rpc.mockReset().mockResolvedValue({ data: 1, error: null })
+  tabelle.giocatori = ['Rossi', 'Bianchi'].map((nome, i) => ({
+    id: i + 1,
+    nome,
+    reparto: 'C',
+    ruoli: ['C'],
+    serie_a: 'Alfa',
+  }))
+  tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
+  tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
+  tabelle.caricamenti = []
+})
+afterEach(cleanup)
+
+const apri = (...righe: [string, number][]) => {
+  const rose: SquadraNelFile[] = [
+    { nome: 'Squadra Uno', giocatori: righe.map(([nome, costo]) => ({ id: null, nome, costo })) },
+  ]
+  render(<AnteprimaRose nome="rose.xlsx" impronta="abc" rose={rose} fatto={fatto} />)
+}
+
+test('se coincidono non propone di salvare', async () => {
+  apri(['Rossi', 10])
+  expect(await screen.findByText("Le rose dell'app coincidono con il file")).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
+  apri(['Rossi', 12], ['Bianchi', 5])
+  const bottone = await screen.findByRole<HTMLButtonElement>('button', {
+    name: 'Conferma: prima risolvi 1 caso',
+  })
+  expect(bottone.disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '12, come nel file' }))
+  fireEvent.change(screen.getByLabelText('Data degli acquisti'), {
+    target: { value: '2026-12-01' },
+  })
+  expect(rpc).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
+  await waitFor(() => expect(fatto).toHaveBeenCalledWith('Acquisti: 1, prezzi corretti: 1'))
+  expect(rpc).toHaveBeenCalledWith('rose_importa', {
+    p_file: 'rose.xlsx',
+    p_impronta: 'abc',
+    p_data: '2026-12-01',
+    p_acquisti: [{ giocatore: 2, squadra: 1, prezzo: 5 }],
+    p_prezzi: [{ giocatore: 1, squadra: 1, prima: 10, prezzo: 12 }],
+  })
+})
+
+test('un giocatore sconosciuto blocca il salvataggio', async () => {
+  apri(['Rossi', 10], ['Bianchi', 5], ['Mai Visto', 3])
+  expect(await screen.findByText(/Mai Visto .* carica prima la lista calciatori/)).toBeTruthy()
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Conferma: prima risolvi gli errori' })
+      .disabled,
+  ).toBe(true)
+})

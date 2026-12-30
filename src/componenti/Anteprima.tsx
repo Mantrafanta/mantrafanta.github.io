@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react'
+import { dataEstesa } from '../formato'
+import { Avviso } from './Avviso'
+
+/** Le parti comuni alle anteprime di importazione. */
+export function GiaCaricato({
+  caricato,
+}: {
+  caricato: { file: string; creato_il: string } | null
+}) {
+  if (!caricato) return null
+  return (
+    <Avviso titolo="Hai già caricato questo file">
+      Il {dataEstesa(caricato.creato_il)}, con il nome {caricato.file}.
+    </Avviso>
+  )
+}
+
+export function Numero({ titolo, valore }: { titolo: string; valore: number }) {
+  return (
+    <div>
+      <dt>{titolo}</dt>
+      <dd>{valore}</dd>
+    </div>
+  )
+}
+
+export function Gruppo(p: { titolo: string; quanti: number; children: ReactNode }) {
+  if (p.quanti === 0) return null
+  return (
+    <li>
+      <details>
+        <summary className="riga">
+          <span className="riga-testo">
+            <strong>
+              {p.titolo}: {p.quanti}
+            </strong>
+          </span>
+        </summary>
+        <ul className="righe elenco">{p.children}</ul>
+      </details>
+    </li>
+  )
+}
+
+export function Giocatore({ nome, nota }: { nome: string; nota: string }) {
+  return (
+    <li className="riga">
+      <span className="riga-testo">
+        <strong>{nome}</strong>
+        <small>{nota}</small>
+      </span>
+    </li>
+  )
+}
+
+/** Un caso dubbio con le sue risposte: quella scelta resta evidenziata. */
+export function Domanda<T>(p: {
+  titolo: string
+  nota: string
+  di: string
+  scelte: { testo: string; valore: T }[]
+  risposta: T | undefined
+  rispondi: (valore: T) => void
+  children?: ReactNode
+}) {
+  return (
+    <li className="dubbio">
+      <strong>{p.titolo}</strong>
+      <small>{p.nota}</small>
+      {p.children}
+      <div className="azioni" role="group" aria-label={`${p.titolo} ${p.di}`}>
+        {p.scelte.map((s) => (
+          <button
+            key={s.testo}
+            className="pulsante secondario"
+            aria-pressed={p.risposta === s.valore}
+            onClick={() => p.rispondi(s.valore)}
+          >
+            {s.testo}
+          </button>
+        ))}
+      </div>
+    </li>
+  )
+}
