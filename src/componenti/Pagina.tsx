@@ -10,12 +10,3 @@ export function Pagina(p: { titolo: string; nome?: string; children: ReactNode }
     </>
   )
 }
-
-export function InArrivo({ children }: { children: ReactNode }) {
-  return (
-    <div className="scheda">
-      <span className="etichetta">In arrivo</span>
-      <p>{children}</p>
-    </div>
-  )
-}

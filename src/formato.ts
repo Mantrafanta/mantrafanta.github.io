@@ -32,3 +32,10 @@ const valuta = new Intl.NumberFormat('it-IT', {
 /** Gli euro sono salvati in centesimi. */
 export const euro = (centesimi: number) => valuta.format(centesimi / 100).replace('-', '−')
 export const euroConSegno = (centesimi: number) => (centesimi > 0 ? '+' : '') + euro(centesimi)
+/** Per esempio "30/12/2026, 18:05", nell'ora italiana. */
+export const dataOraAnno = (momento: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(momento))

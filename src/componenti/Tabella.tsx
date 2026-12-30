@@ -82,7 +82,10 @@ function confronta(a: string | number | null, b: string | number | null, verso: 
 
 /** Scarica le stesse colonne in un file che Excel in italiano apre da solo. */
 export function scaricaTabella<T>(nome: string, colonne: Colonna<T>[], righe: T[]) {
-  const cella = (v: string | number | null) => `"${String(v ?? '').replaceAll('"', '""')}"`
+  // Un testo che comincia come una formula, per esempio "+20 cr", resterebbe illeggibile in Excel.
+  const testuale = (v: string | number | null) =>
+    typeof v === 'string' && /^[=+\-@]/.test(v) ? ` ${v}` : String(v ?? '')
+  const cella = (v: string | number | null) => `"${testuale(v).replaceAll('"', '""')}"`
   const testo = [
     colonne.map((c) => cella(c.nome)),
     ...righe.map((r) => colonne.map((c) => cella(c.valore(r)))),

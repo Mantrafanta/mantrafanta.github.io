@@ -165,7 +165,9 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(screen.getByText('30 → 50')).toBeTruthy()
   expect(screen.queryByText(/[Bb]udget|sotto zero|da spendere/)).toBeNull()
   expect(screen.getByText('Il contratto di Neri decade')).toBeTruthy()
-  expect(screen.getByText('Regolamento, punto 13.1')).toBeTruthy()
+  expect(screen.getByRole('link', { name: '13.1' }).getAttribute('href')).toBe(
+    '/altro/regolamento?punto=13.1',
+  )
 
   premi('Proponi')
   expect(await screen.findByText('Mercato aperto')).toBeTruthy()
@@ -288,7 +290,9 @@ test('un riacquisto vietato si vede subito, senza bloccare', async () => {
   ]
   apri('/mercato/bozza/7')
   expect(await screen.findByText('Riacquisto vietato: Neri')).toBeTruthy()
-  expect(screen.getByText('Regolamento, punto 8')).toBeTruthy()
+  expect(screen.getByRole('link', { name: '8' }).getAttribute('href')).toBe(
+    '/altro/regolamento?punto=8',
+  )
   premi('Avanti')
   premi('Avanti')
   expect(screen.getByText('Riacquisto vietato: Neri')).toBeTruthy()
