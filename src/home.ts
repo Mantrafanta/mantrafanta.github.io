@@ -53,11 +53,14 @@ export async function leggiHome(squadra: number | undefined): Promise<DatiHome> 
 }
 
 /** Il prossimo giorno importante per tutta la Lega, oggi compreso. */
-export function prossimaData(
+export const prossimaData = (...p: Parameters<typeof prossimeDate>): Prossima | undefined =>
+  prossimeDate(...p)[0]
+
+export function prossimeDate(
   calendario: Calendario[],
   sessioni: SessioneMercato[],
   giorno = oggi(),
-): Prossima | undefined {
+): Prossima[] {
   const date = [
     ...sessioni.flatMap((s) => [
       { data: s.dal, testo: `apre ${s.nome}` },
@@ -73,7 +76,7 @@ export function prossimaData(
       { data: c.clausole_dal, testo: 'si scelgono le clausole rescissorie' },
     ]),
   ].filter((d): d is Prossima => d.data !== null && d.data >= giorno)
-  return date.toSorted((a, b) => a.data.localeCompare(b.data))[0]
+  return date.toSorted((a, b) => a.data.localeCompare(b.data))
 }
 const giornoItaliano = (momento: string) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(momento))

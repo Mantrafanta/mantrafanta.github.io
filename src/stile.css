@@ -1038,3 +1038,14 @@ fieldset.scheda .spunta {
     display: none;
   }
 }
+
+.allegato {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 0 16px 16px;
+}
+.allegato img {
+  max-width: 100%;
+  border-radius: 8px;
+}

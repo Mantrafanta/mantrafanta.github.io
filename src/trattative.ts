@@ -1,3 +1,4 @@
+import type { Allegato } from './allegati'
 import { chiama, spiega } from './dati'
 import { oggi } from './prestiti'
 import {
@@ -82,12 +83,13 @@ export type DatiDettaglio = {
   passaggi: Passaggio[]
   movimenti: MovimentoTrattativa[]
   esiti: Esito[]
+  allegati: Allegato[]
   sessione: string | null
   squadre: Map<number, string>
 }
 /** Vuoto se la trattativa non esiste o è la bozza di un altro. */
 export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> {
-  const [trattativa, passaggi, sessioni, squadre, esiti] = await Promise.all([
+  const [trattativa, passaggi, sessioni, squadre, esiti, allegati] = await Promise.all([
     supabase
       .from('trattative')
       .select(COLONNE)
@@ -114,8 +116,18 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
         (Omit<Esito, 'chi'> & { utenti: { nome: string } | null })[],
         { merge: false }
       >(),
+    supabase
+      .from('allegati')
+      .select('id, autore, quando, utenti(nome)')
+      .eq('trattativa', id)
+      .order('id')
+      .overrideTypes<
+        (Omit<Allegato, 'chi'> & { utenti: { nome: string } | null })[],
+        { merge: false }
+      >(),
   ])
-  const errore = trattativa.error ?? passaggi.error ?? squadre.error ?? esiti.error
+  const errore =
+    trattativa.error ?? passaggi.error ?? squadre.error ?? esiti.error ?? allegati.error
   if (errore) throw new Error(spiega(errore))
   if (!trattativa.data) return null
   const t = pulisci(trattativa.data)
@@ -131,6 +143,7 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
     passaggi: passaggi.data!.map(({ utenti, ...p }) => ({ ...p, chi: utenti?.nome ?? null })),
     movimenti: movimenti.data,
     esiti: esiti.data!.map(({ utenti, ...e }) => ({ ...e, chi: utenti?.nome ?? null })),
+    allegati: allegati.data!.map(({ utenti, ...a }) => ({ ...a, chi: utenti?.nome ?? null })),
     sessione: sessioni.find((s) => s.id === t.sessione)?.nome ?? null,
     squadre: new Map(squadre.data!.map((s) => [s.id as number, s.nome as string])),
   }

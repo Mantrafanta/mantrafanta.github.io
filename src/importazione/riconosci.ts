@@ -1,5 +1,6 @@
 import { normalizza } from '../cerca'
 import { RUOLI, type Reparto } from '../rose'
+import type { Partita } from './calendario'
 import type { Cella, Foglio } from './file'
 
 export type NellaLista = {
@@ -33,7 +34,7 @@ export type Letto = {
   | { tipo: 'lista'; giocatori: NellaLista[] }
   | { tipo: 'rose'; squadre: SquadraNelFile[] }
   | { tipo: 'classifica'; squadre: InClassifica[] }
-  | { tipo: 'calendario' }
+  | { tipo: 'calendario'; partite: Partita[]; perGiornata: number }
 )
 export const TIPI: Record<Letto['tipo'], string> = {
   lista: 'Lista calciatori',
@@ -70,7 +71,7 @@ export function riconosci(fogli: Foglio[]): Letto {
     if (letto) return letto
   }
   throw new Error(
-    'Non riconosco questo file. Si possono caricare la lista calciatori, le rose e la classifica.',
+    'Non riconosco questo file. Si possono caricare la lista calciatori, le rose, la classifica e il calendario.',
   )
 }
 
@@ -227,11 +228,67 @@ function leggiClassifica(
   return { tipo: 'classifica', squadre, errori, avvisi: [] }
 }
 
+const GIORNATA = /^(\d+)[ªa°]? giornata lega$/i
+
+/** Le giornate sono affiancate: sotto ogni titolo casa, due fantapunti, fuori e risultato. */
 function leggiCalendario(foglio: Foglio): Letto | null {
-  const trovato = foglio
-    .slice(0, RIGHE_DI_TITOLO)
-    .some((r) => r.some((c) => /^\d+[ªa°]? giornata lega$/i.test(testo(c))))
-  return trovato ? { tipo: 'calendario', errori: [], avvisi: [] } : null
+  if (!foglio.slice(0, RIGHE_DI_TITOLO).some((r) => r.some((c) => GIORNATA.test(testo(c)))))
+    return null
+  const errori: string[] = []
+  const partite: Partita[] = []
+  const perGiornata = new Map<number, number>()
+  // Colonna del titolo e giornata a cui appartengono le righe che seguono.
+  const aperte = new Map<number, number>()
+  foglio.forEach((r, i) => {
+    const titoli = r.flatMap((c, colonna) => {
+      const trovato = GIORNATA.exec(testo(c))
+      return trovato ? [[colonna, Number(trovato[1])] as const] : []
+    })
+    if (titoli.length > 0) {
+      aperte.clear()
+      for (const [colonna, giornata] of titoli) {
+        if (perGiornata.has(giornata)) errori.push(`La ${giornata}ª giornata compare due volte`)
+        aperte.set(colonna, giornata)
+        perGiornata.set(giornata, 0)
+      }
+      return
+    }
+    for (const [colonna, giornata] of aperte) {
+      const [casa, fuori] = [testo(r[colonna]), testo(r[colonna + 3])]
+      if (!casa && !fuori) continue
+      const dove = `Riga ${i + 1}, ${giornata}ª giornata`
+      if (!casa || !fuori) {
+        errori.push(`${dove}: manca una squadra`)
+        continue
+      }
+      perGiornata.set(giornata, perGiornata.get(giornata)! + 1)
+      const risultato = testo(r[colonna + 4])
+      // Non ancora giocata.
+      if (risultato === '' || risultato === '-') continue
+      const gol = /^(\d+) ?- ?(\d+)$/.exec(risultato)
+      if (!gol) {
+        errori.push(`${dove}, risultato: ${scritto(r[colonna + 4])}`)
+        continue
+      }
+      const punti = (c: Cella | undefined) => Number(testo(c).replace(',', '.')) || 0
+      partite.push({
+        giornata,
+        casa,
+        fuori,
+        golCasa: Number(gol[1]),
+        golFuori: Number(gol[2]),
+        puntiCasa: punti(r[colonna + 1]),
+        puntiFuori: punti(r[colonna + 2]),
+      })
+    }
+  })
+  return {
+    tipo: 'calendario',
+    partite,
+    perGiornata: Math.max(0, ...perGiornata.values()),
+    errori,
+    avvisi: [],
+  }
 }
 
 // ---------------------------------------------------------------- Rose

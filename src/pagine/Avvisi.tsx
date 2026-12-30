@@ -4,6 +4,7 @@ import { ElencoAvvisi } from '../componenti/ElencoAvvisi'
 import { StatoLettura } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { RiepilogoWhatsApp } from '../componenti/RiepilogoWhatsApp'
 import { useDati } from '../dati'
 
 export function Avvisi() {
@@ -41,6 +42,7 @@ export function Avvisi() {
             </section>
           </div>
         )}
+        <RiepilogoWhatsApp />
       </Pagina>
     </>
   )
