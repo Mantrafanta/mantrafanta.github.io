@@ -5,6 +5,7 @@ import { Avviso } from '../componenti/Avviso'
 import { Budget } from '../componenti/Budget'
 import { StatoLettura } from '../componenti/Esito'
 import { Etichette, nomeRuolo, Ruoli } from '../componenti/Giocatore'
+import { Filtro } from '../componenti/Filtro'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { RoseAggiornate } from '../componenti/RoseAggiornate'
@@ -170,30 +171,6 @@ function Numeri({ squadra: s, limiti }: { squadra: Squadra; limiti: Limiti }) {
         </Avviso>
       )}
     </>
-  )
-}
-
-function Filtro(p: {
-  nome: string
-  valore: string
-  cambia: (valore: string) => void
-  voci: string[]
-  mostra?: (voce: string) => string
-}) {
-  return (
-    <select
-      aria-label={p.nome}
-      value={p.valore}
-      data-attivo={p.valore !== '' || undefined}
-      onChange={(e) => p.cambia(e.target.value)}
-    >
-      <option value="">{p.nome}</option>
-      {p.voci.map((v) => (
-        <option key={v} value={v}>
-          {p.mostra?.(v) ?? v}
-        </option>
-      ))}
-    </select>
   )
 }
 

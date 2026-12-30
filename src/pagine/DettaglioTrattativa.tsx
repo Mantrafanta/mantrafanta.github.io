@@ -1,0 +1,169 @@
+import { useCallback, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useUtente } from '../accesso/sessione'
+import { Avviso } from '../componenti/Avviso'
+import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { EtichettaStato } from '../componenti/EtichettaStato'
+import { Icona } from '../componenti/Icona'
+import { Pagina } from '../componenti/Pagina'
+import { useAzione, useDati } from '../dati'
+import { dataEstesa, dataOra, numero } from '../formato'
+import { leggiDettaglio, riassunto, ritira, type DatiDettaglio } from '../trattative'
+
+export function DettaglioTrattativa() {
+  const id = Number(useParams().trattativa)
+  const leggi = useCallback(() => leggiDettaglio(id), [id])
+  const { dati, errore, carica } = useDati(leggi)
+  const filtri = (useLocation().state as { filtri?: string } | null)?.filtri
+  const t = dati?.trattativa
+  return (
+    <>
+      <Link className="indietro" to={{ pathname: '/mercato', search: filtri }}>
+        <Icona nome="indietro" lato={18} /> Mercato
+      </Link>
+      <Pagina titolo={t ? riassunto(t) : 'Trattativa'}>
+        {dati === undefined ? (
+          <StatoLettura errore={errore} carica={carica} />
+        ) : dati === null ? (
+          <div className="scheda">Questa trattativa non esiste.</div>
+        ) : t!.stato === 'bozza' ? (
+          <div className="scheda">
+            <p>È ancora una bozza.</p>
+            <Link to={`/mercato/bozza/${id}`}>Continua a scriverla</Link>
+          </div>
+        ) : (
+          <Contenuto key={id} dati={dati} carica={carica} />
+        )}
+      </Pagina>
+    </>
+  )
+}
+
+function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promise<unknown> }) {
+  const t = dati.trattativa
+  const mia = useUtente().squadra?.id === t.proponente
+  return (
+    <>
+      <p className="sottotitolo">
+        <EtichettaStato stato={t.stato} /> {dati.sessione}
+      </p>
+      <div className="colonne">
+        <div>
+          <Cede dati={dati} squadra={t.proponente} crediti={t.crediti_proponente} />
+          <Cede dati={dati} squadra={t.altra} crediti={t.crediti_altra} />
+        </div>
+        <div>
+          <section>
+            <h2>Data di effetto</h2>
+            <div className="scheda">{dataEstesa(t.effetto_il!)}</div>
+          </section>
+          <section>
+            <h2>Percorso</h2>
+            <ul className="righe">
+              {dati.passaggi.map((p) => (
+                <li key={p.id} className="riga">
+                  <span className="riga-testo">
+                    <strong>
+                      {p.stato[0]!.toUpperCase() + p.stato.slice(1)}
+                      {p.chi && ` da ${p.chi}`}
+                    </strong>
+                    <small>{dataOra(p.quando)}</small>
+                  </span>
+                </li>
+              ))}
+              {t.stato === 'proposta' && (
+                <li className="riga">
+                  <span className="riga-testo">
+                    <strong>Approvazione del Triumvirato</strong>
+                    <small>In attesa</small>
+                  </span>
+                </li>
+              )}
+            </ul>
+          </section>
+        </div>
+      </div>
+      {mia && t.stato === 'proposta' && <Ritiro id={t.id} carica={carica} />}
+    </>
+  )
+}
+
+function Cede(p: { dati: DatiDettaglio; squadra: number; crediti: number }) {
+  const giocatori = p.dati.trattativa.giocatori.filter((g) => g.da === p.squadra)
+  return (
+    <section>
+      <h2>{p.dati.squadre.get(p.squadra)} cede</h2>
+      <ul className="righe">
+        {giocatori.map((g) => (
+          <li key={g.giocatore}>
+            <Link className="riga" to={`/rose/giocatore/${g.giocatore}`}>
+              <span className="riga-testo">
+                <strong>{g.nome}</strong>
+                <small>A titolo definitivo</small>
+              </span>
+              <Icona nome="avanti" lato={18} />
+            </Link>
+          </li>
+        ))}
+        {p.crediti > 0 && (
+          <li className="riga">
+            <span className="riga-testo">
+              <strong>{numero(p.crediti)} cr</strong>
+            </span>
+          </li>
+        )}
+        {giocatori.length === 0 && p.crediti === 0 && <li className="riga">Niente.</li>}
+      </ul>
+    </section>
+  )
+}
+
+function Ritiro({ id, carica }: { id: number; carica: () => Promise<unknown> }) {
+  const [chiede, setChiede] = useState<'ritira' | 'modifica'>()
+  const { attesa, esito, esegui } = useAzione(carica)
+  const vai = useNavigate()
+  const modifica = chiede === 'modifica'
+  return (
+    <div className="conferma">
+      {chiede && (
+        <Avviso titolo={modifica ? 'Modificare la proposta?' : 'Ritirare la proposta?'}>
+          {modifica
+            ? 'Questa viene annullata e lo stesso accordo torna in una bozza. Poi va proposta di nuovo, a mercato aperto.'
+            : 'Resta visibile a tutti come annullata. Per rifarla ne serve una nuova.'}
+        </Avviso>
+      )}
+      <MostraEsito esito={esito} />
+      <div className="azioni">
+        {chiede ? (
+          <>
+            <button
+              className="pulsante"
+              disabled={attesa}
+              onClick={() =>
+                void esegui(async () => {
+                  const bozza = await ritira(id, modifica)
+                  if (bozza) await vai(`/mercato/bozza/${bozza}`, { replace: true })
+                  return {}
+                })
+              }
+            >
+              {modifica ? 'Sì, modifica' : 'Sì, ritira'}
+            </button>
+            <button className="pulsante secondario" onClick={() => setChiede(undefined)}>
+              No, lasciala
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="pulsante secondario" onClick={() => setChiede('modifica')}>
+              Modifica
+            </button>
+            <button className="pulsante secondario" onClick={() => setChiede('ritira')}>
+              Ritira
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

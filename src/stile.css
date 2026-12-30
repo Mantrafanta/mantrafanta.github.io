@@ -548,6 +548,7 @@ summary.riga::-webkit-details-marker {
   font-weight: 700;
 }
 .filtri + .scheda,
+.filtri + .righe,
 .filtri + .tabella {
   margin-top: 16px;
 }
