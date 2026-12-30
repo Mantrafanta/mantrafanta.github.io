@@ -49,6 +49,11 @@ function Contenuto({ dati }: { dati: DatiContratti }) {
           ? `Quella della stagione ${aperte.nome} si invia entro il ${dataOra(aperte.dichiarazioni_al!)}.`
           : 'Si prepara prima dell’asta principale, quando il Triumvirato fissa la data.'}
       </Avviso>
+      {aperte && (
+        <Link className="pulsante largo" to="/altro/dichiarazione">
+          Apri la dichiarazione
+        </Link>
+      )}
       <section>
         <h2>Contratti in corso, stagione {stagione.nome}</h2>
         <NumeriSlot

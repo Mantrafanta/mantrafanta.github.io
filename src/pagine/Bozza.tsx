@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
@@ -14,6 +14,7 @@ import { useAzione, useDati } from '../dati'
 import { dataEstesa } from '../formato'
 import { oggi, periodoStandard } from '../prestiti'
 import type { InRosa, Squadra } from '../rose'
+import { useSalvataggio } from '../salvataggio'
 import { situazione } from '../sessioni'
 import {
   cedibili,
@@ -53,35 +54,6 @@ export function Bozza() {
   )
 }
 
-/** Salva poco dopo l'ultima modifica, una richiesta alla volta: l'ultima scritta è quella che resta. */
-function useSalvataggio(id: number, s: Scambio) {
-  const coda = useRef<Promise<unknown>>(Promise.resolve())
-  const salvato = useRef<Scambio>(null)
-  const attuale = useRef(s)
-  const [errore, setErrore] = useState<string>()
-
-  const salva = useCallback(() => {
-    const lavoro = coda.current.then(async () => {
-      const daSalvare = attuale.current
-      if (daSalvare === salvato.current) return
-      await salvaTrattativa(id, daSalvare)
-      salvato.current = daSalvare
-      setErrore(undefined)
-    })
-    coda.current = lavoro.catch((e: Error) => setErrore(e.message))
-    return lavoro
-  }, [id])
-
-  useEffect(() => {
-    attuale.current = s
-    const timer = setTimeout(() => void salva().catch(() => {}), 600)
-    return () => clearTimeout(timer)
-  }, [s, salva])
-  // Uscendo dalla pagina non si perde l'ultima modifica.
-  useEffect(() => () => void salva().catch(() => {}), [salva])
-  return { salva, errore }
-}
-
 const NOMI = { 2: 'che cosa si scambia', 3: 'condizioni', 4: 'riepilogo' }
 
 function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattativa }) {
@@ -99,7 +71,8 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
     window.scrollTo(0, 0)
   }
   const [elimina, setElimina] = useState(false)
-  const { salva, errore } = useSalvataggio(t.id, s)
+  const scrivi = useCallback((x: Scambio) => salvaTrattativa(t.id, x), [t.id])
+  const { salva, errore } = useSalvataggio(s, scrivi)
   const { attesa, esito, esegui } = useAzione(async () => {})
   const vai = useNavigate()
 

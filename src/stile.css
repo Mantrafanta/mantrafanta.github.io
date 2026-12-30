@@ -866,3 +866,21 @@ a.pulsante.largo {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* Dichiarazioni */
+.pulsante.breve {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+.righe .spunta {
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .riepilogo-fisso {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+}
