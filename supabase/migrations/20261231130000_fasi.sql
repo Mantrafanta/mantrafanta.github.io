@@ -82,7 +82,8 @@ language sql stable set search_path = '' as $$
         select g.nome from public.tesseramenti t join public.giocatori g on g.id = t.giocatore
         where t.squadra = c.id and t.al is null and t.dal <= interno.oggi() order by t.dal desc, t.id desc limit 1
       ) || ', da svincolare su Leghe', '') end,
-    case when c.portieri < p.portieri then format('%s portieri, il minimo è %s', c.portieri, p.portieri) end)
+    case when c.portieri < p.portieri then format('%s %s, il minimo è %s', c.portieri,
+      case c.portieri when 1 then 'portiere' else 'portieri' end, p.portieri) end)
   from c, p
   where c.giocatori not between p.minimo and p.massimo or c.portieri < p.portieri
 $$;
