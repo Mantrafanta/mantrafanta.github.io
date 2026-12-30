@@ -3,3 +3,16 @@
 App per la gestione amministrativa di una lega di fantacalcio Mantra: rose, contratti, trattative, budget e cassa.
 
 Questa repository è pubblica: non deve contenere dati della Lega, email, file originali o chiavi segrete.
+
+## Sviluppo
+
+Serve Node 22.
+
+```sh
+npm install
+npm run dev        # app in locale
+npm run controlli  # tutti i controlli della pull request, tranne la ricerca di segreti
+npm run formatta   # sistema la formattazione
+```
+
+React e TypeScript con Vite. A ogni pull request GitHub controlla formattazione, codice, tipi, prove e build, e cerca chiavi segrete e file riservati (`.gitleaks.toml`, `strumenti/file-vietati.mjs`). Le prove usano solo dati inventati.

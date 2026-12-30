@@ -1,0 +1,19 @@
+node_modules/
+dist/
+sito/
+coverage/
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Dati della Lega: mai in questa repository, che è pubblica
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.docx
+*.pdf
+*.dump
+backup/
