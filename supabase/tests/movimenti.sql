@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(18);
 
 -- Squadre e persone inventate
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due');
@@ -48,12 +48,12 @@ select throws_ok('update public.movimenti set importo = 1', '42501', null, 'dall
 select throws_ok('delete from public.movimenti', '42501', null, 'nessuno cancella');
 select throws_ok($$ insert into public.movimenti (stagione, squadra, data, causale, descrizione, importo)
   select 2026, id, '2026-08-28', 'gol', 'Regalo', 99 from sq $$, '42501', null, 'e nessuno aggiunge a mano');
-select throws_ok($$ select public.movimento_correggi(id, 'Prova') from m where chi = 'gol Squadra Uno' $$, '42501',
-  'Questa operazione spetta al Triumvirato', 'l''admin non corregge');
 
 select pg_temp.entra(1);
-select throws_ok($$ select public.movimento_correggi(id, 'Prova') from m where chi = 'gol Squadra Uno' $$,
-  'È un movimento della tua squadra: deve correggerlo un altro membro del Triumvirato', 'nessuno corregge da solo la propria squadra');
+select throws_ok($$ select public.movimento_correggi(id, 'Prova') from m where chi = 'gol Squadra Uno' $$, '42501',
+  'Questa operazione spetta all''admin', 'il Triumvirato non corregge');
+
+select pg_temp.entra(2);
 select throws_ok($$ select public.movimento_correggi(id, 'Prova') from m where chi = 'trattativa Squadra Due' $$,
   'I crediti di una trattativa si correggono dalla trattativa', 'una trattativa non si corregge da un lato solo');
 select throws_ok($$ select public.movimento_correggi(id, ' ') from m where chi = 'gol Squadra Due' $$,
@@ -61,7 +61,7 @@ select throws_ok($$ select public.movimento_correggi(id, ' ') from m where chi =
 select lives_ok($$ select public.movimento_correggi(id, 'Contati due volte') from m where chi = 'gol Squadra Due' $$, 'con il motivo si corregge');
 select results_eq($$ select importo, descrizione, autore from public.movimenti where squadra = (select id from sq where nome = 'Squadra Due')
   and causale = 'gol' order by id $$, $$ values (30, 'Gol', null::uuid),
-  (-30, 'Correzione: Contati due volte', '00000000-0000-0000-0000-000000000001'::uuid) $$, 'restano sia l''errore sia la correzione, con l''autore');
+  (-30, 'Correzione: Contati due volte', '00000000-0000-0000-0000-000000000002'::uuid) $$, 'restano sia l''errore sia la correzione, con l''autore');
 select throws_ok($$ select public.movimento_correggi(id, 'Ancora') from m where chi = 'gol Squadra Due' $$,
   'Questo movimento è già stato corretto', 'una volta sola');
 select throws_ok($$ select public.movimento_correggi(id, 'Ancora') from public.movimenti where corregge is not null $$,
