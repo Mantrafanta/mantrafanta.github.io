@@ -7,7 +7,7 @@ import type { CasoSvincolo } from './svincoli'
 export type StatoDichiarazione = 'bozza' | 'inviata' | 'approvata' | 'respinta' | 'annullata'
 /** Perché un giocatore resta; i contratti in corso si aggiungono da soli all'invio. */
 export type Come = 'contratto' | 'conferma' | 'estivo' | 'u21'
-type Ruolo = Come | 'svincolo' | 'sostituto'
+type Ruolo = Come | 'svincolo' | 'sostituto' | 'clausola'
 export type TipoRichiesta = 'estiva' | 'svincolo' | 'contratto' | 'clausole'
 export type Dichiarazione = {
   id: number

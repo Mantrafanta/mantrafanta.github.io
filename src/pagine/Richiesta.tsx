@@ -20,7 +20,7 @@ import {
   titoloRichiesta,
   type DatiRichiesta,
 } from '../dichiarazioni'
-import { dataEstesa, dataOra } from '../formato'
+import { dataEstesa, dataOra, numero } from '../formato'
 import { oggi } from '../prestiti'
 
 /** Una richiesta di una squadra: la leggono chi l'ha inviata e il Triumvirato, tutti dopo l'approvazione. */
@@ -34,7 +34,9 @@ export function Richiesta() {
       ? ['/altro/approvazioni', 'Approvazioni']
       : dati?.richiesta.tipo === 'svincolo'
         ? ['/altro/svincoli', 'Svincoli']
-        : ['/altro/contratti', 'Contratti e conferme']
+        : dati?.richiesta.tipo === 'clausole'
+          ? ['/altro/clausole', 'Clausole rescissorie']
+          : ['/altro/contratti', 'Contratti e conferme']
   return (
     <>
       <Link className="indietro" to={indietro}>
@@ -84,6 +86,15 @@ function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promis
             </span>
             <span className="etichetta tono-ok">{d.anni} ANNI</span>
           </li>
+        </ul>
+      ) : d.tipo === 'clausole' ? (
+        <ul className="righe">
+          {d.giocatori.map((g) => (
+            <li key={g.giocatore} className="riga">
+              <span className="riga-testo">{g.nome}</span>
+              <strong>{numero(g.importo!)} cr</strong>
+            </li>
+          ))}
         </ul>
       ) : (
         <RiepilogoDichiarazione

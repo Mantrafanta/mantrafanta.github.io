@@ -161,5 +161,6 @@ test('il Triumvirato fissa asta e dichiarazioni; dopo l’asta cambia solo i con
     p_dichiarazioni_al: '2090-08-28T12:00',
     p_contratti_al: null,
     p_coppa: 4,
+    p_clausole_dal: null,
   })
 })

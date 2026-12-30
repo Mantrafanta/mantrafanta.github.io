@@ -12,6 +12,8 @@ export type Calendario = {
   dichiarazioni_al: string | null
   /** Ultimo giorno per i contratti nuovi, dopo l'asta. */
   contratti_al: string | null
+  /** Da quando si scelgono le clausole rescissorie, dopo il mercato di gennaio. */
+  clausole_dal: string | null
   /** Chi ha vinto l'ultima Coppa e ha uno slot U21 in più. */
   coppa: number | null
 }
@@ -20,7 +22,7 @@ export type Calendario = {
 export async function leggiCalendario(): Promise<Calendario[]> {
   const { data, error } = await supabase
     .from('stagioni')
-    .select('anno, nome, stato, asta_il, dichiarazioni_al, contratti_al, coppa')
+    .select('anno, nome, stato, asta_il, dichiarazioni_al, contratti_al, clausole_dal, coppa')
     .order('anno')
     .overrideTypes<Calendario[], { merge: false }>()
   if (error) throw new Error(spiega(error))
@@ -35,6 +37,7 @@ export const salvaCalendario = (c: Omit<Calendario, 'nome' | 'stato'>) =>
     p_dichiarazioni_al: c.dichiarazioni_al,
     p_contratti_al: c.contratti_al,
     p_coppa: c.coppa,
+    p_clausole_dal: c.clausole_dal,
   })
 
 const locale = new Intl.DateTimeFormat('sv-SE', {

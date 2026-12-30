@@ -57,6 +57,7 @@ function Modulo(p: {
   const [asta, setAsta] = useState(s.asta_il ?? '')
   const [termine, setTermine] = useState(s.dichiarazioni_al ? perCampo(s.dichiarazioni_al) : '')
   const [contratti, setContratti] = useState(s.contratti_al ?? '')
+  const [clausole, setClausole] = useState(s.clausole_dal ?? '')
   const [coppa, setCoppa] = useState(String(s.coppa ?? ''))
   const { attesa, esito, esegui } = useAzione(p.carica)
   const passata = s.asta_il !== null && s.asta_il < oggi()
@@ -71,6 +72,7 @@ function Modulo(p: {
             asta_il: asta || null,
             dichiarazioni_al: termine || null,
             contratti_al: contratti || null,
+            clausole_dal: clausole || null,
             coppa: coppa ? Number(coppa) : null,
           })
           return { fatto: 'Date salvate' }
@@ -84,7 +86,7 @@ function Modulo(p: {
             type="date"
             min={`${s.anno}-01-01`}
             max={`${s.anno}-12-31`}
-            required={termine !== '' || contratti !== ''}
+            required={termine !== '' || contratti !== '' || clausole !== ''}
             value={asta}
             onChange={(e) => setAsta(e.target.value)}
           />
@@ -120,6 +122,15 @@ function Modulo(p: {
         min={asta}
         value={contratti}
         onChange={(e) => setContratti(e.target.value)}
+      />
+      <Campo
+        etichetta="Clausole rescissorie dal"
+        nota="Dopo il mercato di gennaio. Si scelgono e valgono fino al 30 giugno."
+        type="date"
+        min={asta}
+        max={`${s.anno + 1}-06-30`}
+        value={clausole}
+        onChange={(e) => setClausole(e.target.value)}
       />
       <MostraEsito esito={esito} />
       <button className="pulsante" disabled={attesa}>

@@ -37,6 +37,7 @@ const dati = (contratti_al: string | null): DatiContratti => ({
       asta_il: '2026-08-28',
       dichiarazioni_al: null,
       contratti_al,
+      clausole_dal: null,
       coppa: null,
     },
   ],

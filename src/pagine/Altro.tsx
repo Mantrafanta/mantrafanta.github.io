@@ -21,7 +21,12 @@ export function Altro() {
           nota="Quanto si recupera, con o senza sostituto"
           a="/altro/svincoli"
         />
-        <Riga icona="scudo" titolo="Clausole rescissorie" />
+        <Riga
+          icona="scudo"
+          titolo="Clausole rescissorie"
+          nota="Le mie e quelle di tutta la Lega"
+          a="/altro/clausole"
+        />
       </Sezione>
       <Sezione titolo="La Lega">
         <Riga

@@ -4,6 +4,7 @@ import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Approvazioni } from './pagine/Approvazioni'
 import { Bozza } from './pagine/Bozza'
+import { Clausole } from './pagine/Clausole'
 import { Contratti } from './pagine/Contratti'
 import { DettaglioTrattativa } from './pagine/DettaglioTrattativa'
 import { DichiarazioneEstiva } from './pagine/DichiarazioneEstiva'
@@ -49,6 +50,7 @@ export function App() {
           />
           <Route path="altro" element={<Altro />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
+          <Route path="altro/clausole" element={<Clausole />} />
           <Route path="altro/contratti" element={<Contratti />} />
           <Route path="altro/dichiarazione" element={<DichiarazioneEstiva />} />
           <Route path="altro/importazione" element={<Importazione />} />
