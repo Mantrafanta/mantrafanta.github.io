@@ -1,4 +1,3 @@
-import { anno } from '../formato'
 import type { TipoMossa } from '../prevista'
 import type { InRosa } from '../rose'
 
@@ -40,9 +39,7 @@ export function Etichette({ g, mossa }: { g: InRosa; mossa?: TipoMossa }) {
           {mossa}
         </span>
       )}
-      {g.contratto_al && (
-        <span className="etichetta tono-ok">Contratto {anno(g.contratto_al)}</span>
-      )}
+      {g.contratto_anni && <span className="etichetta tono-ok">{g.contratto_anni} ANNI</span>}
       {g.prestito_al && <span className="etichetta tono-avviso">Prestito</span>}
       {g.u21 && <span className="etichetta tono-info">U21</span>}
       {!g.serie_a && <span className="etichetta">Fuori listone</span>}

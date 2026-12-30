@@ -70,7 +70,7 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
           <Interruzione g={g} squadre={s.squadre} carica={carica} />
         )}
       {g?.contratto_al && (
-        <Avviso tono="ok" titolo="Sotto contratto">
+        <Avviso tono="ok" titolo={`Sotto contratto: ${g.contratto_anni} ANNI`}>
           Scade il {dataEstesa(g.contratto_al)}.
         </Avviso>
       )}

@@ -21,6 +21,8 @@ export type InRosa = {
   prezzo: number
   prestito_al: string | null
   contratto_al: string | null
+  /** Durata come la chiama la Lega: "2 ANNI" o "3 ANNI". */
+  contratto_anni: number | null
   fvm: number | null
   u21: boolean | null
 }
@@ -54,7 +56,7 @@ export async function leggiRose(): Promise<DatiRose> {
     supabase
       .from('rose')
       .select(
-        'giocatore, nome, reparto, ruoli, serie_a, proprietaria, squadra, prezzo, prestito_al, contratto_al, fvm, u21',
+        'giocatore, nome, reparto, ruoli, serie_a, proprietaria, squadra, prezzo, prestito_al, contratto_al, contratto_anni, fvm, u21',
       )
       .order('nome')
       .overrideTypes<InRosa[], { merge: false }>(),

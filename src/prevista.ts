@@ -72,7 +72,14 @@ export function prevedi(dati: DatiRose, s: Squadra, future: Futura[]) {
         giocatore,
         prestito_al
           ? { ...g, squadra: a, prestito_al }
-          : { ...g, proprietaria: a, squadra: a, prestito_al: null, contratto_al: null },
+          : {
+              ...g,
+              proprietaria: a,
+              squadra: a,
+              prestito_al: null,
+              contratto_al: null,
+              contratto_anni: null,
+            },
       )
     }
 

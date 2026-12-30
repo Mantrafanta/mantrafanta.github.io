@@ -10,7 +10,7 @@ import { Pagina } from '../componenti/Pagina'
 import { RoseAggiornate } from '../componenti/RoseAggiornate'
 import { scaricaTabella, Tabella, type Colonna } from '../componenti/Tabella'
 import { useDati } from '../dati'
-import { dataBreve, dataEstesa, numero } from '../formato'
+import { dataEstesa, numero } from '../formato'
 import { leggiFuture, prevedi, type Futura, type InVista, type Vista } from '../prevista'
 import {
   leggiRose,
@@ -146,8 +146,7 @@ function Rosa({ vista: s, prevista, dati }: { vista: Vista; prevista: boolean; d
     { nome: 'FVM', valore: (g) => g.fvm, mostra: (g) => g.fvm ?? '–' },
     {
       nome: 'Contratto',
-      valore: (g) => g.contratto_al,
-      mostra: (g) => g.contratto_al && dataBreve(g.contratto_al),
+      valore: (g) => g.contratto_anni && `${g.contratto_anni} ANNI`,
     },
     { nome: 'Prestito', valore: prestito },
     { nome: 'U21', valore: (g) => (g.u21 === null ? 'da verificare' : g.u21 ? 'sì' : 'no') },

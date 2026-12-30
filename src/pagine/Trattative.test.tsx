@@ -54,6 +54,7 @@ const giocatore = (id: number, nome: string, squadra: number, altro: object = {}
   prezzo: 10,
   prestito_al: null,
   contratto_al: null,
+  contratto_anni: null,
   fvm: 12,
   u21: false,
   ...altro,
@@ -92,7 +93,7 @@ beforeEach(() => {
       giocatore(11, 'Verdi', 1),
       giocatore(12, 'Prestato', 1, { squadra: 2, prestito_al: '2090-06-30' }),
       giocatore(13, 'Altrove', 1, { squadra: 3, prestito_al: '2090-06-30' }),
-      giocatore(21, 'Neri', 2, { contratto_al: '2090-06-30', prezzo: 30 }),
+      giocatore(21, 'Neri', 2, { contratto_al: '2090-06-30', contratto_anni: 2, prezzo: 30 }),
     ],
     parametri: [
       { stagione: 2026, chiave: 'rosa_min', valore: 1 },
