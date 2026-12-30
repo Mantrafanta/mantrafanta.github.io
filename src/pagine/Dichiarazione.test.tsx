@@ -62,6 +62,7 @@ const dichiarazione = (altro: object = {}) => ({
   stagione: 2090,
   stato: 'bozza',
   obiettivo: null,
+  caso: null,
   inviata_il: null,
   motivo: null,
   giocatori: [],

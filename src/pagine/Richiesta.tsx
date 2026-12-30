@@ -8,12 +8,14 @@ import { EtichettaDichiarazione } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { RiepilogoDichiarazione } from '../componenti/RiepilogoDichiarazione'
+import { RiepilogoSvincolo } from '../componenti/RiepilogoSvincolo'
 import { useAzione, useDati } from '../dati'
 import {
   approvaRichiesta,
   leggiRichiesta,
   respingiRichiesta,
   riapriRichiesta,
+  ritiraDichiarazione,
   titoloRichiesta,
   type DatiRichiesta,
 } from '../dichiarazioni'
@@ -26,17 +28,22 @@ export function Richiesta() {
   const leggi = useCallback(() => leggiRichiesta(id), [id])
   const { dati, errore, carica } = useDati(leggi)
   const { triumvirato } = useUtente()
-  const inCoda = triumvirato && dati?.richiesta.stato !== 'approvata'
+  const [indietro, dove] =
+    triumvirato && dati?.richiesta.stato === 'inviata'
+      ? ['/altro/approvazioni', 'Approvazioni']
+      : dati?.richiesta.tipo === 'svincolo'
+        ? ['/altro/svincoli', 'Svincoli']
+        : ['/altro/contratti', 'Contratti e conferme']
   return (
     <>
-      <Link className="indietro" to={inCoda ? '/altro/approvazioni' : '/altro/contratti'}>
-        <Icona nome="indietro" lato={18} /> {inCoda ? 'Approvazioni' : 'Contratti e conferme'}
+      <Link className="indietro" to={indietro}>
+        <Icona nome="indietro" lato={18} /> {dove}
       </Link>
       <Pagina titolo={dati ? titoloRichiesta(dati.richiesta) : 'Richiesta'}>
         {dati === undefined ? (
           <StatoLettura errore={errore} carica={carica} />
-        ) : dati === null || dati.richiesta.stato === 'bozza' ? (
-          <div className="scheda">Questa richiesta non c’è, oppure è tornata una bozza.</div>
+        ) : dati === null || ['bozza', 'annullata'].includes(dati.richiesta.stato) ? (
+          <div className="scheda">Questa richiesta non c’è, oppure è stata ritirata.</div>
         ) : (
           <Contenuto key={id} dati={dati} carica={carica} />
         )}
@@ -65,11 +72,16 @@ function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promis
           {d.motivo}
         </Avviso>
       )}
-      <RiepilogoDichiarazione
-        giocatori={d.giocatori}
-        obiettivo={d.obiettivo}
-        regole={dati.regole}
-      />
+      {d.tipo === 'svincolo' ? (
+        <RiepilogoSvincolo d={d} />
+      ) : (
+        <RiepilogoDichiarazione
+          giocatori={d.giocatori}
+          obiettivo={d.obiettivo}
+          regole={dati.regole}
+        />
+      )}
+      {mia && d.stato === 'inviata' && d.tipo !== 'estiva' && <Ritiro id={d.id} carica={carica} />}
       {triumvirato && d.stato === 'inviata' && dati.daVerificare.length > 0 && (
         <Avviso titolo="Età da verificare">
           {dati.daVerificare.join(', ')}: manca la data di nascita, controlla che sia un U21.
@@ -85,6 +97,28 @@ function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promis
           <Decisione id={d.id} inviata={d.stato === 'inviata'} carica={carica} />
         ))}
     </>
+  )
+}
+
+/** Finché il Triumvirato non decide, chi l'ha inviata può ripensarci. */
+function Ritiro({ id, carica }: { id: number; carica: () => Promise<unknown> }) {
+  const { attesa, esito, esegui } = useAzione(carica)
+  return (
+    <div className="conferma">
+      <MostraEsito esito={esito} />
+      <button
+        className="pulsante secondario"
+        disabled={attesa}
+        onClick={() =>
+          void esegui(async () => {
+            await ritiraDichiarazione(id)
+            return {}
+          })
+        }
+      >
+        Ritira la richiesta
+      </button>
+    </div>
   )
 }
 

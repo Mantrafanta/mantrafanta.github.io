@@ -2,10 +2,12 @@ import { dichiarazioniAperte, leggiCalendario, type Calendario } from './calenda
 import { chiama, spiega } from './dati'
 import { CHIAVI_SLOT, contaSlot, type LimitiSlot } from './slot'
 import { supabase } from './supabase'
+import type { CasoSvincolo } from './svincoli'
 
 export type StatoDichiarazione = 'bozza' | 'inviata' | 'approvata' | 'respinta' | 'annullata'
 /** Perché un giocatore resta; i contratti in corso si aggiungono da soli all'invio. */
 export type Come = 'contratto' | 'conferma' | 'estivo' | 'u21'
+type Ruolo = Come | 'svincolo' | 'sostituto'
 export type TipoRichiesta = 'estiva' | 'svincolo' | 'contratto' | 'clausole'
 export type Dichiarazione = {
   id: number
@@ -15,10 +17,12 @@ export type Dichiarazione = {
   stato: StatoDichiarazione
   /** Piazzamento promesso alla dirigenza, da 1 a 5; vuoto se non chiede il bonus. */
   obiettivo: number | null
+  /** Solo per gli svincoli. */
+  caso: CasoSvincolo | null
   inviata_il: string | null
   motivo: string | null
   autore: string
-  giocatori: { giocatore: number; nome: string; come: Come; importo: number | null }[]
+  giocatori: { giocatore: number; nome: string; come: Ruolo; importo: number | null }[]
 }
 /** Chi sarà della squadra il giorno dell'asta, e a che titolo può restare. */
 export type Candidato = {
@@ -40,7 +44,7 @@ export type Candidato = {
 }
 
 const COLONNE =
-  'id, tipo, squadra, stagione, stato, obiettivo, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
+  'id, tipo, squadra, stagione, stato, obiettivo, caso, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
 type Letta = Omit<Dichiarazione, 'giocatori' | 'autore'> & {
   chi: { nome: string }
   giocatori: (Omit<Dichiarazione['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
@@ -119,6 +123,19 @@ export async function leggiInviate() {
   return data.map(pulisci)
 }
 
+/** Le richieste di un tipo che si possono vedere, dalla più recente. Le bozze e quelle ritirate no. */
+export async function leggiRichieste(tipo: TipoRichiesta) {
+  const { data, error } = await supabase
+    .from('dichiarazioni')
+    .select(COLONNE)
+    .eq('tipo', tipo)
+    .in('stato', ['inviata', 'approvata', 'respinta'])
+    .order('id', { ascending: false })
+    .overrideTypes<Letta[], { merge: false }>()
+  if (error) throw new Error(spiega(error))
+  return data.map(pulisci)
+}
+
 /** Le dichiarazioni estive approvate più recenti: sono pubbliche. */
 export async function leggiApprovate() {
   const { data, error } = await supabase
@@ -179,7 +196,7 @@ const NOMI: Record<TipoRichiesta, string> = {
 }
 export const titoloRichiesta = (d: Dichiarazione) =>
   d.tipo === 'svincolo' || d.tipo === 'contratto'
-    ? `${NOMI[d.tipo]}: ${d.giocatori.map((g) => g.nome).join(', ')}`
+    ? `${NOMI[d.tipo]}: ${d.giocatori.find((g) => g.come !== 'sostituto')?.nome}`
     : NOMI[d.tipo]
 
 export const approvaRichiesta = (id: number) =>
@@ -200,7 +217,8 @@ export function scelteValide(d: Dichiarazione, candidati: Candidato[]): Scelte {
   const come: Scelte['come'] = {}
   for (const g of d.giocatori) {
     const c = candidati.find((x) => x.giocatore === g.giocatore)
-    if (c && ammessi(c).includes(g.come)) come[g.giocatore] = g.come
+    const x = c && ammessi(c).find((y) => y === g.come)
+    if (x) come[g.giocatore] = x
   }
   return { obiettivo: d.obiettivo, come }
 }

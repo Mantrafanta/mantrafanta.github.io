@@ -59,7 +59,15 @@ export function Gruppo(p: { titolo: string; quanti: number; children: ReactNode 
 }
 
 /** Il collegamento si apre a parte, per non perdere il file che si sta controllando. */
-export function Giocatore(p: { nome: string; nota: string; trattativa?: number }) {
+export function Giocatore(p: {
+  nome: string
+  nota: string
+  trattativa?: number
+  /** Una richiesta di svincolo già registrata. */
+  svincolo?: number
+  /** L'id del giocatore, se lo svincolo è da registrare. */
+  svincola?: number
+}) {
   return (
     <li className="riga">
       <span className="riga-testo">
@@ -68,6 +76,16 @@ export function Giocatore(p: { nome: string; nota: string; trattativa?: number }
         {p.trattativa && (
           <Link to={`/mercato/${p.trattativa}`} target="_blank">
             Apri la trattativa
+          </Link>
+        )}
+        {p.svincolo && (
+          <Link to={`/altro/richieste/${p.svincolo}`} target="_blank">
+            Apri lo svincolo
+          </Link>
+        )}
+        {p.svincola && (
+          <Link to={`/altro/svincoli?giocatore=${p.svincola}`} target="_blank">
+            Registra lo svincolo
           </Link>
         )}
       </span>

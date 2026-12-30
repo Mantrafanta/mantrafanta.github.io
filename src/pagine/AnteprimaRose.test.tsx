@@ -32,6 +32,7 @@ beforeEach(() => {
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
   tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
   tabelle.trattative = []
+  tabelle.dichiarazioni = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)

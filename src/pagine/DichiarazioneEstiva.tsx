@@ -213,7 +213,8 @@ function Modulo(p: { dati: DatiEstiva; bozza: Dichiarazione; carica: () => Promi
       </ul>
       <p className="nota">
         Contano da soli, con la durata che hanno nella stagione {stagione.nome}. Quelli nuovi si
-        dichiarano dopo l’asta.
+        dichiarano dopo l’asta. Per liberare un posto c’è lo{' '}
+        <Link to="/altro/svincoli">svincolo</Link>.
       </p>
     </section>,
     <section key="conferme">

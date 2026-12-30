@@ -17,12 +17,22 @@ export type Registrata = Pick<
 > & {
   giocatori: Pick<Trattativa['giocatori'][number], 'giocatore' | 'da' | 'prestito_al'>[]
 }
+/** Uno svincolo inviato o approvato: spiega chi manca, chi c'è ancora e chi è entrato al suo posto. */
+export type SvincoloRegistrato = {
+  id: number
+  squadra: number
+  stato: 'inviata' | 'approvata'
+  decisa_il: string | null
+  giocatori: { giocatore: number; come: 'svincolo' | 'sostituto' }[]
+}
 export type DatiConfronto = {
   noti: InApp[]
   squadre: SquadraNota[]
   rose: Proprieta[]
   /** Dalla più recente. */
   registrate: Registrata[]
+  /** Dal più recente. */
+  svincoli: SvincoloRegistrato[]
   giaCaricato: Caricato | null
 }
 
@@ -36,7 +46,7 @@ export async function leggiSquadre(): Promise<SquadraNota[]> {
 }
 
 export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
-  const [noti, squadre, rose, registrate, giaCaricato] = await Promise.all([
+  const [noti, squadre, rose, registrate, svincoli, giaCaricato] = await Promise.all([
     leggiNoti(),
     leggiSquadre(),
     supabase
@@ -52,11 +62,25 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
       .in('stato', ['proposta', 'approvata'])
       .order('id', { ascending: false })
       .overrideTypes<Registrata[], { merge: false }>(),
+    supabase
+      .from('dichiarazioni')
+      .select('id, squadra, stato, decisa_il, giocatori:dichiarazioni_giocatori(giocatore, come)')
+      .eq('tipo', 'svincolo')
+      .in('stato', ['inviata', 'approvata'])
+      .order('id', { ascending: false })
+      .overrideTypes<SvincoloRegistrato[], { merge: false }>(),
     leggiCaricato(impronta),
   ])
-  const errore = rose.error ?? registrate.error
+  const errore = rose.error ?? registrate.error ?? svincoli.error
   if (errore) throw new Error(spiega(errore))
-  return { noti, squadre, rose: rose.data!, registrate: registrate.data!, giaCaricato }
+  return {
+    noti,
+    squadre,
+    rose: rose.data!,
+    registrate: registrate.data!,
+    svincoli: svincoli.data!,
+    giaCaricato,
+  }
 }
 
 /** Una riga del file, con la squadra già riconosciuta. */
@@ -78,6 +102,7 @@ export type Caso =
       nelFile: number
     }
   | { chiave: string; tipo: 'prestito'; nome: string; di: string; a: string }
+  | { chiave: string; tipo: 'svincolato'; nome: string; squadra: string; il: string }
 export type Acquisto = { giocatore: number; nome: string; squadra: SquadraNota; prezzo: number }
 export type Prezzo = { giocatore: number; squadra: number; prima: number; prezzo: number }
 export type Prestito = {
@@ -87,7 +112,16 @@ export type Prestito = {
   di: string
   a: SquadraNota
 }
-export type Nota = { chiave: string; nome: string; nota: string; trattativa?: number }
+export type Nota = {
+  chiave: string
+  nome: string
+  nota: string
+  trattativa?: number
+  /** Lo svincolo già registrato. */
+  svincolo?: number
+  /** Il giocatore da svincolare. */
+  svincola?: number
+}
 export type Confronto = {
   /** Impediscono il confronto: vanno risolti altrove. */
   errori: string[]
@@ -100,7 +134,7 @@ export type Confronto = {
   altrove: Nota[]
 }
 
-/** Risposte a un prestito proposto. */
+/** Risposte a un prestito proposto o a un ritorno dopo uno svincolo. */
 export const SI = 1
 export const NO = 0
 
@@ -110,7 +144,7 @@ export const NO = 0
  */
 export function confrontaRose(
   file: SquadraNelFile[],
-  dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate'>,
+  dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate' | 'svincoli'>,
   risposte: Record<string, number>,
 ): Confronto {
   const esito: Confronto = {
@@ -169,7 +203,8 @@ export function confrontaRose(
     if (new Set(r.map((x) => x.squadra.id)).size < r.length)
       esito.errori.push(`${nome} corrisponde a due righe di ${r[0]!.squadra.nome}`)
     else if (g) confrontaPresente(g, r, squadre, dati.registrate, risposte, esito)
-    else confrontaNuovo(id, nome, r, risposte, esito)
+    else if (!spiegaSvincolo(id, nome, r, dati.svincoli, risposte, esito))
+      confrontaNuovo(id, nome, r, risposte, esito)
   }
 
   // Finché qualche riga non è riconosciuta, chi "manca" potrebbe essere proprio lui.
@@ -177,13 +212,62 @@ export function confrontaRose(
     esito.errori.length === 0 && esito.casi.every((c) => c.tipo !== 'chi_e' || c.chiave in risposte)
   if (tutteRiconosciute)
     for (const g of dati.rose)
-      if (!perGiocatore.has(g.giocatore))
+      if (!perGiocatore.has(g.giocatore)) {
+        const inAttesa = dati.svincoli.find((x) => x.stato === 'inviata' && ha(x, g, 'svincolo'))
         esito.altrove.push({
           chiave: `manca:${g.giocatore}`,
           nome: g.nome,
-          nota: `Nell'app è di ${squadre.get(g.proprietaria)}, nel file non c'è: svincolo da registrare`,
+          ...(inAttesa
+            ? { nota: 'Nel file non c’è: il suo svincolo è da approvare', svincolo: inAttesa.id }
+            : {
+                nota: `Nell'app è di ${squadre.get(g.proprietaria)}, nel file non c'è: svincolo da registrare`,
+                svincola: g.giocatore,
+              }),
         })
+      }
   return esito
+}
+
+const ha = (
+  x: SvincoloRegistrato,
+  g: { giocatore: number },
+  come: SvincoloRegistrato['giocatori'][number]['come'],
+) => x.giocatori.some((y) => y.giocatore === g.giocatore && y.come === come)
+
+/** Chi è nel file ma non nell'app per colpa di uno svincolo. Falso se è un acquisto come gli altri. */
+function spiegaSvincolo(
+  giocatore: number,
+  nome: string,
+  righe: Riga[],
+  svincoli: SvincoloRegistrato[],
+  risposte: Record<string, number>,
+  esito: Confronto,
+) {
+  const [riga] = righe
+  const suoi = righe.length === 1 ? svincoli.filter((x) => x.squadra === riga!.squadra.id) : []
+  const entra = suoi.find((x) => x.stato === 'inviata' && ha(x, { giocatore }, 'sostituto'))
+  if (entra) {
+    esito.altrove.push({
+      chiave: `sostituto:${giocatore}`,
+      nome,
+      nota: 'È il sostituto di uno svincolo da approvare: entra in rosa con quello',
+      svincolo: entra.id,
+    })
+    return true
+  }
+  const uscito = suoi.find((x) => x.stato === 'approvata' && ha(x, { giocatore }, 'svincolo'))
+  if (!uscito) return false
+  const chiave = `svincolato:${giocatore}`
+  const il = dataEstesa(uscito.decisa_il!)
+  esito.casi.push({ chiave, tipo: 'svincolato', nome, squadra: riga!.squadra.nome, il })
+  if (risposte[chiave] === NO)
+    esito.altrove.push({
+      chiave,
+      nome,
+      nota: `Svincolato il ${il}, ma nel file c’è ancora: va tolto anche su Leghe`,
+      svincolo: uscito.id,
+    })
+  return risposte[chiave] !== SI
 }
 
 /** Chi è in due squadre gioca dove costa 0. Il file non lo dice apertamente: decide l'admin. */
