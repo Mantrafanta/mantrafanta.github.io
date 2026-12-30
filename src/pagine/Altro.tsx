@@ -60,6 +60,12 @@ export function Altro() {
           {admin && (
             <>
               <Riga
+                icona="piu"
+                titolo="Bonus e rettifiche"
+                nota="Coppe, ULMI, multe e correzioni in crediti"
+                a="/altro/bonus"
+              />
+              <Riga
                 icona="persone"
                 titolo="Utenti e ruoli"
                 nota="Inviti, ruoli e sospensioni"
