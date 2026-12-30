@@ -12,7 +12,7 @@ import { supabase } from '../supabase'
 import { leggiTema, scegliTema, TEMI, type Tema } from '../tema'
 
 export function Altro() {
-  const { admin, triumvirato } = useUtente()
+  const { admin, triumvirato, squadra } = useUtente()
   const calendario = useDati(leggiCalendario).dati
   const avvisi = useDati(leggiAvvisi).dati
   return (
@@ -38,6 +38,18 @@ export function Altro() {
           }
           a="/altro/clausole"
         />
+        {(squadra || admin) && (
+          <Riga
+            icona="maglia"
+            titolo="Stemma"
+            nota={
+              admin
+                ? 'Carica il tuo o quello di un’altra squadra'
+                : 'Carica quello della tua squadra'
+            }
+            a="/altro/stemma"
+          />
+        )}
       </Sezione>
       <Sezione titolo="La Lega">
         <Riga

@@ -35,6 +35,7 @@ import { Stagione } from './pagine/Stagione'
 import { Sessioni } from './pagine/Sessioni'
 import { Simulatore } from './pagine/Simulatore'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
+import { StemmaSquadra } from './pagine/StemmaSquadra'
 import { Utenti } from './pagine/Utenti'
 
 export function App() {
@@ -75,6 +76,7 @@ export function App() {
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
           <Route path="altro/stagione" element={<Stagione />} />
+          <Route path="altro/stemma/:squadra?" element={<StemmaSquadra />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"

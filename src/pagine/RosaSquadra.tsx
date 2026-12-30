@@ -28,7 +28,8 @@ import { useSchermoLargo } from '../schermo'
 export function RosaSquadra() {
   const id = Number(useParams().squadra)
   const { dati, errore, carica } = useDati(leggiRose)
-  const mia = useUtente().squadra?.id
+  const { squadra: miaSquadra, admin } = useUtente()
+  const mia = miaSquadra?.id
   const squadra = dati?.squadre.find((s) => s.id === id)
   return (
     <>
@@ -46,6 +47,11 @@ export function RosaSquadra() {
         ) : squadra ? (
           <>
             <RoseAggiornate il={dati.aggiornate} />
+            {(id === mia || admin) && (
+              <p className="sottotitolo">
+                <Link to={`/altro/stemma/${id}`}>Cambia stemma</Link>
+              </p>
+            )}
             <Rosa key={id} squadra={squadra} dati={dati} />
           </>
         ) : (
