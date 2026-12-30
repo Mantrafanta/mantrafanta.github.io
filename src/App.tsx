@@ -3,6 +3,7 @@ import { InArrivo, Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Home } from './pagine/Home'
+import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
@@ -39,6 +40,7 @@ export function App() {
             }
           />
           <Route path="altro" element={<Altro />} />
+          <Route path="altro/parametri" element={<Parametri />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"

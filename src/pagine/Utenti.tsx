@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   annullaInvito,
   creaInvito,
@@ -12,65 +12,37 @@ import {
   type InvitoAperto,
   type UtenteGestito,
 } from '../accesso/gestione'
-import { useAggiornaSessione, useUtente } from '../accesso/sessione'
+import { useAggiornaSessione } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
-import { Pagina } from '../componenti/Pagina'
+import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { useAzione, useDati } from '../dati'
+import { SoloAdmin } from './SoloAdmin'
 
 const MEMBRI_TRIUMVIRATO = 3
 
-type Esito = { errore?: string; fatto?: string; link?: { codice: string; giorni: number } }
-
 export function Utenti() {
   return (
-    <Pagina titolo="Utenti e ruoli">
-      {useUtente().admin ? (
-        <Gestione />
-      ) : (
-        <div className="scheda">Questa pagina è riservata all'admin.</div>
-      )}
-    </Pagina>
+    <SoloAdmin titolo="Utenti e ruoli">
+      <Gestione />
+    </SoloAdmin>
   )
 }
 
 function Gestione() {
-  const [accessi, setAccessi] = useState<Accessi>()
-  const [errore, setErrore] = useState<string>()
+  const { dati: accessi, errore, carica } = useDati(leggiAccessi)
   const aggiornaSessione = useAggiornaSessione()
-
-  const carica = useCallback(
-    () =>
-      leggiAccessi().then(
-        (a) => {
-          setAccessi(a)
-          setErrore(undefined)
-        },
-        (e: Error) => setErrore(e.message),
-      ),
-    [],
-  )
-  useEffect(() => void carica(), [carica])
-
   const ricarica = async () => {
     await Promise.all([carica(), aggiornaSessione()])
   }
 
-  const avviso = errore && (
-    <div role="alert">
-      <Avviso tono="errore" titolo={errore}>
-        <button className="pulsante secondario" onClick={() => void carica()}>
-          Riprova
-        </button>
-      </Avviso>
-    </div>
-  )
-  if (!accessi) return avviso || <p className="attesa">Un momento…</p>
+  if (!accessi) return <StatoLettura errore={errore} carica={carica} />
 
   const attivi = accessi.utenti.filter((u) => !u.sospeso)
   const triumvirato = attivi.filter((u) => u.triumvirato).length
   return (
     <>
-      {avviso}
+      {errore && <StatoLettura errore={errore} carica={carica} />}
       <p className="sottotitolo">
         {accessi.squadre.length} squadre, {attivi.length}{' '}
         {attivi.length === 1 ? 'accesso attivo' : 'accessi attivi'}
@@ -104,37 +76,6 @@ function Gestione() {
 }
 
 type Comune = { accessi: Accessi; ricarica: () => Promise<void> }
-
-/** Esegue un'azione alla volta e ne mostra l'esito accanto ai pulsanti. */
-function useAzione(ricarica: () => Promise<void>) {
-  const [attesa, setAttesa] = useState(false)
-  const [esito, setEsito] = useState<Esito>({})
-  async function esegui(azione: () => Promise<Esito>) {
-    setAttesa(true)
-    setEsito({})
-    try {
-      setEsito(await azione())
-      await ricarica()
-      return true
-    } catch (e) {
-      setEsito({ errore: (e as Error).message })
-      return false
-    } finally {
-      setAttesa(false)
-    }
-  }
-  return { attesa, esito, esegui }
-}
-
-function MostraEsito({ esito, nome }: { esito: Esito; nome: string }) {
-  return (
-    <div role="status">
-      {esito.errore && <Avviso tono="errore" titolo={esito.errore} />}
-      {esito.fatto && <Avviso tono="ok" titolo={esito.fatto} />}
-      {esito.link && <LinkDaMandare {...esito.link} nome={nome} />}
-    </div>
-  )
-}
 
 function LinkDaMandare({ codice, giorni, nome }: { codice: string; giorni: number; nome: string }) {
   const [copiato, setCopiato] = useState(false)
@@ -274,7 +215,9 @@ function NuovoUtente({ accessi, ricarica }: Comune) {
 
   return (
     <div className="scheda">
-      <MostraEsito esito={esito} nome={nome} />
+      <MostraEsito esito={esito}>
+        {esito.link && <LinkDaMandare {...esito.link} nome={nome} />}
+      </MostraEsito>
       {aperto ? (
         <form onSubmit={(e) => void invita(e)}>
           <CampiAccesso accessi={accessi} />
@@ -336,7 +279,9 @@ function RigaInvito({ invito, accessi, ricarica }: Comune & { invito: InvitoAper
         </Intestazione>
         <div className="dettaglio">
           <p>{invito.email}</p>
-          <MostraEsito esito={esito} nome={invito.nome} />
+          <MostraEsito esito={esito}>
+            {esito.link && <LinkDaMandare {...esito.link} nome={invito.nome} />}
+          </MostraEsito>
           <div className="azioni">
             <button
               className="pulsante"
@@ -406,7 +351,9 @@ function RigaUtente({ utente, accessi, ricarica }: Comune & { utente: UtenteGest
           <p>{utente.email}</p>
           <form onSubmit={salva}>
             <CampiAccesso accessi={accessi} valore={utente} />
-            <MostraEsito esito={esito} nome={utente.nome} />
+            <MostraEsito esito={esito}>
+              {esito.link && <LinkDaMandare {...esito.link} nome={utente.nome} />}
+            </MostraEsito>
             <button className="pulsante" disabled={attesa}>
               Salva
             </button>
