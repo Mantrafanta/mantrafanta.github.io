@@ -3,6 +3,7 @@ import { Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Approvazioni } from './pagine/Approvazioni'
+import { Avvisi } from './pagine/Avvisi'
 import { Bilanci } from './pagine/Bilanci'
 import { BilancioSquadra } from './pagine/BilancioSquadra'
 import { Bonus } from './pagine/Bonus'
@@ -49,6 +50,7 @@ export function App() {
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
           <Route path="bilanci" element={<Bilanci />} />
           <Route path="bilanci/:squadra" element={<BilancioSquadra />} />
+          <Route path="avvisi" element={<Avvisi />} />
           <Route path="altro" element={<Altro />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="altro/bonus" element={<Bonus />} />
