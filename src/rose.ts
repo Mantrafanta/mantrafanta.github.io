@@ -92,7 +92,7 @@ export async function leggiRose(): Promise<DatiRose> {
 }
 
 /** Una squadra con i suoi giocatori, presi da quelli di tutta la Lega, e i controlli sui limiti. */
-export function componiSquadra(
+function componiSquadra(
   { id, nome, presidente }: Pick<Squadra, 'id' | 'nome' | 'presidente'>,
   tutti: InRosa[],
   limiti: Limiti,

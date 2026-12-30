@@ -213,8 +213,7 @@ function Modulo(p: { dati: DatiEstiva; bozza: Dichiarazione; carica: () => Promi
       </ul>
       <p className="nota">
         Contano da soli, con la durata che hanno nella stagione {stagione.nome}. Quelli nuovi si
-        dichiarano dopo l’asta. Per liberare un posto c’è lo{' '}
-        <Link to="/altro/svincoli">svincolo</Link>.
+        dichiarano dopo l’asta.
       </p>
     </section>,
     <section key="conferme">
@@ -244,7 +243,8 @@ function Modulo(p: { dati: DatiEstiva; bozza: Dichiarazione; carica: () => Promi
         {u21.length === 0 && <li className="riga">Nessun U21.</li>}
       </ul>
       <p className="nota">
-        Un U21 mantenuto prende il FVM di agosto. Uno non mantenuto si svincola senza penale.
+        Un U21 mantenuto prende il FVM di agosto. Uno non mantenuto si svincola su Leghe, senza
+        penale.
       </p>
       {daVerificare.length > 0 && (
         <details>

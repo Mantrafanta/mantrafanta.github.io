@@ -5,7 +5,7 @@ export const ARGOMENTI = {
   rose: 'Rose',
   contratti: 'Contratti',
   trattative: 'Trattative',
-  svincoli: 'Svincoli',
+  svincoli: 'Clausole',
   nba: 'NBA',
   fpf: 'FPF',
   bonus: 'Bonus',
@@ -36,6 +36,9 @@ export type DatiParametri = {
   squadre: SquadraConNomi[]
 }
 
+/** Restano nel database, ma gli svincoli si fanno su Leghe e nessun calcolo dell'app li usa. */
+const SU_LEGHE = ['svincolo_percento', 'svincolo_estero_percento']
+
 export async function leggiParametri(): Promise<DatiParametri> {
   const [stagioni, definizioni, valori, squadre] = await Promise.all([
     supabase.from('stagioni').select('anno, nome, stato').order('anno'),
@@ -54,7 +57,7 @@ export async function leggiParametri(): Promise<DatiParametri> {
   if (errore) throw new Error(spiega(errore))
   return {
     stagioni: stagioni.data!,
-    definizioni: definizioni.data!,
+    definizioni: definizioni.data!.filter((d) => !SU_LEGHE.includes(d.chiave)),
     valori: valori.data!,
     squadre: squadre.data!,
   }

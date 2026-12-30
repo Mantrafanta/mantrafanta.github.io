@@ -32,7 +32,6 @@ beforeEach(() => {
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
   tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
   tabelle.trattative = []
-  tabelle.dichiarazioni = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)
@@ -68,13 +67,14 @@ test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
   expect(rpc).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
   await waitFor(() =>
-    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, prezzi corretti: 1, prestiti: 0'),
+    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, uscite: 0, prezzi corretti: 1, prestiti: 0'),
   )
   expect(rpc).toHaveBeenCalledWith('rose_importa', {
     p_file: 'rose.xlsx',
     p_impronta: 'abc',
     p_data: '2026-12-01',
     p_acquisti: [{ giocatore: 2, squadra: 1, prezzo: 5 }],
+    p_uscite: [],
     p_prezzi: [{ giocatore: 1, squadra: 1, prima: 10, prezzo: 12 }],
     p_prestiti: [],
   })
@@ -122,4 +122,20 @@ test('un giocatore sconosciuto blocca il salvataggio', async () => {
     screen.getByRole<HTMLButtonElement>('button', { name: 'Conferma: prima risolvi gli errori' })
       .disabled,
   ).toBe(true)
+})
+
+test('chi non è più nel file esce dalla rosa solo dopo la conferma', async () => {
+  apri(['Bianchi', 5])
+  expect(await screen.findByText('Escono dalle rose: 1')).toBeTruthy()
+  expect(screen.getByText('Lascia Squadra Uno: nel file non c’è più')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Data degli acquisti'), {
+    target: { value: '2026-12-01' },
+  })
+  expect(rpc).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
+  await waitFor(() => expect(fatto).toHaveBeenCalled())
+  expect(rpc).toHaveBeenCalledWith(
+    'rose_importa',
+    expect.objectContaining({ p_uscite: [{ giocatore: 1, squadra: 1 }] }),
+  )
 })

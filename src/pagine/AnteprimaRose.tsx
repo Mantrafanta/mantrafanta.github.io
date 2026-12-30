@@ -26,16 +26,17 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
 
-  const { errori, uguali, acquisti, prezzi, prestiti, casi, altrove } = confrontaRose(
+  const { errori, uguali, acquisti, uscite, prezzi, prestiti, casi, altrove } = confrontaRose(
     rose,
     dati,
     risposte,
   )
   const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
   const aperti = casi.filter((c) => !(c.chiave in risposte)).length
-  const daSalvare = acquisti.length + prezzi.length + prestiti.length
+  const daSalvare = acquisti.length + uscite.length + prezzi.length + prestiti.length
   const differenze =
     acquisti.length +
+    uscite.length +
     casi.filter((c) => c.tipo === 'prezzo' || (c.tipo === 'prestito' && risposte[c.chiave] !== NO))
       .length +
     altrove.length
@@ -47,13 +48,14 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         impronta,
         data: acquisti.length > 0 ? data : null,
         acquisti,
+        uscite,
         prezzi,
         prestiti: prestiti.map((x) => ({ ...x, ...periodo(x.chiave) })),
       })
       fatto(
         daSalvare === 0
           ? 'Le rose non cambiano'
-          : `Acquisti: ${acquisti.length}, prezzi corretti: ${prezzi.length}, prestiti: ${prestiti.length}`,
+          : `Acquisti: ${acquisti.length}, uscite: ${uscite.length}, prezzi corretti: ${prezzi.length}, prestiti: ${prestiti.length}`,
       )
       return {}
     })
@@ -84,7 +86,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         </section>
       )}
 
-      {acquisti.length > 0 && (
+      {acquisti.length + uscite.length > 0 && (
         <section>
           <h2>Da salvare</h2>
           <ul className="righe">
@@ -97,7 +99,22 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
                 />
               ))}
             </Gruppo>
+            <Gruppo titolo="Escono dalle rose" quanti={uscite.length}>
+              {uscite.map((u) => (
+                <Giocatore
+                  key={u.giocatore}
+                  nome={u.nome}
+                  nota={`Lascia ${u.squadra.nome}${acquisti.some((a) => a.giocatore === u.giocatore) ? '' : ': nel file non c’è più'}`}
+                />
+              ))}
+            </Gruppo>
           </ul>
+          {uscite.length > 0 && (
+            <p className="nota-pagina">
+              Chi esce perde anche contratto e prestito. Se il file è sbagliato si può annullare
+              dallo storico.
+            </p>
+          )}
         </section>
       )}
 
@@ -105,8 +122,8 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         <section>
           <h2>Da registrare a parte</h2>
           <p className="nota-pagina">
-            Trattative, svincoli e altri prestiti non si salvano da questo file: le rose dell'app
-            restano come sono. Se l'operazione è già registrata, la trovi collegata.
+            Trattative e altri prestiti non si salvano da questo file: le rose dell'app restano come
+            sono. Se l'operazione è già registrata, la trovi collegata.
           </p>
           <ul className="righe">
             {altrove.map(({ chiave, ...d }) => (
@@ -162,7 +179,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         </button>
         <small className="nota">
           {daSalvare > 0 || aperti > 0
-            ? "Finché non confermi, non cambia nulla. I contratti restano quelli dell'app."
+            ? "Finché non confermi, non cambia nulla. I contratti di chi resta sono quelli dell'app."
             : 'Le rose non cambiano: si aggiorna solo la data che tutti vedono in Rose.'}
         </small>
       </form>
@@ -214,15 +231,15 @@ function Dubbio(p: {
           ]}
         />
       )
-    case 'svincolato':
+    case 'passato':
       return (
         <Domanda
           {...comuni}
-          titolo={`${c.squadra} ha ripreso ${c.nome}?`}
-          nota={`Nell'app è svincolato dal ${c.il}, nel file c'è ancora. Nella stessa sessione non si può riprendere (regolamento, punto 8).`}
+          titolo={`Come è passato ${c.nome} a ${c.a}?`}
+          nota={`Nell'app è di ${c.da} e nessuna trattativa spiega il cambio.`}
           scelte={[
-            { testo: 'No, Leghe non è aggiornato', valore: NO },
-            { testo: 'Sì, è un nuovo acquisto', valore: SI },
+            { testo: 'Svincolato e ricomprato', valore: SI },
+            { testo: 'Con una trattativa o un prestito, da registrare', valore: NO },
           ]}
         />
       )

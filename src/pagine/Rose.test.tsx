@@ -17,7 +17,6 @@ vi.mock('../supabase', () => {
       order: () => r,
       eq: () => r,
       in: () => r,
-      gt: () => r,
       single: () => r,
       maybeSingle: () =>
         Promise.resolve({
@@ -78,9 +77,7 @@ beforeEach(() => {
       { stagione: 2026, chiave: 'portieri_min', valore: 1 },
       { stagione: 2027, chiave: 'rosa_min', valore: 9 },
       { stagione: 2026, chiave: 'conferma_percento', valore: 200 },
-      { stagione: 2026, chiave: 'svincolo_percento', valore: 50 },
     ],
-    trattative: [],
   })
 })
 afterEach(() => {
@@ -178,42 +175,6 @@ test('sul computer la rosa è una tabella ordinabile, con i vuoti in fondo', asy
   expect(nomi()).toEqual(['Rossi', 'Verdi'])
 })
 
-test('la rosa prevista mostra chi arriva e chi parte, e apre la trattativa', async () => {
-  tabelle.trattative = [
-    {
-      id: 5,
-      proponente: 1,
-      altra: 2,
-      effetto_il: '2099-08-28',
-      giocatori: [
-        { giocatore: 12, da: 1, prestito_al: null },
-        { giocatore: 21, da: 2, prestito_al: null },
-      ],
-    },
-  ]
-  apri('/rose/1')
-  const riga = async (nome: string) => (await screen.findByText(nome)).closest('a')!
-  expect((await riga('Neri')).textContent).toContain('A Real Prova dal 28 agosto 2099In partenza')
-  expect((await riga('Neri')).getAttribute('href')).toBe('/rose/giocatore/12')
-  expect(screen.queryByText('Verdi')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Prevista' }))
-  expect(screen.getByText(/concluse: 1 in arrivo, 1 in partenza\./)).toBeTruthy()
-  expect((await riga('Verdi')).textContent).toContain('Da Real Prova dal 28 agosto 2099In arrivo')
-  expect((await riga('Verdi')).getAttribute('href')).toBe('/mercato/5')
-  expect((await riga('Neri')).getAttribute('href')).toBe('/mercato/5')
-  expect((await riga('Bianchi')).getAttribute('href')).toBe('/rose/giocatore/11')
-  // Senza Neri manca il portiere: i limiti sono quelli della rosa che ci sarà.
-  expect(screen.getByText('0 portieri, il minimo è 1')).toBeTruthy()
-  scegli('Stato', 'In arrivo')
-  expect(screen.queryByText('Neri')).toBeNull()
-})
-
-test('senza trattative in attesa la rosa prevista è quella di oggi', async () => {
-  apri('/rose/1?vista=prevista')
-  expect(await screen.findByText(/è uguale a quella di oggi/)).toBeTruthy()
-  expect(screen.getByText('2/3')).toBeTruthy()
-})
-
 test('una squadra che non esiste lo dice', async () => {
   apri('/rose/99')
   expect(await screen.findByText('Questa squadra non esiste.')).toBeTruthy()
@@ -241,7 +202,7 @@ test('la scheda mostra situazione, costi, FVM e passaggi', async () => {
   Object.assign(scheda, {
     giocatori: { nome: 'Rossi', ruoli: ['DC'], serie_a: 'Alfa', nato_il: null },
     oggi: giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30', prezzo: 55 }),
-    costi: { conferma: 110, svincolo: 28 },
+    costi: { conferma: 110 },
   })
   tabelle.fvm = [
     { valore: 30, fotografia: { data: '2026-06-10', momento: 'giugno' } },
@@ -254,7 +215,6 @@ test('la scheda mostra situazione, costi, FVM e passaggi', async () => {
   apri('/rose/giocatore/13')
   expect(await screen.findByText('In prestito a Real Prova')).toBeTruthy()
   expect(screen.getByText('110 cr')).toBeTruthy()
-  expect(screen.getByText('28 cr')).toBeTruthy()
   expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual([
     'Agosto 2026',
     'Giugno 2026',
@@ -264,7 +224,7 @@ test('la scheda mostra situazione, costi, FVM e passaggi', async () => {
   expect(screen.getByText(/Manca la data di nascita/)).toBeTruthy()
 })
 
-test('sotto contratto la conferma non serve, e senza FVM lo svincolo non si calcola', async () => {
+test('sotto contratto la conferma non serve', async () => {
   Object.assign(scheda, {
     giocatori: { nome: 'Bianchi', ruoli: ['DC'], serie_a: null, nato_il: '2000-01-01' },
     oggi: giocatore(11, 'Bianchi', {
@@ -273,7 +233,7 @@ test('sotto contratto la conferma non serve, e senza FVM lo svincolo non si calc
       serie_a: null,
       fvm: null,
     }),
-    costi: { conferma: null, svincolo: null },
+    costi: { conferma: null },
   })
   tabelle.fvm = []
   tabelle.tesseramenti = []
@@ -281,7 +241,6 @@ test('sotto contratto la conferma non serve, e senza FVM lo svincolo non si calc
   expect(await screen.findByText('Sotto contratto: 3 ANNI')).toBeTruthy()
   expect(screen.getByText('Scade il 30 giugno 2028.')).toBeTruthy()
   expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
-  expect(screen.getByText('Non calcolabile: manca il FVM')).toBeTruthy()
   expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()
 })
 

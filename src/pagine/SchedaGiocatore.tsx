@@ -55,7 +55,7 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
       )}
       {g && !s.serie_a && (
         <Avviso titolo="Non è nell’ultimo listone">
-          Se ha lasciato la Serie A, si può svincolare e scegliere un sostituto.
+          Se ha lasciato la Serie A, svincolo e sostituto si fanno su Leghe.
         </Avviso>
       )}
       {g?.prestito_al && (
@@ -77,11 +77,6 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
       <div className="colonne">
         <div>
           {g && <Costi s={s} />}
-          {g && (triumvirato || squadra?.id === g.proprietaria) && (
-            <Link className="pulsante secondario" to={`/altro/svincoli?giocatore=${g.giocatore}`}>
-              Svincola
-            </Link>
-          )}
           <section>
             <h2>FVM di Lega</h2>
             {s.fvm.length > 0 ? (
@@ -131,7 +126,6 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
 function Costi({ s }: { s: Scheda }) {
   const contratto = s.oggi!.contratto_al !== null
   const conferma = s.costi?.conferma
-  const svincolo = s.costi?.svincolo
   return (
     <section>
       <h2>Crediti</h2>
@@ -152,17 +146,6 @@ function Costi({ s }: { s: Scheda }) {
             </small>
           </span>
           {conferma != null && <strong>{numero(conferma)} cr</strong>}
-        </li>
-        <li className="riga">
-          <span className="riga-testo">
-            <strong>Svincolo</strong>
-            <small>
-              {svincolo == null
-                ? 'Non calcolabile: manca il FVM'
-                : `Si recupera il ${s.percento?.svincolo}% ${contratto ? 'del FVM' : 'del prezzo'}, per eccesso`}
-            </small>
-          </span>
-          {svincolo != null && <strong>{numero(svincolo)} cr</strong>}
         </li>
       </ul>
     </section>

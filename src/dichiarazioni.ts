@@ -2,13 +2,12 @@ import { dichiarazioniAperte, leggiCalendario, type Calendario } from './calenda
 import { chiama, spiega } from './dati'
 import { CHIAVI_SLOT, contaSlot, type LimitiSlot } from './slot'
 import { supabase } from './supabase'
-import type { CasoSvincolo } from './svincoli'
 
 export type StatoDichiarazione = 'bozza' | 'inviata' | 'approvata' | 'respinta' | 'annullata'
 /** Perché un giocatore resta; i contratti in corso si aggiungono da soli all'invio. */
 export type Come = 'contratto' | 'conferma' | 'estivo' | 'u21'
-type Ruolo = Come | 'svincolo' | 'sostituto' | 'clausola'
-export type TipoRichiesta = 'estiva' | 'svincolo' | 'contratto' | 'clausole'
+type Ruolo = Come | 'clausola'
+export type TipoRichiesta = 'estiva' | 'contratto' | 'clausole'
 export type Dichiarazione = {
   id: number
   tipo: TipoRichiesta
@@ -17,8 +16,6 @@ export type Dichiarazione = {
   stato: StatoDichiarazione
   /** Piazzamento promesso alla dirigenza, da 1 a 5; vuoto se non chiede il bonus. */
   obiettivo: number | null
-  /** Solo per gli svincoli. */
-  caso: CasoSvincolo | null
   /** Solo per i contratti nuovi: 2 o 3. */
   anni: number | null
   inviata_il: string | null
@@ -46,7 +43,7 @@ export type Candidato = {
 }
 
 const COLONNE =
-  'id, tipo, squadra, stagione, stato, obiettivo, caso, anni, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
+  'id, tipo, squadra, stagione, stato, obiettivo, anni, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
 type Letta = Omit<Dichiarazione, 'giocatori' | 'autore'> & {
   chi: { nome: string }
   giocatori: (Omit<Dichiarazione['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
@@ -192,14 +189,11 @@ export async function leggiRichiesta(id: number): Promise<DatiRichiesta | null> 
 
 const NOMI: Record<TipoRichiesta, string> = {
   estiva: 'Dichiarazione estiva',
-  svincolo: 'Svincolo',
   contratto: 'Contratto nuovo',
   clausole: 'Clausole rescissorie',
 }
 export const titoloRichiesta = (d: Dichiarazione) =>
-  d.tipo === 'svincolo' || d.tipo === 'contratto'
-    ? `${NOMI[d.tipo]}: ${d.giocatori.find((g) => g.come !== 'sostituto')?.nome}`
-    : NOMI[d.tipo]
+  d.tipo === 'contratto' ? `${NOMI[d.tipo]}: ${d.giocatori[0]?.nome}` : NOMI[d.tipo]
 
 export const approvaRichiesta = (id: number) =>
   chiama('dichiarazione_approva', { p_dichiarazione: id })

@@ -1,4 +1,3 @@
-import type { TipoMossa } from '../prevista'
 import type { InRosa } from '../rose'
 
 const COLORI: Record<string, string> = {
@@ -31,14 +30,9 @@ export function Ruoli({ ruoli }: { ruoli: string[] }) {
 }
 
 /** Contratto, prestito e U21, visti dalla squadra che lo ha in rosa. */
-export function Etichette({ g, mossa }: { g: InRosa; mossa?: TipoMossa }) {
+export function Etichette({ g }: { g: InRosa }) {
   return (
     <span className="etichette">
-      {mossa && (
-        <span className={`etichetta ${mossa === 'In partenza' ? 'tono-errore' : 'tono-info'}`}>
-          {mossa}
-        </span>
-      )}
       {g.contratto_anni && <span className="etichetta tono-ok">{g.contratto_anni} ANNI</span>}
       {g.prestito_al && <span className="etichetta tono-avviso">Prestito</span>}
       {g.u21 && <span className="etichetta tono-info">U21</span>}

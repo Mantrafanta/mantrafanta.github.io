@@ -9,9 +9,9 @@ export type Scheda = {
   nato_il: string | null
   /** Vuoto se oggi non è in nessuna rosa. */
   oggi: InRosa | null
-  costi: { conferma: number | null; svincolo: number | null } | null
+  costi: { conferma: number | null } | null
   /** Percentuali della stagione in corso. */
-  percento: { conferma: number; svincolo: number } | null
+  percento: { conferma: number } | null
   fvm: { valore: number; momento: string; data: string }[]
   passaggi: { id: number; squadra: string; prezzo: number; dal: string | null; al: string | null }[]
   squadre: Record<number, string>
@@ -22,7 +22,7 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
   const [giocatore, oggi, costi, fvm, passaggi, squadre, stagione, parametri] = await Promise.all([
     supabase.from('giocatori').select('nome, ruoli, serie_a, nato_il').eq('id', id).maybeSingle(),
     supabase.from('rose').select('*').eq('giocatore', id).maybeSingle(),
-    supabase.from('costi').select('conferma, svincolo').eq('giocatore', id).maybeSingle(),
+    supabase.from('costi').select('conferma').eq('giocatore', id).maybeSingle(),
     supabase
       .from('fvm')
       .select('valore, fotografia:fotografie(data, momento)')
@@ -38,10 +38,7 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
       .order('id', { ascending: false }),
     supabase.from('squadre').select('id, nome'),
     supabase.from('stagioni').select('anno').eq('stato', 'in_corso').single(),
-    supabase
-      .from('parametri')
-      .select('stagione, chiave, valore')
-      .in('chiave', ['conferma_percento', 'svincolo_percento']),
+    supabase.from('parametri').select('stagione, chiave, valore').eq('chiave', 'conferma_percento'),
   ])
   const errore = [giocatore, oggi, costi, fvm, passaggi, squadre, stagione, parametri].find(
     (r) => r.error,
@@ -58,7 +55,6 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
     costi: costi.data,
     percento: {
       conferma: parametro('conferma_percento'),
-      svincolo: parametro('svincolo_percento'),
     },
     fvm: fvm
       .data!.map((f) => ({ valore: f.valore, ...f.fotografia }))
