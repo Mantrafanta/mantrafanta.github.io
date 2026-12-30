@@ -24,3 +24,11 @@ export const dataOra = (momento: string) =>
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(momento))
+const valuta = new Intl.NumberFormat('it-IT', {
+  style: 'currency',
+  currency: 'EUR',
+  trailingZeroDisplay: 'stripIfInteger',
+})
+/** Gli euro sono salvati in centesimi. */
+export const euro = (centesimi: number) => valuta.format(centesimi / 100).replace('-', '−')
+export const euroConSegno = (centesimi: number) => (centesimi > 0 ? '+' : '') + euro(centesimi)

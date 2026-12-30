@@ -7,6 +7,7 @@ import { Bilanci } from './pagine/Bilanci'
 import { BilancioSquadra } from './pagine/BilancioSquadra'
 import { Bonus } from './pagine/Bonus'
 import { Bozza } from './pagine/Bozza'
+import { Cassa } from './pagine/Cassa'
 import { Clausole } from './pagine/Clausole'
 import { Contratti } from './pagine/Contratti'
 import { DatiLeghe } from './pagine/DatiLeghe'
@@ -50,6 +51,7 @@ export function App() {
           <Route path="altro" element={<Altro />} />
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="altro/bonus" element={<Bonus />} />
+          <Route path="altro/cassa" element={<Cassa />} />
           <Route path="altro/clausole" element={<Clausole />} />
           <Route path="altro/contratti" element={<Contratti />} />
           <Route path="altro/dati-leghe" element={<DatiLeghe />} />
