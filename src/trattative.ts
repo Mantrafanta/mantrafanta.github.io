@@ -1,5 +1,6 @@
 import { chiama, spiega } from './dati'
 import { oggi } from './prestiti'
+import type { Condizione } from './condizioni'
 import { controllaConti, controllaRiacquisti, type Conclusa, type Controllo } from './controlli'
 import { leggiRose, type DatiRose, type InRosa, type Squadra } from './rose'
 import { leggiSessioni, situazione, type SessioneMercato } from './sessioni'
@@ -20,21 +21,25 @@ export type Trattativa = {
   /** La sessione di mercato in cui è stata proposta. */
   sessione: number | null
   giocatori: { giocatore: number; da: number; nome: string }[]
+  condizioni: Condizione[]
 }
 /** Ciò che si può cambiare in una bozza. */
 export type Scambio = Pick<
   Trattativa,
-  'crediti_proponente' | 'crediti_altra' | 'effetto_il' | 'giocatori'
+  'crediti_proponente' | 'crediti_altra' | 'effetto_il' | 'giocatori' | 'condizioni'
 >
 
 const COLONNE =
-  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome))'
-type Letta = Omit<Trattativa, 'giocatori'> & {
+  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome)), condizioni(id, tipo, giocatore, paga, importo, massimo, scadenza, testo)'
+type Letta = Omit<Trattativa, 'giocatori' | 'condizioni'> & {
+  condizioni: (Condizione & { id: number })[]
   giocatori: { giocatore: number; da: number; dati: { nome: string } }[]
 }
 const pulisci = (t: Letta): Trattativa => ({
   ...t,
   giocatori: t.giocatori.map(({ dati, ...g }) => ({ ...g, nome: dati.nome })),
+  // Nell'ordine in cui sono state scritte.
+  condizioni: t.condizioni.toSorted((a, b) => a.id - b.id),
 })
 
 export type Passaggio = {
@@ -174,6 +179,7 @@ export const salvaTrattativa = (id: number, s: Scambio) =>
     p_crediti_altra: s.crediti_altra,
     p_effetto_il: s.effetto_il,
     p_giocatori: s.giocatori.map(({ giocatore, da }) => ({ giocatore, da })),
+    p_condizioni: s.condizioni,
   })
 export const eliminaBozza = (id: number) => chiama('trattativa_elimina_bozza', { p_trattativa: id })
 export const proponi = (id: number) => chiama('trattativa_proponi', { p_trattativa: id })

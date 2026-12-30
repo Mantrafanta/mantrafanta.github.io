@@ -1,4 +1,4 @@
-const QUANTI = 3
+const QUANTI = 4
 
 export function Passi({ passo, nome }: { passo: number; nome: string }) {
   return (
