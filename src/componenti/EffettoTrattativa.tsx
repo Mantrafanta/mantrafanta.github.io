@@ -25,10 +25,7 @@ const VOCI: [keyof Conti, string][] = [
   ['giocatori', 'Giocatori'],
   ['portieri', 'Portieri'],
   ['valore', 'Valore rosa'],
-  ['crediti', 'Crediti da spendere'],
-  ['budget', 'Budget'],
 ]
-const cifra = (n: number) => numero(n).replace('-', '−')
 
 /** Le due squadre prima e dopo lo scambio, con gli avvisi del regolamento. */
 export function EffettoTrattativa(p: { lati: LatoControllato[]; comuni: Controllo[] }) {
@@ -48,7 +45,7 @@ export function EffettoTrattativa(p: { lati: LatoControllato[]; comuni: Controll
                 <li key={chiave} className="riga">
                   <span className="riga-testo">{voce}</span>
                   <strong>
-                    {cifra(e.prima[chiave])} → {cifra(e.dopo[chiave])}
+                    {numero(e.prima[chiave])} → {numero(e.dopo[chiave])}
                   </strong>
                 </li>
               ))}

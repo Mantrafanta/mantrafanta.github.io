@@ -1,10 +1,12 @@
 import { chiama, spiega } from './dati'
+import { numero } from './formato'
 import { oggi } from './prestiti'
 import { supabase } from './supabase'
 import { riassunto, type Trattativa } from './trattative'
 
 export const TIPI_SCADENZA = {
   condizioni: 'Condizioni',
+  crediti: 'Crediti',
   prestito: 'Fine prestito',
   contratto: 'Fine contratto',
 }
@@ -26,6 +28,13 @@ type ConCondizioni = Pick<
   controllo_il: string
   giocatori: { giocatore: number; da: number; prestito_al: string | null; dati: { nome: string } }[]
 }
+type Futuro = {
+  squadra: number
+  data: string
+  descrizione: string
+  importo: number
+  operazione: string | null
+}
 type Legame = {
   al: string
   tesseramenti: { squadra: number; giocatori: { id: number; nome: string } }
@@ -33,7 +42,7 @@ type Legame = {
 
 /** Dalla più vicina; quelle passate e mai controllate sono quindi le prime. */
 export async function leggiScadenze(): Promise<DatiScadenze> {
-  const [condizioni, prestiti, contratti, squadre] = await Promise.all([
+  const [condizioni, crediti, codici, prestiti, contratti, squadre] = await Promise.all([
     supabase
       .from('trattative')
       .select(
@@ -44,6 +53,13 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
       .not('condizioni', 'is', null)
       .not('controllo_il', 'is', null)
       .overrideTypes<ConCondizioni[], { merge: false }>(),
+    supabase
+      .from('movimenti')
+      .select('squadra, data, descrizione, importo, operazione')
+      .gte('data', oggi())
+      .order('id')
+      .overrideTypes<Futuro[], { merge: false }>(),
+    supabase.from('trattative').select('id, codice').not('codice', 'is', null),
     supabase
       .from('prestiti')
       .select('al, squadra, tesseramenti(squadra, giocatori(id, nome))')
@@ -58,7 +74,13 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
       .overrideTypes<Legame[], { merge: false }>(),
     supabase.from('squadre').select('id, nome').order('nome'),
   ])
-  const errore = condizioni.error ?? prestiti.error ?? contratti.error ?? squadre.error
+  const errore =
+    condizioni.error ??
+    crediti.error ??
+    codici.error ??
+    prestiti.error ??
+    contratti.error ??
+    squadre.error
   if (errore) throw new Error(spiega(errore))
   const nomi = new Map(squadre.data!.map((s) => [s.id as number, s.nome as string]))
   const scadenze: Scadenza[] = [
@@ -73,6 +95,7 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
       squadre: [t.proponente, t.altra],
       a: `/mercato/${t.id}`,
     })),
+    ...creditiFuturi(crediti.data!, nomi, codici.data! as Codice[]),
     ...prestiti.data!.map(({ al, squadra, tesseramenti: { squadra: di, giocatori: g } }) => ({
       tipo: 'prestito' as const,
       data: al,
@@ -96,6 +119,39 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
     ),
     squadre: nomi,
   }
+}
+
+type Codice = { id: number; codice: string }
+
+/** I crediti già decisi per un giorno futuro: chi paga e chi riceve, in una riga sola. */
+export function creditiFuturi(
+  movimenti: Futuro[],
+  nomi: Map<number, string>,
+  codici: Codice[],
+): Scadenza[] {
+  const accordi = Map.groupBy(movimenti, (m) =>
+    [m.data, m.operazione, m.descrizione, Math.abs(m.importo)].join('|'),
+  )
+  return [...accordi.values()].map((righe) => {
+    const { data, descrizione, importo, operazione, squadra } = righe[0]!
+    const paga = righe.find((m) => m.importo < 0)
+    const riceve = righe.find((m) => m.importo > 0)
+    const cr = `${numero(Math.abs(importo))} cr`
+    const trattativa =
+      codici.find((c) => c.codice === operazione)?.id ??
+      operazione?.match(/^Trattativa (\d+)$/)?.[1]
+    return {
+      tipo: 'crediti',
+      data,
+      titolo: descrizione,
+      testo:
+        paga && riceve
+          ? `${nomi.get(paga.squadra)} paga ${cr} a ${nomi.get(riceve.squadra)}`
+          : `${nomi.get(squadra)} ${paga ? 'paga' : 'riceve'} ${cr}`,
+      squadre: righe.map((m) => m.squadra),
+      a: trattativa ? `/mercato/${trattativa}` : `/rose/${squadra}`,
+    }
+  })
 }
 
 export type NuovoEsito = {

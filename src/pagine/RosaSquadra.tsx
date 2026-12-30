@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
-import { Budget } from '../componenti/Budget'
 import { StatoLettura } from '../componenti/Esito'
 import { Etichette, nomeRuolo, Ruoli } from '../componenti/Giocatore'
 import { Filtro } from '../componenti/Filtro'
@@ -165,7 +164,6 @@ function Rosa({ vista: s, prevista, dati }: { vista: Vista; prevista: boolean; d
   return (
     <>
       <Numeri squadra={s} limiti={dati.limiti} />
-      <Budget squadra={s} stagione={dati.stagione} />
       <div className="filtri">
         <Filtro nome="Ruolo" valore={ruolo} cambia={setRuolo} voci={RUOLI} mostra={nomeRuolo} />
         <Filtro

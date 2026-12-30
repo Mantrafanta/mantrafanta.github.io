@@ -66,7 +66,7 @@ function Decisione(p: {
     if (JSON.stringify(adesso) !== JSON.stringify(p.vista)) {
       await p.rileggi()
       setUfficiale(false)
-      throw new Error('Rose o crediti sono cambiati: rileggi l’effetto qui sopra, poi approva.')
+      throw new Error('Le rose sono cambiate: rileggi l’effetto qui sopra, poi approva.')
     }
     await approva(p.t.id)
     return {}

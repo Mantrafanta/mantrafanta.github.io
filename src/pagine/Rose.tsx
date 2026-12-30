@@ -25,21 +25,6 @@ const COLONNE: Colonna<Squadra>[] = [
   { nome: 'Portieri', valore: (s) => s.portieri },
   { nome: 'Valore rosa', valore: (s) => s.valore, mostra: (s) => numero(s.valore) },
   {
-    nome: 'Crediti',
-    valore: (s) => s.budget.crediti.attuale,
-    mostra: (s) => numero(s.budget.crediti.attuale),
-  },
-  {
-    nome: 'Budget',
-    valore: (s) => s.budget.totale.attuale,
-    mostra: (s) => numero(s.budget.totale.attuale),
-  },
-  {
-    nome: 'Previsto',
-    valore: (s) => s.budget.totale.previsto,
-    mostra: (s) => numero(s.budget.totale.previsto),
-  },
-  {
     nome: 'Limiti',
     valore: (s) => s.fuoriLimite.join('. ') || 'a posto',
     mostra: (s) =>
@@ -90,8 +75,8 @@ export function Rose() {
                   </small>
                 </span>
                 <span className="riga-numero">
-                  <strong>{numero(s.budget.totale.attuale)}</strong>
-                  <small>budget</small>
+                  <strong>{numero(s.valore)}</strong>
+                  <small>valore rosa</small>
                 </span>
                 <Icona nome="avanti" lato={18} />
               </Link>

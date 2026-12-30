@@ -1,38 +1,26 @@
 import { expect, test } from 'vitest'
-import { controllaConti, controllaPrestito, controllaRiacquisti, type Conclusa } from './controlli'
+import { controllaRosa, controllaPrestito, controllaRiacquisti, type Conclusa } from './controlli'
 
 const LIMITI = { rosa_min: 23, rosa_max: 40, portieri_min: 2 }
-const conti = (giocatori: number, portieri: number, crediti: number) => ({
-  giocatori,
-  portieri,
-  crediti,
-  valore: 600,
-  budget: 600 + crediti,
-})
+const conti = (giocatori: number, portieri: number) => ({ giocatori, portieri, valore: 600 })
 
 test('dentro i limiti non c’è nessun avviso, nemmeno al limite esatto', () => {
-  expect(controllaConti(conti(23, 2, 0), LIMITI, true)).toEqual([])
-  expect(controllaConti(conti(40, 2, 0), LIMITI, true)).toEqual([])
+  expect(controllaRosa(conti(23, 2), LIMITI, true)).toEqual([])
+  expect(controllaRosa(conti(40, 2), LIMITI, true)).toEqual([])
 })
 
-test('ogni avviso su rosa e crediti cita la sua regola', () => {
-  expect(controllaConti(conti(22, 1, -1), LIMITI, true)).toEqual([
+test('ogni avviso sulla rosa cita la sua regola', () => {
+  expect(controllaRosa(conti(22, 1), LIMITI, true)).toEqual([
     {
       titolo: 'Rosa fuori limite',
       testo: '22 giocatori, il minimo è 23. 1 portiere, il minimo è 2.',
       regola: '7 e 17',
     },
-    {
-      titolo: 'Crediti sotto zero',
-      testo: 'Dopo lo scambio manca 1 credito.',
-      regola: '11 e 17',
-      grave: true,
-    },
   ])
 })
 
 test('superare il massimo è permesso solo a mercato aperto', () => {
-  const testo = (aperto: boolean) => controllaConti(conti(41, 3, 0), LIMITI, aperto)[0]!.testo
+  const testo = (aperto: boolean) => controllaRosa(conti(41, 3), LIMITI, aperto)[0]!.testo
   expect(testo(true)).toContain('va sistemata entro la chiusura')
   expect(testo(false)).toBe('41 giocatori, il massimo è 40.')
 })

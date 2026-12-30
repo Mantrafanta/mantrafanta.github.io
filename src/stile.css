@@ -503,13 +503,7 @@ summary.riga::-webkit-details-marker {
   font-size: 1.35rem;
   font-weight: 700;
 }
-.budget {
-  margin-bottom: 12px;
-}
-.budget > * + * {
-  border-top: 1px solid var(--linea);
-}
-.budget .movimenti {
+.movimenti {
   padding-left: 12px;
 }
 .movimenti {
