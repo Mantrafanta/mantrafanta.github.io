@@ -256,6 +256,9 @@ a.pulsante {
   display: block;
   color: var(--secondario);
 }
+.dubbio .azioni {
+  margin-top: 10px;
+}
 .dubbio p {
   margin: 8px 0 12px;
   font-size: 0.9rem;

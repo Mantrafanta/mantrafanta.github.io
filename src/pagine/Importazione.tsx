@@ -4,6 +4,7 @@ import { Riga, Sezione } from '../componenti/Righe'
 import { impronta, leggiFogli } from '../importazione/file'
 import { riconosci, TIPI, type Letto } from '../importazione/riconosci'
 import { AnteprimaLista } from './AnteprimaLista'
+import { AnteprimaRose } from './AnteprimaRose'
 import { SoloAdmin } from './SoloAdmin'
 
 export function Importazione() {
@@ -37,10 +38,13 @@ function Caricamento() {
     }
   }
 
-  const daConfermare =
-    stato.fase === 'letto' && stato.letto.tipo === 'lista' && stato.letto.errori.length === 0
-      ? { nome: stato.nome, impronta: stato.impronta, lista: stato.letto.giocatori }
-      : null
+  const pronto = stato.fase === 'letto' && stato.letto.errori.length === 0 ? stato : null
+  const comuni = pronto && {
+    nome: pronto.nome,
+    impronta: pronto.impronta,
+    fatto: (riassunto: string) => setStato({ fase: 'scelta', fatto: riassunto }),
+  }
+  const daConfermare = pronto?.letto.tipo === 'lista' || pronto?.letto.tipo === 'rose'
   return (
     <>
       <div role="status">
@@ -51,17 +55,16 @@ function Caricamento() {
           </Avviso>
         )}
         {stato.fase === 'scelta' && stato.fatto && (
-          <Avviso tono="ok" titolo="Lista caricata">
+          <Avviso tono="ok" titolo="File caricato">
             {stato.fatto}.
           </Avviso>
         )}
       </div>
-      {daConfermare && (
-        <AnteprimaLista
-          key={daConfermare.impronta}
-          {...daConfermare}
-          fatto={(riassunto) => setStato({ fase: 'scelta', fatto: riassunto })}
-        />
+      {comuni && pronto?.letto.tipo === 'lista' && (
+        <AnteprimaLista key={pronto.impronta} {...comuni} lista={pronto.letto.giocatori} />
+      )}
+      {comuni && pronto?.letto.tipo === 'rose' && (
+        <AnteprimaRose key={pronto.impronta} {...comuni} rose={pronto.letto.squadre} />
       )}
       {stato.fase !== 'letto' && <QualiFile />}
       <div className="scelta-file">
@@ -86,8 +89,7 @@ function Caricamento() {
         </button>
         {!daConfermare && (
           <small className="nota">
-            Si salva solo la lista calciatori, dopo la tua conferma. Gli altri file per ora si
-            controllano soltanto.
+            Prima di salvare vedi che cosa cambia. La classifica per ora si controlla soltanto.
           </small>
         )}
       </div>
@@ -157,7 +159,7 @@ function Contenuto({ nome, letto }: { nome: string; letto: Letto }) {
           <Elenco voci={avvisi} />
         </Avviso>
       )}
-      <Squadre letto={letto} />
+      {(letto.tipo !== 'rose' || errori.length > 0) && <Squadre letto={letto} />}
     </>
   )
 }

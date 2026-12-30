@@ -254,12 +254,7 @@ function leggiRose(foglio: Foglio): Letto | null {
     return { nome, giocatori: senzaRipetuti(nome, giocatori, errori, avvisi) }
   })
 
-  const doppi = new Map<string, string[]>()
-  for (const s of squadre)
-    for (const g of s.giocatori)
-      doppi.set(chiave(g), [...(doppi.get(chiave(g)) ?? []), etichetta(g)])
-  const inDue = [...doppi.values()].filter((v) => v.length > 1).map((v) => v[0])
-  if (inDue.length > 0) avvisi.push(`In più di una squadra: ${inDue.join(', ')}`)
+  // Chi è in due squadre di solito è in prestito: lo sa l'app, non il file (vedi rose.ts).
   return { tipo: 'rose', squadre, errori, avvisi }
 }
 
