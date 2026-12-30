@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ContestoSessione } from '../accesso/sessione'
+import { StatoMercato } from '../componenti/StatoMercato'
 import { situazione, stato, type SessioneMercato } from '../sessioni'
-import { Mercato } from './Mercato'
 import { Sessioni } from './Sessioni'
 
 const { rpc, archivio } = vi.hoisted(() => ({
@@ -60,14 +60,13 @@ test('primo e ultimo giorno sono compresi, e senza ultimo giorno resta aperta', 
   expect(situazione([dopo, FUTURA], '2030-01-01').prossima).toBe(FUTURA)
 })
 
-test('tutti vedono se il mercato è aperto o quando riapre', async () => {
-  apri(<Mercato />, false)
-  expect(await screen.findByText('Mercato aperto')).toBeTruthy()
+test('si vede se il mercato è aperto o quando riapre', () => {
+  render(<StatoMercato sessioni={[FUTURA, APERTA, ESTIVA]} />)
+  expect(screen.getByText('Mercato aperto')).toBeTruthy()
   expect(screen.getByText(/Mercato invernale, senza una data di chiusura/)).toBeTruthy()
   cleanup()
-  archivio.sessioni = [FUTURA, ESTIVA]
-  apri(<Mercato />, false)
-  expect(await screen.findByText('Mercato chiuso')).toBeTruthy()
+  render(<StatoMercato sessioni={[FUTURA, ESTIVA]} />)
+  expect(screen.getByText('Mercato chiuso')).toBeTruthy()
   expect(screen.getByText('Riapre il 3 febbraio 2090 con Asta online.')).toBeTruthy()
 })
 
