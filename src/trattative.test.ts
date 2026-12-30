@@ -11,20 +11,18 @@ const squadra = {
   valore: 600,
   budget: { rosa: importi(600), crediti: importi(8), totale: importi(608), voci: [] },
 } as unknown as Squadra
-const LIMITI = { rosa_min: 23, rosa_max: 40, portieri_min: 2 }
 
 test('chi passa porta con sé il suo prezzo e i crediti si spostano', () => {
-  const e = effetto(squadra, [giocatore('Verdi', 30)], [giocatore('Neri', 50)], 10, 0, LIMITI)
+  const e = effetto(squadra, [giocatore('Verdi', 30)], [giocatore('Neri', 50)], 10, 0)
   expect(e.dopo).toEqual({ giocatori: 23, portieri: 2, valore: 620, crediti: -2, budget: 618 })
-  expect(e.fuoriLimite).toEqual([])
   expect(e.riceve).toBe('Neri')
 })
 
-test('chi resta sotto i limiti è segnalato', () => {
-  const e = effetto(squadra, [giocatore('Bianchi', 5, 'P')], [], 0, 12, LIMITI)
-  expect(e.fuoriLimite).toEqual(['22 giocatori, il minimo è 23', '1 portiere, il minimo è 2'])
+test('cedendo per crediti rosa e portieri calano', () => {
+  const e = effetto(squadra, [giocatore('Bianchi', 5, 'P')], [], 0, 12)
+  expect(e.dopo).toMatchObject({ giocatori: 22, portieri: 1, crediti: 20 })
   expect(e.riceve).toBe('12 cr')
-  expect(effetto(squadra, [], [], 0, 0, LIMITI).riceve).toBe('niente')
+  expect(effetto(squadra, [], [], 0, 0).riceve).toBe('niente')
 })
 
 test('in estate si propone la data dell’asta, negli altri mesi oggi', () => {

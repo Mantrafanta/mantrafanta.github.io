@@ -16,7 +16,14 @@ vi.mock('../supabase', () => {
     const r: Record<string, unknown> = {
       then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: dato, error: null }).then(ok),
     }
-    for (const f of ['select', 'order', 'in', 'gte', 'eq', 'overrideTypes']) r[f] = () => r
+    for (const f of ['select', 'order', 'in', 'gte', 'overrideTypes']) r[f] = () => r
+    // Filtra solo sulle colonne presenti nei dati di prova.
+    r.eq = (colonna: string, valore: unknown) => {
+      dato = (dato as Record<string, unknown>[]).filter(
+        (x) => !(colonna in x) || x[colonna] === valore,
+      )
+      return r
+    }
     r.limit = () => {
       dato = []
       return r
@@ -54,6 +61,7 @@ const bozza = (altro: object = {}) => ({
   crediti_altra: 0,
   effetto_il: null,
   stato: 'bozza',
+  sessione: null,
   giocatori: [],
   ...altro,
 })
@@ -135,6 +143,8 @@ test('dalla scelta della squadra alla proposta', async () => {
   expect(screen.getByText('5 → −3')).toBeTruthy()
   expect(screen.getByText('Dopo lo scambio mancano 3 crediti.')).toBeTruthy()
   expect(screen.getByText('Il contratto di Neri decade')).toBeTruthy()
+  expect(screen.getByText('Regolamento, punti 11 e 17')).toBeTruthy()
+  expect(screen.getByText('Regolamento, punto 13.1')).toBeTruthy()
 
   premi('Proponi')
   expect(await screen.findByText('Mercato aperto')).toBeTruthy()
@@ -211,4 +221,23 @@ test('una proposta non si riapre, e chi non ha una squadra non tratta', async ()
   apri('/mercato', null)
   expect(await screen.findByText('proposta')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Nuova trattativa' })).toBeNull()
+})
+
+test('un riacquisto vietato si vede subito, senza bloccare', async () => {
+  tabelle.sessioni = [{ id: 1, nome: 'Estiva', dal: '2020-07-01', al: null }]
+  tabelle.trattative = [
+    bozza({ giocatori: [{ giocatore: 21, da: 2, dati: { nome: 'Neri' } }] }),
+    bozza({
+      id: 3,
+      stato: 'approvata',
+      sessione: 1,
+      giocatori: [{ giocatore: 21, da: 1, dati: { nome: 'Neri' } }],
+    }),
+  ]
+  apri('/mercato/bozza/7')
+  expect(await screen.findByText('Riacquisto vietato: Neri')).toBeTruthy()
+  expect(screen.getByText('Regolamento, punto 8')).toBeTruthy()
+  premi('Avanti')
+  expect(screen.getByText('Riacquisto vietato: Neri')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Proponi' })).toHaveProperty('disabled', false)
 })

@@ -1,13 +1,7 @@
 import { chiama, spiega } from './dati'
 import { oggi } from './prestiti'
-import {
-  fuoriLimite,
-  leggiRose,
-  type DatiRose,
-  type InRosa,
-  type Limiti,
-  type Squadra,
-} from './rose'
+import type { Conclusa } from './controlli'
+import { leggiRose, type DatiRose, type InRosa, type Squadra } from './rose'
 import { leggiSessioni, type SessioneMercato } from './sessioni'
 import { supabase } from './supabase'
 
@@ -21,6 +15,8 @@ export type Trattativa = {
   crediti_altra: number
   effetto_il: string | null
   stato: StatoTrattativa
+  /** La sessione di mercato in cui è stata proposta. */
+  sessione: number | null
   giocatori: { giocatore: number; da: number; nome: string }[]
 }
 /** Ciò che si può cambiare in una bozza. */
@@ -30,7 +26,7 @@ export type Scambio = Pick<
 >
 
 const COLONNE =
-  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome))'
+  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, sessione, giocatori:trattative_giocatori(giocatore, da, dati:giocatori(nome))'
 type Letta = Omit<Trattativa, 'giocatori'> & {
   giocatori: { giocatore: number; da: number; dati: { nome: string } }[]
 }
@@ -68,9 +64,11 @@ export type DatiBozza = {
   rose: DatiRose
   sessioni: SessioneMercato[]
   asta: string | null
+  /** Quelle già approvate, per riconoscere i riacquisti. */
+  concluse: Conclusa[]
 }
 export async function leggiBozza(id: number): Promise<DatiBozza> {
-  const [trattativa, rose, sessioni, stagione] = await Promise.all([
+  const [trattativa, rose, sessioni, stagione, concluse] = await Promise.all([
     supabase
       .from('trattative')
       .select(COLONNE)
@@ -80,14 +78,20 @@ export async function leggiBozza(id: number): Promise<DatiBozza> {
     leggiRose(),
     leggiSessioni(),
     supabase.from('stagioni').select('asta_il').gte('asta_il', oggi()).order('asta_il').limit(1),
+    supabase
+      .from('trattative')
+      .select('id, proponente, altra, sessione, giocatori:trattative_giocatori(giocatore, da)')
+      .eq('stato', 'approvata')
+      .overrideTypes<Conclusa[], { merge: false }>(),
   ])
-  const errore = trattativa.error ?? stagione.error
+  const errore = trattativa.error ?? stagione.error ?? concluse.error
   if (errore) throw new Error(spiega(errore))
   return {
     trattativa: trattativa.data && pulisci(trattativa.data),
     rose,
     sessioni,
     asta: (stagione.data![0]?.asta_il as string | undefined) ?? null,
+    concluse: concluse.data!,
   }
 }
 
@@ -134,7 +138,7 @@ export type Conti = {
   crediti: number
   budget: number
 }
-export type Effetto = { prima: Conti; dopo: Conti; fuoriLimite: string[]; riceve: string }
+export type Effetto = { prima: Conti; dopo: Conti; riceve: string }
 
 /** Come cambia una squadra. Chi passa porta con sé il suo prezzo, come nel file delle rose di Leghe. */
 export function effetto(
@@ -143,7 +147,6 @@ export function effetto(
   riceve: InRosa[],
   paga: number,
   incassa: number,
-  limiti: Limiti,
 ): Effetto {
   const portieri = (g: InRosa[]) => g.filter((x) => x.reparto === 'P').length
   const prezzi = (g: InRosa[]) => g.reduce((n, x) => n + x.prezzo, 0)
@@ -165,7 +168,6 @@ export function effetto(
   return {
     prima,
     dopo,
-    fuoriLimite: fuoriLimite(dopo.giocatori, dopo.portieri, limiti),
     riceve:
       [...riceve.map((g) => g.nome), ...(incassa > 0 ? [`${incassa} cr`] : [])].join(' e ') ||
       'niente',

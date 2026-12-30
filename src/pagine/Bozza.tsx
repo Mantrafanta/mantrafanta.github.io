@@ -8,6 +8,7 @@ import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { Passi } from '../componenti/Passi'
 import { corrisponde } from '../cerca'
+import { controllaConti, controllaRiacquisti, type Controllo } from '../controlli'
 import { useAzione, useDati } from '../dati'
 import { numero } from '../formato'
 import { oggi } from '../prestiti'
@@ -119,6 +120,26 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
       giocatori: [...s.giocatori, { giocatore: g.giocatore, da: g.proprietaria, nome: g.nome }],
     })
   const { aperta } = situazione(dati.sessioni)
+  const riacquisti = [
+    ...controllaRiacquisti(mia, ricevo, dati.concluse, aperta),
+    ...controllaRiacquisti(altra, cedo, dati.concluse, aperta),
+  ]
+  const riepilogo = (
+    squadra: Squadra,
+    cede: InRosa[],
+    riceve: InRosa[],
+    paga: number,
+    incassa: number,
+  ) => {
+    const e = effetto(squadra, cede, riceve, paga, incassa)
+    return (
+      <Riepilogo
+        nome={squadra.nome}
+        effetto={e}
+        avvisi={controllaConti(e.dopo, dati.rose.limiti, !!aperta)}
+      />
+    )
+  }
   const manca =
     persi.length > 0
       ? 'Togli prima i giocatori che non si possono più scambiare.'
@@ -166,6 +187,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
             {lato(mia, cedo, 'crediti_proponente')}
             {lato(altra, ricevo, 'crediti_altra')}
           </div>
+          <Controlli avvisi={riacquisti} />
           <div className="azioni conferma">
             <button className="pulsante" disabled={manca !== null} onClick={() => passaA(3)}>
               Avanti
@@ -202,34 +224,15 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
       ) : (
         <>
           <div className="colonne">
-            <Riepilogo
-              nome={mia.nome}
-              effetto={effetto(
-                mia,
-                cedo,
-                ricevo,
-                s.crediti_proponente,
-                s.crediti_altra,
-                dati.rose.limiti,
-              )}
-            />
-            <Riepilogo
-              nome={altra.nome}
-              effetto={effetto(
-                altra,
-                ricevo,
-                cedo,
-                s.crediti_altra,
-                s.crediti_proponente,
-                dati.rose.limiti,
-              )}
-            />
+            {riepilogo(mia, cedo, ricevo, s.crediti_proponente, s.crediti_altra)}
+            {riepilogo(altra, ricevo, cedo, s.crediti_altra, s.crediti_proponente)}
           </div>
+          <Controlli avvisi={riacquisti} />
           <div className="conferma">
             {[...cedo, ...ricevo]
               .filter((g) => g.contratto_al)
               .map((g) => (
-                <Avviso key={g.giocatore} titolo={`Il contratto di ${g.nome} decade`}>
+                <Avviso key={g.giocatore} titolo={`Il contratto di ${g.nome} decade`} regola="13.1">
                   Succede a ogni trasferimento.
                 </Avviso>
               ))}
@@ -243,7 +246,7 @@ function Modulo({ dati, trattativa: t }: { dati: DatiBozza; trattativa: Trattati
               onChange={(e) => cambia({ effetto_il: e.target.value || null })}
             />
             {!aperta && (
-              <Avviso titolo="Mercato chiuso">
+              <Avviso titolo="Mercato chiuso" regola="8">
                 La bozza resta salvata: la proponi quando il mercato riapre.
               </Avviso>
             )}
@@ -396,7 +399,33 @@ const VOCI: [keyof Conti, string][] = [
 ]
 const cifra = (n: number) => numero(n).replace('-', '−')
 
-function Riepilogo({ nome, effetto: e }: { nome: string; effetto: Effetto }) {
+function Controlli({ avvisi }: { avvisi: Controllo[] }) {
+  if (avvisi.length === 0) return null
+  return (
+    <div className="conferma">
+      {avvisi.map((a) => (
+        <Avviso
+          key={a.titolo}
+          tono={a.grave ? 'errore' : 'avviso'}
+          titolo={a.titolo}
+          regola={a.regola}
+        >
+          {a.testo}
+        </Avviso>
+      ))}
+    </div>
+  )
+}
+
+function Riepilogo({
+  nome,
+  effetto: e,
+  avvisi,
+}: {
+  nome: string
+  effetto: Effetto
+  avvisi: Controllo[]
+}) {
   return (
     <section>
       <h2>{nome}</h2>
@@ -415,18 +444,7 @@ function Riepilogo({ nome, effetto: e }: { nome: string; effetto: Effetto }) {
           </li>
         ))}
       </ul>
-      {e.fuoriLimite.length > 0 && (
-        <div className="conferma">
-          <Avviso titolo="Rosa fuori limite">{e.fuoriLimite.join('. ')}</Avviso>
-        </div>
-      )}
-      {e.dopo.crediti < 0 && (
-        <div className="conferma">
-          <Avviso tono="errore" titolo="Crediti sotto zero">
-            Dopo lo scambio mancano {numero(-e.dopo.crediti)} crediti.
-          </Avviso>
-        </div>
-      )}
+      <Controlli avvisi={avvisi} />
     </section>
   )
 }
