@@ -40,7 +40,15 @@ const confronta = (f: SquadraNelFile[], rose: Proprieta[], risposte: Record<stri
 
 test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto', () => {
   const rose = [di(1, 1, 10), di(3, 1, 7, 2)]
-  const uguali = { uguali: 2, errori: [], acquisti: [], prezzi: [], casi: [], altrove: [] }
+  const uguali = {
+    uguali: 2,
+    errori: [],
+    acquisti: [],
+    prezzi: [],
+    prestiti: [],
+    casi: [],
+    altrove: [],
+  }
   expect(
     confronta(
       file(
@@ -62,12 +70,44 @@ test('chi non ha squadra è un acquisto, con il costo del file', () => {
   expect(d.casi).toEqual([])
 })
 
-test('un acquisto in due squadre: si propone chi ha pagato, ma decide l’admin', () => {
-  const f = file([['Bianchi', 0]], [['Bianchi', 5]])
+test('chi è in due squadre: è di chi lo ha pagato, in prestito dove costa 0', () => {
+  const nuovo = file([['Bianchi', 0]], [['Bianchi', 5]])
+  const aperto = confronta(nuovo, [])
+  expect(aperto.acquisti).toMatchObject([{ squadra: { id: 2 }, prezzo: 5 }])
+  expect(aperto.casi).toEqual([
+    { chiave: 'prestito:2', tipo: 'prestito', nome: 'Bianchi', di: 'Due', a: 'Uno' },
+  ])
+  expect(aperto.prestiti).toEqual([])
+  expect(confronta(nuovo, [], { 'prestito:2': 1 }).prestiti).toMatchObject([
+    { giocatore: 2, di: 'Due', a: { id: 1 } },
+  ])
+
+  // Vale anche per chi era già in rosa.
+  const noto = [di(2, 2, 5)]
+  expect(confronta(nuovo, noto, { 'prestito:2': 1 })).toMatchObject({
+    acquisti: [],
+    prestiti: [{ giocatore: 2, a: { id: 1 } }],
+    altrove: [],
+  })
+  const no = confronta(nuovo, noto, { 'prestito:2': 0 })
+  expect(no.prestiti).toEqual([])
+  expect(no.altrove).toMatchObject([
+    { nota: 'Di Due, nel file è anche in Uno: prestito non registrato' },
+  ])
+})
+
+test('se nell’app è già in prestito altrove, non se ne propone un altro', () => {
+  const d = confronta(file([['Bianchi', 5]], [], [['Bianchi', 0]]), [di(2, 1, 5, 2)])
+  expect(d.casi).toEqual([])
+  expect(d.altrove).toMatchObject([{ nota: 'Di Uno, nel file è anche in Tre: da verificare' }])
+})
+
+test('un acquisto in due squadre, se il costo non chiarisce, lo decide l’admin', () => {
+  const f = file([['Bianchi', 3]], [['Bianchi', 5]])
   const aperto = confronta(f, [])
   expect(aperto.acquisti).toEqual([])
   expect(aperto.casi).toMatchObject([
-    { chiave: 'di:2', tipo: 'di_chi', offerte: [{ costo: 5 }, { costo: 0 }] },
+    { chiave: 'di:2', tipo: 'di_chi', offerte: [{ costo: 5 }, { costo: 3 }] },
   ])
   const risolto = confronta(f, [], { 'di:2': 2 })
   expect(risolto.acquisti).toMatchObject([{ squadra: { id: 2 }, prezzo: 5 }])
@@ -84,21 +124,11 @@ test('prezzo diverso: si salva solo se si sceglie quello del file', () => {
   ])
 })
 
-test('chi cambia squadra, va in prestito o esce non si salva', () => {
-  const rose = [di(1, 1, 10), di(2, 1, 5), di(5, 1, 3)]
-  const d = confronta(
-    file(
-      [['Bianchi', 5]],
-      [
-        ['Rossi', 10],
-        ['Bianchi', 0],
-      ],
-    ),
-    rose,
-  )
+test('chi cambia squadra o esce non si salva', () => {
+  const rose = [di(1, 1, 10), di(5, 1, 3)]
+  const d = confronta(file([], [['Rossi', 10]]), rose)
   expect(d.altrove.map((x) => x.nota)).toEqual([
-    'Di Uno, nel file è anche in Due: prestito da registrare',
-    "Nell'app è di Uno, nel file di Due: trattativa da registrare",
+    "Nell'app è di Uno, nel file di Due: trattativa o prestito da registrare",
     "Nell'app è di Uno, nel file non c'è: svincolo da registrare",
   ])
   expect(d.acquisti.length + d.prezzi.length).toBe(0)

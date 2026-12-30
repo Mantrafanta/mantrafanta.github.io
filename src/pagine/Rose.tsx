@@ -5,6 +5,7 @@ import { Avviso } from '../componenti/Avviso'
 import { StatoLettura } from '../componenti/Esito'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { RoseAggiornate } from '../componenti/RoseAggiornate'
 import { Tabella, type Colonna } from '../componenti/Tabella'
 import { corrisponde, normalizza } from '../cerca'
 import { Ruoli } from '../componenti/Giocatore'
@@ -89,6 +90,7 @@ export function Rose() {
   return (
     <Pagina titolo="Rose">
       <p className="sottotitolo">{squadre.length} squadre</p>
+      <RoseAggiornate il={dati.aggiornate} />
       <input
         className="cerca"
         type="search"
