@@ -16,3 +16,11 @@ npm run formatta   # sistema la formattazione
 ```
 
 React e TypeScript con Vite. A ogni pull request GitHub controlla formattazione, codice, tipi, prove e build, e cerca chiavi segrete e file riservati (`.gitleaks.toml`, `strumenti/file-vietati.mjs`). Le prove usano solo dati inventati.
+
+## Pubblicazione
+
+Ogni modifica unita a `main` va online su https://mantrafanta.github.io, se passano tutti i controlli. Si può anche riavviare a mano da Actions, "Pubblicazione".
+
+Gli indirizzi interni usano il cancelletto (`/#/rose`): GitHub Pages serve solo file, e così una pagina interna si può ricaricare.
+
+Se una pubblicazione introduce un problema, si annulla la sua pull request con "Revert": la versione precedente torna online da sola.

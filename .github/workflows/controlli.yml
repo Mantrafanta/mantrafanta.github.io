@@ -2,15 +2,14 @@ name: Controlli
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call: # richiamato dalla pubblicazione, su main
 
 permissions:
   contents: read
 
 concurrency:
-  group: controlli-${{ github.ref }}
-  cancel-in-progress: true
+  group: controlli-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   app:
