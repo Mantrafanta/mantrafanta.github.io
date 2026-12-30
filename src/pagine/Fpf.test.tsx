@@ -67,7 +67,9 @@ test('se manca qualcosa si vedono i numeri ma non si conferma', async () => {
   apri()
   await screen.findByText(/Mancano i crediti residui di gennaio/)
   screen.getByText('Real Prova')
-  expect(screen.getByRole('link').getAttribute('href')).toBe('/altro/dati-leghe')
+  expect(screen.getByRole('link', { name: /dati da Leghe/i }).getAttribute('href')).toBe(
+    '/altro/dati-leghe',
+  )
   expect(screen.queryByRole('button')).toBeNull()
 })
 

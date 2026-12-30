@@ -101,7 +101,8 @@ a {
   color: var(--principale);
   font-weight: 700;
 }
-.marchio {
+.marchio,
+.menu .solo-largo {
   display: none;
 }
 
@@ -728,6 +729,9 @@ summary.riga::-webkit-details-marker {
   .menu li {
     flex: none;
   }
+  .menu .solo-largo {
+    display: block;
+  }
   .menu a {
     flex-direction: row;
     justify-content: flex-start;
@@ -914,4 +918,12 @@ fieldset.scheda .spunta {
   color: inherit;
   text-decoration-color: #b9c5bd;
   text-underline-offset: 4px;
+}
+/* Sul computer Gestione ha la sua voce: Altro, subito prima, non resta acceso */
+@media (min-width: 900px) {
+  .menu li:has(+ .solo-largo a[aria-current='page']) a {
+    background: none;
+    color: var(--secondario);
+    font-weight: 400;
+  }
 }
