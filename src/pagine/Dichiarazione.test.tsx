@@ -97,6 +97,7 @@ beforeEach(() => {
       asta_il: '2090-08-28',
       dichiarazioni_al: '2090-08-28T10:00:00Z',
       contratti_al: null,
+      clausole_dal: null,
       coppa: null,
     },
   ]

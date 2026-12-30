@@ -56,7 +56,7 @@ reset role;
 update public.stagioni set asta_il = '2026-08-28' where anno = 2026;
 set local role authenticated;
 select throws_ok($$ select public.stagione_calendario(2026, '2026-08-29', null, null, null) $$,
-  'L''asta è già passata: si cambia solo l''ultimo giorno per i contratti');
+  'L''asta è già passata: si cambiano solo le date di contratti e clausole');
 select lives_ok($$ select public.stagione_calendario(2026, '2026-08-28', null, '2090-01-31', null) $$, 'quello sì');
 
 select * from finish();

@@ -38,6 +38,7 @@ const dati = (altro: Partial<DatiRichiesta['richiesta']> = {}): DatiRichiesta =>
     asta_il: '2090-08-28',
     dichiarazioni_al: null,
     contratti_al: null,
+    clausole_dal: null,
     coppa: null,
   },
   regole: {

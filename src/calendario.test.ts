@@ -8,6 +8,7 @@ const stagione: Calendario = {
   asta_il: '2027-08-28',
   dichiarazioni_al: '2027-08-28T10:00:00+00:00',
   contratti_al: '2027-09-15',
+  clausole_dal: null,
   coppa: null,
 }
 
