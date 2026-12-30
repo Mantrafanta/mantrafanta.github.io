@@ -60,6 +60,12 @@ export function Altro() {
           {admin && (
             <>
               <Riga
+                icona="esterno"
+                titolo="Dati da Leghe"
+                nota="Gol, classifica finale, gettoni e crediti residui"
+                a="/altro/dati-leghe"
+              />
+              <Riga
                 icona="piu"
                 titolo="Bonus e rettifiche"
                 nota="Coppe, ULMI, multe e correzioni in crediti"
