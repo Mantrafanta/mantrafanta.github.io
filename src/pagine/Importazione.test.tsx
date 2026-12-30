@@ -10,6 +10,11 @@ vi.mock('./AnteprimaRose', () => ({
     <p>Confronto: {rose.map((s) => s.nome).join(', ')}</p>
   ),
 }))
+vi.mock('./AnteprimaClassifica', () => ({
+  AnteprimaClassifica: ({ classifica }: { classifica: { squadra: string; gol: number }[] }) => (
+    <p>Gol: {classifica.map((s) => `${s.squadra} ${s.gol}`).join(', ')}</p>
+  ),
+}))
 vi.mock('./StoricoCaricamenti', () => ({ StoricoCaricamenti: () => null }))
 afterEach(cleanup)
 
@@ -53,4 +58,21 @@ test('mostra gli errori, poi si può scegliere un altro file', async () => {
   expect(screen.queryByText(/^Confronto/)).toBeNull()
   scegli('Pane;2')
   expect(await screen.findByText('File non riconosciuto')).toBeTruthy()
+})
+
+test('dal calendario si prendono i gol fino a una giornata', async () => {
+  apri()
+  scegli('1ª Giornata lega;;;;;;2ª Giornata lega;;;;\nUno;70;60;Due;1-0;;Due;60;80;Uno;0-3')
+  expect(await screen.findByText('2 partite giocate')).toBeTruthy()
+  expect(screen.getByText('Gol: Uno 4, Due 0')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Fino a quale giornata della Lega?'), {
+    target: { value: '1' },
+  })
+  expect(screen.getByText('Gol: Uno 1, Due 0')).toBeTruthy()
+})
+
+test('un calendario senza risultati non si può usare', async () => {
+  apri()
+  scegli('1ª Giornata lega;;;;\nUno;0;0;Due;-')
+  expect(await screen.findByText('Il campionato non è ancora iniziato')).toBeTruthy()
 })

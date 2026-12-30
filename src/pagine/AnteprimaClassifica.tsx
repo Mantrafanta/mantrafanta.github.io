@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Errori, GiaCaricato, Giocatore, Numero } from '../componenti/Anteprima'
+import { Avviso } from '../componenti/Avviso'
 import { Campo } from '../componenti/Campo'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { useAzione, useDati } from '../dati'
@@ -15,11 +16,13 @@ type Props = {
   nome: string
   impronta: string
   classifica: InClassifica[]
+  /** Da sapere prima di confermare. */
+  avviso?: string
   /** Chiamata dopo il salvataggio, con un riassunto di ciò che è cambiato. */
   fatto: (riassunto: string) => void
 }
 
-export function AnteprimaClassifica({ nome, impronta, classifica, fatto }: Props) {
+export function AnteprimaClassifica({ nome, impronta, classifica, avviso, fatto }: Props) {
   const [leggi] = useState(() => () => leggiPerClassifica(impronta))
   const { dati, errore, carica } = useDati(leggi)
   const [scelto, setScelto] = useState<Momento>()
@@ -40,6 +43,11 @@ export function AnteprimaClassifica({ nome, impronta, classifica, fatto }: Props
     <>
       <GiaCaricato caricato={dati.giaCaricato} />
       <Errori errori={errori} />
+      {avviso && (
+        <Avviso tono="info" titolo="Ricavata dal calendario">
+          {avviso}
+        </Avviso>
+      )}
       <dl className="numeri">
         <Numero titolo="Squadre" valore={righe.length} />
         <Numero titolo="Giornate" valore={giocate} />

@@ -106,6 +106,7 @@ beforeEach(() => {
     trattative_passaggi: [],
     movimenti: [],
     trattative_esiti: [],
+    allegati: [],
     prestiti: [],
     contratti: [],
   })
@@ -689,4 +690,29 @@ test('il Triumvirato registra che cosa è successo, con o senza crediti', async 
       p_ricontrolla_il: null,
     },
   ])
+})
+
+test('un allegato lo aprono tutti, ma lo aggiunge chi è coinvolto e lo toglie chi l’ha messo', async () => {
+  tabelle.trattative = [bozza({ stato: 'proposta', effetto_il: '2026-09-01', sessione: 1 })]
+  tabelle.allegati = [
+    { id: 4, autore: 'e', quando: '2026-09-01T10:00:00Z', utenti: { nome: 'Elio' } },
+    { id: 5, autore: 'm', quando: '2026-09-01T11:00:00Z', utenti: { nome: 'Marta' } },
+  ]
+  rpc.mockImplementation((f: string) =>
+    Promise.resolve({ data: f === 'allegato_leggi' ? '/9j/AAAA' : null, error: null }),
+  )
+  apri('/mercato/7', { id: 3, nome: 'Altra Squadra' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Apri immagine 1' }))
+  const immagine = await screen.findByRole<HTMLImageElement>('img', { name: /allegata da Elio/ })
+  expect(immagine.src).toBe('data:image/jpeg;base64,/9j/AAAA')
+  expect(screen.queryByRole('button', { name: 'Elimina' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Aggiungi un’immagine' })).toBeNull()
+  cleanup()
+
+  apri('/mercato/7')
+  expect(await screen.findByRole('button', { name: 'Aggiungi un’immagine' })).toBeTruthy()
+  premi('Apri immagine 2')
+  fireEvent.click(await screen.findByRole('button', { name: 'Elimina' }))
+  premi('Sì, elimina')
+  await waitFor(() => expect(chiamate('allegato_elimina')).toEqual([{ p_allegato: 5 }]))
 })

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
+import { Allegati } from '../componenti/Allegati'
 import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { MostraCondizioni } from '../componenti/Condizioni'
@@ -105,6 +106,12 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
               )}
             </ul>
           </section>
+          <Allegati
+            trattativa={t.id}
+            allegati={dati.allegati}
+            aggiunge={coinvolta || triumvirato}
+            carica={carica}
+          />
           {t.stato === 'approvata' && <Movimenti dati={dati} />}
         </div>
       </div>

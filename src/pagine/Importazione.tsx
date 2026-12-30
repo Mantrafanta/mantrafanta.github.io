@@ -3,6 +3,7 @@ import { Avviso } from '../componenti/Avviso'
 import { Riga, Sezione } from '../componenti/Righe'
 import { impronta, leggiFogli } from '../importazione/file'
 import { riconosci, TIPI, type Letto } from '../importazione/riconosci'
+import { AnteprimaCalendario } from './AnteprimaCalendario'
 import { AnteprimaClassifica } from './AnteprimaClassifica'
 import { AnteprimaLista } from './AnteprimaLista'
 import { AnteprimaRose } from './AnteprimaRose'
@@ -70,6 +71,9 @@ function Caricamento() {
       {comuni && pronto?.letto.tipo === 'classifica' && (
         <AnteprimaClassifica key={pronto.impronta} {...comuni} classifica={pronto.letto.squadre} />
       )}
+      {comuni && pronto?.letto.tipo === 'calendario' && (
+        <AnteprimaCalendario key={pronto.impronta} {...comuni} {...pronto.letto} />
+      )}
       {stato.fase !== 'letto' && <QualiFile />}
       <div className="scelta-file">
         <input
@@ -107,6 +111,10 @@ function QualiFile() {
         <Voce titolo="Lista calciatori" nota="Prima di ogni file delle rose" />
         <Voce titolo="Rose" nota="Dopo ogni asta o mercato online" />
         <Voce titolo="Classifica" nota="A gennaio e a giugno" />
+        <Voce
+          titolo="Calendario"
+          nota="Al posto della classifica, se a gennaio si è già giocato dell'altro"
+        />
       </Sezione>
       <Sezione titolo="Dove si scaricano">
         <Riga
@@ -150,10 +158,6 @@ function Contenuto({ nome, letto }: { nome: string; letto: Letto }) {
         >
           <Elenco voci={errori} />
         </Avviso>
-      ) : letto.tipo === 'calendario' ? (
-        <Avviso tono="info" titolo="Il calendario non serve">
-          I gol si prendono dalla classifica.
-        </Avviso>
       ) : (
         <Avviso tono="ok" titolo="Il file è completo e leggibile" />
       )}
@@ -184,7 +188,7 @@ function riassunto(letto: Letto) {
         'giornate giocate',
       )}`
     case 'calendario':
-      return 'Le partite restano su Leghe Fantacalcio.'
+      return quanti(letto.partite.length, 'partita giocata', 'partite giocate')
   }
 }
 

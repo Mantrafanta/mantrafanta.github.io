@@ -1,3 +1,4 @@
+import type { Foglio } from './file'
 import { expect, test } from 'vitest'
 import type { Cella } from './file'
 import { leggiRuoli, riconosci } from './riconosci'
@@ -167,7 +168,33 @@ test('classifica e calendario', () => {
       { posizione: 1, squadra: 'Squadra Uno', giocate: 14, pareggiate: 2, perse: 3, gol: 32 },
     ],
   })
-  expect(riconosci([[['Calendario'], ['1ª Giornata lega']]]).tipo).toBe('calendario')
+})
+
+test('dal calendario legge le partite giocate, con le giornate affiancate', () => {
+  const calendario: Foglio = [
+    ['Calendario di prova'],
+    ['1ª Giornata lega', '', '3ª Giornata serie a', '', '', '', '2ª Giornata lega'],
+    ['Uno', 72.5, 66, 'Due', '2-1', '', 'Due', 0, 0, 'Uno', '-'],
+  ]
+  expect(riconosci([calendario])).toEqual({
+    tipo: 'calendario',
+    errori: [],
+    avvisi: [],
+    perGiornata: 1,
+    partite: [
+      {
+        giornata: 1,
+        casa: 'Uno',
+        fuori: 'Due',
+        golCasa: 2,
+        golFuori: 1,
+        puntiCasa: 72.5,
+        puntiFuori: 66,
+      },
+    ],
+  })
+  const guasto = calendario.map((r, i) => (i === 2 ? r.with(4, '2-') : r))
+  expect(riconosci([guasto]).errori).toEqual(['Riga 3, 1ª giornata, risultato: «2-» non è valido'])
 })
 
 test('un file di altro tipo non è riconosciuto', () => {
