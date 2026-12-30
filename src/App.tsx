@@ -2,9 +2,11 @@ import { Link, Route, Routes } from 'react-router'
 import { InArrivo, Pagina } from './componenti/Pagina'
 import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
+import { Bozza } from './pagine/Bozza'
 import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
 import { Mercato } from './pagine/Mercato'
+import { NuovaTrattativa } from './pagine/NuovaTrattativa'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
@@ -25,6 +27,8 @@ export function App() {
           <Route path="rose/:squadra" element={<RosaSquadra />} />
           <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
           <Route path="mercato" element={<Mercato />} />
+          <Route path="mercato/nuova" element={<NuovaTrattativa />} />
+          <Route path="mercato/bozza/:bozza" element={<Bozza />} />
           <Route
             path="bilanci"
             element={

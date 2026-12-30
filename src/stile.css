@@ -786,3 +786,48 @@ fieldset.scheda legend {
 fieldset.scheda .affiancati {
   clear: both;
 }
+
+/* Trattative */
+.passi {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.passi span {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: #d3dad5;
+}
+.passi span[data-fatto] {
+  background: var(--principale);
+}
+.riga-pulsante {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.riga-pulsante > .icona {
+  color: var(--principale);
+}
+.scelta-giocatore {
+  padding-bottom: 12px;
+}
+.scelta-giocatore .cerca {
+  margin: 4px 0 8px;
+}
+.scelta-giocatore .movimenti {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.valore-riga label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+a.pulsante.largo {
+  justify-content: center;
+}
