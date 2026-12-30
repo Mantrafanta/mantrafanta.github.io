@@ -24,6 +24,8 @@ import { Nba } from './pagine/Nba'
 import { NuovaTrattativa } from './pagine/NuovaTrattativa'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
+import { Registro } from './pagine/Registro'
+import { Regolamento } from './pagine/Regolamento'
 import { RosaSquadra } from './pagine/RosaSquadra'
 import { Richiesta } from './pagine/Richiesta'
 import { Rose } from './pagine/Rose'
@@ -65,6 +67,8 @@ export function App() {
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/nba" element={<Nba />} />
           <Route path="altro/parametri" element={<Parametri />} />
+          <Route path="altro/registro" element={<Registro />} />
+          <Route path="altro/regolamento" element={<Regolamento />} />
           <Route path="altro/richieste/:richiesta" element={<Richiesta />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />

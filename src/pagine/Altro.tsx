@@ -50,8 +50,18 @@ export function Altro() {
           nota="Quote, versamenti e premi di ogni squadra"
           a="/altro/cassa"
         />
-        <Riga icona="menu" titolo="Registro" />
-        <Riga icona="file" titolo="Regolamento" />
+        <Riga
+          icona="menu"
+          titolo="Registro"
+          nota="Chi ha fatto che cosa, e quando"
+          a="/altro/registro"
+        />
+        <Riga
+          icona="file"
+          titolo="Regolamento"
+          nota="Il testo e i valori applicati dall’app"
+          a="/altro/regolamento"
+        />
         <Riga
           icona="esterno"
           titolo="Leghe Fantacalcio"

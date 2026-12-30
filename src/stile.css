@@ -927,3 +927,71 @@ fieldset.scheda .spunta {
     font-weight: 400;
   }
 }
+
+/* Regolamento */
+.regolamento > nav {
+  display: none;
+}
+.capitolo + .capitolo {
+  margin-top: 8px;
+}
+.capitolo,
+.testo-regolamento h3 {
+  scroll-margin-top: 16px;
+}
+.testo-regolamento {
+  padding-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.scheda > .testo-regolamento {
+  padding: 0;
+}
+.testo-regolamento > * {
+  margin: 0;
+}
+.testo-regolamento > * + * {
+  margin-top: 12px;
+}
+.testo-regolamento h3 {
+  font-size: 1rem;
+}
+.testo-regolamento ul {
+  padding-left: 20px;
+}
+@media (min-width: 900px) {
+  .affianca {
+    columns: 2;
+    column-gap: 24px;
+  }
+  .affianca > section {
+    break-inside: avoid;
+  }
+  .regolamento {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  /* Si legge un capitolo alla volta, scelto dall'indice */
+  .capitolo:not([data-scelto]) {
+    display: none;
+  }
+  .capitolo + .capitolo {
+    margin-top: 0;
+  }
+  .regolamento > nav {
+    position: sticky;
+    top: 16px;
+    display: block;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  .regolamento > nav button {
+    min-height: 40px;
+    font-size: 0.9rem;
+  }
+  .regolamento > nav button[aria-current] {
+    color: var(--principale);
+    font-weight: 700;
+  }
+}
