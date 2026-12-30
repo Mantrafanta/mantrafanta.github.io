@@ -24,3 +24,18 @@ Ogni modifica unita a `main` va online su https://mantrafanta.github.io, se pass
 Gli indirizzi interni usano il cancelletto (`/#/rose`): GitHub Pages serve solo file, e così una pagina interna si può ricaricare.
 
 Se una pubblicazione introduce un problema, si annulla la sua pull request con "Revert": la versione precedente torna online da sola.
+
+## Database
+
+Ogni modifica al database è un file in `supabase/migrations`, con le sue prove in `supabase/tests`. Serve Docker.
+
+```sh
+npm run db:avvia   # crea un database temporaneo e applica tutte le modifiche
+npm run db:ricrea  # lo ricrea da zero
+npm run db:prove   # controlla permessi e calcoli
+npm run db:ferma   # lo elimina
+```
+
+Questi comandi lavorano solo in locale. Al database reale le modifiche si applicano dopo l'unione su `main`, una alla volta, con un backup prima se ci sono dati.
+
+Le tabelle nuove nascono chiuse: ogni modifica che ne crea una attiva le regole di accesso (`enable row level security`) e concede solo i permessi che servono, mai ad `anon`. Un file già applicato non si cambia: si aggiunge una modifica nuova.
