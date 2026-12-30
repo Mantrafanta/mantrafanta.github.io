@@ -865,3 +865,10 @@ a.pulsante.largo {
 .testo-libero + small {
   color: var(--secondario);
 }
+/* Al massimo due righe: il testo intero è nella trattativa */
+.testo-breve {
+  display: -webkit-box !important;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

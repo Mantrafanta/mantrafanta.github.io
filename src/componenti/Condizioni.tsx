@@ -4,14 +4,22 @@ import { Campo } from './Campo'
 
 type Condizioni = Pick<Scambio, 'condizioni' | 'controllo_il'>
 
-export function MostraCondizioni({ condizioni, controllo_il }: Condizioni) {
+export function MostraCondizioni({
+  condizioni,
+  controllo_il,
+  condizioni_chiuse,
+}: Condizioni & { condizioni_chiuse?: boolean }) {
   if (!condizioni) return null
   return (
     <section>
       <h2>Condizioni e pagamenti futuri</h2>
       <div className="scheda">
         <p className="testo-libero">{condizioni}</p>
-        {controllo_il && <small>Da controllare il {dataEstesa(controllo_il)}</small>}
+        {condizioni_chiuse ? (
+          <small>Già controllate, non c’è altro</small>
+        ) : (
+          controllo_il && <small>Da controllare il {dataEstesa(controllo_il)}</small>
+        )}
       </div>
     </section>
   )

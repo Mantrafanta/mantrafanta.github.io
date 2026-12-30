@@ -13,6 +13,7 @@ import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
 import { Rose } from './pagine/Rose'
+import { Scadenzario } from './pagine/Scadenzario'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
 import { Sessioni } from './pagine/Sessioni'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
@@ -44,6 +45,7 @@ export function App() {
           <Route path="altro/approvazioni" element={<Approvazioni />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
+          <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route

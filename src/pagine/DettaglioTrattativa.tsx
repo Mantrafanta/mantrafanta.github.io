@@ -5,12 +5,13 @@ import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { MostraCondizioni } from '../componenti/Condizioni'
 import { Correzione, Verifiche } from '../componenti/Decisioni'
+import { Esiti, NuovoEsito } from '../componenti/Esiti'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
 import { useAzione, useDati } from '../dati'
 import { conSegno, dataEstesa, dataOra, numero } from '../formato'
-import { leggiDettaglio, riassunto, ritira, type DatiDettaglio } from '../trattative'
+import { leggiDettaglio, riassunto, ritira, statoMostrato, type DatiDettaglio } from '../trattative'
 
 export function DettaglioTrattativa() {
   const id = Number(useParams().trattativa)
@@ -58,6 +59,7 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
         </div>
         <div>
           <MostraCondizioni {...t} />
+          <Esiti dati={dati} />
           <section>
             <h2>Data di effetto</h2>
             <div className="scheda">
@@ -103,6 +105,9 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
         <Verifiche t={t} decide={triumvirato} coinvolta={coinvolta} carica={carica} />
       )}
       {mia && t.stato === 'proposta' && <Ritiro id={t.id} carica={carica} />}
+      {triumvirato && !coinvolta && t.condizioni && statoMostrato(t) === 'effettiva' && (
+        <NuovoEsito key={dati.esiti.length} dati={dati} carica={carica} />
+      )}
       {triumvirato && !coinvolta && t.stato === 'approvata' && (
         <Correzione key={t.crediti_proponente - t.crediti_altra} dati={dati} carica={carica} />
       )}

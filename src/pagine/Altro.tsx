@@ -14,7 +14,12 @@ export function Altro() {
         <Riga icona="scudo" titolo="Clausole rescissorie" />
       </Sezione>
       <Sezione titolo="La Lega">
-        <Riga icona="orologio" titolo="Scadenzario" />
+        <Riga
+          icona="orologio"
+          titolo="Scadenzario"
+          nota="Condizioni, prestiti e contratti in scadenza"
+          a="/altro/scadenzario"
+        />
         <Riga icona="euro" titolo="Cassa in euro" />
         <Riga icona="menu" titolo="Registro" />
         <Riga icona="file" titolo="Regolamento" />
