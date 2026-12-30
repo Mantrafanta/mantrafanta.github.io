@@ -5,6 +5,7 @@ import { Altro } from './pagine/Altro'
 import { Home } from './pagine/Home'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
+import { Utenti } from './pagine/Utenti'
 
 export function App() {
   return (
@@ -38,6 +39,7 @@ export function App() {
             }
           />
           <Route path="altro" element={<Altro />} />
+          <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"
             element={
