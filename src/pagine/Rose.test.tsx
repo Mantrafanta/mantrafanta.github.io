@@ -70,10 +70,10 @@ beforeEach(() => {
       giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30' }),
       giocatore(21, 'Verdi', { proprietaria: 2, squadra: 2, fvm: null, serie_a: null, u21: null }),
     ],
-    saldi: [
-      { stagione: 2026, squadra: 1, importo: -12 },
-      { stagione: 2026, squadra: 1, importo: 2 },
-      { stagione: 2027, squadra: 1, importo: 99 },
+    budget: [
+      { squadra: 1, voce: 'valore_rosa', attuale: 1220, previsto: 1220 },
+      { squadra: 1, voce: 'trattativa', attuale: -12, previsto: 2 },
+      { squadra: 1, voce: 'residuo', attuale: 7, previsto: 7 },
     ],
     parametri: [
       { stagione: 2026, chiave: 'rosa_min', valore: 2 },
@@ -84,8 +84,30 @@ beforeEach(() => {
       { stagione: 2026, chiave: 'svincolo_percento', valore: 50 },
     ],
     movimenti: [
-      { id: 1, data: '2026-08-28', descrizione: 'Rossi', importo: -12, operazione: 'X-1' },
-      { id: 2, data: '2027-01-01', descrizione: 'Gialli', importo: 2, operazione: null },
+      {
+        id: 1,
+        data: '2026-08-28',
+        causale: 'trattativa',
+        descrizione: 'Rossi',
+        importo: -12,
+        operazione: 'X-1',
+      },
+      {
+        id: 2,
+        data: '2099-01-01',
+        causale: 'trattativa',
+        descrizione: 'Gialli',
+        importo: 14,
+        operazione: null,
+      },
+      {
+        id: 3,
+        data: '2026-08-28',
+        causale: 'residuo',
+        descrizione: 'Resto',
+        importo: 7,
+        operazione: null,
+      },
     ],
   })
 })
@@ -128,8 +150,8 @@ test('la propria squadra è la prima e chi è fuori limite è segnalato', async 
   const [prima, seconda] = screen.getAllByRole('link')
   expect(prima!.textContent).toContain('Real Prova')
   expect(prima!.textContent).toContain('Tu, 2 giocatori')
-  // Il prestito conta nel valore di chi lo possiede: 10 + 1200 + 10.
-  expect(seconda!.textContent).toContain('1220')
+  // 1220 di rosa e 5 crediti spesi in più di quelli ricevuti.
+  expect(seconda!.textContent).toContain('1215budget')
   expect(screen.getByText('Real Prova è fuori limite')).toBeTruthy()
   expect(screen.getByText('0 portieri, il minimo è 1')).toBeTruthy()
   expect(screen.queryByText('Atletico Esempio è fuori limite')).toBeNull()
@@ -166,15 +188,20 @@ test('i filtri si sommano e i limiti restano quelli della rosa intera', async ()
   expect(screen.getByText('Nessun giocatore con questi filtri.')).toBeTruthy()
 })
 
-test('il saldo si apre e mostra i suoi movimenti', async () => {
+test('il budget si apre nelle sue voci e nei movimenti, con ciò che deve ancora arrivare', async () => {
   apri('/rose/1')
-  expect(await screen.findByText('−10')).toBeTruthy()
-  const dettaglio = screen.getByText('Saldo crediti').closest('details')!
+  expect(await screen.findByText('Rosa 1220, crediti −5')).toBeTruthy()
+  expect(screen.getByText('previsto 1229')).toBeTruthy()
+  expect(screen.getByText('Crediti sotto zero')).toBeTruthy()
+  const dettaglio = screen.getByText('Budget').closest('details')!
   dettaglio.open = true
   fireEvent(dettaglio, new Event('toggle'))
-  expect(await screen.findByText('28/08/2026 · X-1')).toBeTruthy()
-  expect(screen.getByText('−12')).toBeTruthy()
-  expect(screen.getByText('+2')).toBeTruthy()
+  const trattative = (await screen.findByText('Trattative')).closest('details')!
+  expect(trattative.textContent).toContain('−12previsto +2')
+  expect(within(trattative).getByText('28/08/2026 · X-1')).toBeTruthy()
+  expect(within(trattative).getByText('01/01/2099 · in arrivo')).toBeTruthy()
+  expect(within(trattative).queryByText('Resto')).toBeNull()
+  expect(within(screen.getByText('Residui').closest('details')!).getByText('Resto')).toBeTruthy()
 })
 
 test('sul computer la rosa è una tabella ordinabile, con i vuoti in fondo', async () => {

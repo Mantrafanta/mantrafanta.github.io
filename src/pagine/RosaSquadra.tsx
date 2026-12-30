@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useUtente } from '../accesso/sessione'
 import { Avviso } from '../componenti/Avviso'
+import { Budget } from '../componenti/Budget'
 import { StatoLettura } from '../componenti/Esito'
 import { Etichette, nomeRuolo, Ruoli } from '../componenti/Giocatore'
 import { Icona } from '../componenti/Icona'
@@ -9,9 +10,8 @@ import { Pagina } from '../componenti/Pagina'
 import { RoseAggiornate } from '../componenti/RoseAggiornate'
 import { scaricaTabella, Tabella, type Colonna } from '../componenti/Tabella'
 import { useDati } from '../dati'
-import { conSegno, dataBreve, dataEstesa, numero } from '../formato'
+import { dataBreve, dataEstesa, numero } from '../formato'
 import {
-  leggiMovimenti,
   leggiRose,
   REPARTI,
   RUOLI,
@@ -105,7 +105,7 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
   return (
     <>
       <Numeri squadra={s} limiti={dati.limiti} />
-      <Saldo squadra={s} stagione={dati.stagione} />
+      <Budget squadra={s} stagione={dati.stagione} />
       <div className="filtri">
         <Filtro nome="Ruolo" valore={ruolo} cambia={setRuolo} voci={RUOLI} mostra={nomeRuolo} />
         <Filtro
@@ -170,43 +170,6 @@ function Numeri({ squadra: s, limiti }: { squadra: Squadra; limiti: Limiti }) {
         </Avviso>
       )}
     </>
-  )
-}
-
-/** Il totale si apre e mostra i movimenti che lo compongono, letti solo quando servono. */
-function Saldo({ squadra, stagione }: { squadra: Squadra; stagione: number }) {
-  const [aperto, setAperto] = useState(false)
-  return (
-    <details className="righe saldo" onToggle={(e) => setAperto(e.currentTarget.open)}>
-      <summary className="riga">
-        <span className="riga-testo">
-          <strong>Saldo crediti</strong>
-          <small>Crediti delle trattative di questa stagione</small>
-        </span>
-        <strong>{conSegno(squadra.saldo)}</strong>
-      </summary>
-      {aperto && <Movimenti squadra={squadra.id} stagione={stagione} />}
-    </details>
-  )
-}
-
-function Movimenti({ squadra, stagione }: { squadra: number; stagione: number }) {
-  const leggi = useCallback(() => leggiMovimenti(squadra, stagione), [squadra, stagione])
-  const { dati, errore, carica } = useDati(leggi)
-  if (!dati) return <StatoLettura errore={errore} carica={carica} />
-  if (dati.length === 0) return <p className="riga">Nessun movimento.</p>
-  return (
-    <ul className="movimenti">
-      {dati.map((m) => (
-        <li key={m.id} className="riga">
-          <span className="riga-testo">
-            {m.descrizione}
-            <small>{[dataBreve(m.data), m.operazione].filter(Boolean).join(' · ')}</small>
-          </span>
-          <strong>{conSegno(m.importo)}</strong>
-        </li>
-      ))}
-    </ul>
   )
 }
 

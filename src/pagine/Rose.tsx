@@ -10,7 +10,7 @@ import { Tabella, type Colonna } from '../componenti/Tabella'
 import { corrisponde, normalizza } from '../cerca'
 import { Ruoli } from '../componenti/Giocatore'
 import { useDati } from '../dati'
-import { conSegno, numero } from '../formato'
+import { numero } from '../formato'
 import { leggiRose, type Squadra } from '../rose'
 import { useSchermoLargo } from '../schermo'
 
@@ -24,7 +24,21 @@ const COLONNE: Colonna<Squadra>[] = [
   { nome: 'Giocatori', valore: (s) => s.rosa.length },
   { nome: 'Portieri', valore: (s) => s.portieri },
   { nome: 'Valore rosa', valore: (s) => s.valore, mostra: (s) => numero(s.valore) },
-  { nome: 'Saldo crediti', valore: (s) => s.saldo, mostra: (s) => conSegno(s.saldo) },
+  {
+    nome: 'Crediti',
+    valore: (s) => s.budget.crediti.attuale,
+    mostra: (s) => numero(s.budget.crediti.attuale),
+  },
+  {
+    nome: 'Budget',
+    valore: (s) => s.budget.totale.attuale,
+    mostra: (s) => numero(s.budget.totale.attuale),
+  },
+  {
+    nome: 'Previsto',
+    valore: (s) => s.budget.totale.previsto,
+    mostra: (s) => numero(s.budget.totale.previsto),
+  },
   {
     nome: 'Limiti',
     valore: (s) => s.fuoriLimite.join('. ') || 'a posto',
@@ -76,8 +90,8 @@ export function Rose() {
                   </small>
                 </span>
                 <span className="riga-numero">
-                  <strong>{numero(s.valore)}</strong>
-                  <small>valore rosa</small>
+                  <strong>{numero(s.budget.totale.attuale)}</strong>
+                  <small>budget</small>
                 </span>
                 <Icona nome="avanti" lato={18} />
               </Link>
