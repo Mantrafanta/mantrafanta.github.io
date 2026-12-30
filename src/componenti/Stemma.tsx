@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useStemmi, type Colori } from '../stemmi'
 
 /** Colori inventati, uno per squadra: fondo, disegno e fascia con le iniziali. */
 const COLORI = [
@@ -13,7 +14,7 @@ const COLORI = [
   ['#f2c230', '#0f3b82', '#0f3b82'],
   ['#d94f87', '#1b1f24', '#1b1f24'],
 ] as const
-const NEUTRI = ['#7c8a82', '#93a099', '#56635b'] as const
+const NEUTRI: Colori = ['#7c8a82', '#93a099', '#56635b']
 
 const DISEGNI = [
   'M8 0h8v60H8zM24 0h8v60h-8zM40 0h8v60h-8z',
@@ -23,7 +24,7 @@ const DISEGNI = [
   'M24 -6 54 16v12L24 6 -6 28V16zM24 30 54 52v12L24 42 -6 64V52z',
 ] as const
 
-const colori = (id: number | undefined) =>
+const colori = (id: number | undefined): Colori =>
   id === undefined ? NEUTRI : COLORI[(id - 1) % COLORI.length]!
 const disegno = (id: number) => DISEGNI[(id - 1) % DISEGNI.length]!
 
@@ -35,12 +36,16 @@ export function iniziali(nome: string) {
   return ((seconda ? prima![0]! + seconda[0]! : prima?.slice(0, 2)) ?? '').toUpperCase()
 }
 
-/** Lo scudetto di una squadra: colori e disegno dipendono solo dal suo numero, quindi non cambiano. */
+/** Lo stemma caricato dalla squadra o, se non c'è, uno scudetto: colori e disegno dipendono dal suo numero. */
 export function Stemma({ id, nome, lato = 36 }: { id: number; nome: string; lato?: number }) {
   const ritaglio = useId()
+  const caricato = useStemmi().stemmi.get(id)
+  if (caricato)
+    // Il nome della squadra è sempre scritto accanto.
+    return <img className="stemma" src={caricato.immagine} width={lato} height={lato} alt="" />
   const [fondo, segno, fascia] = colori(id)
   return (
-    <svg className="stemma" viewBox="0 0 48 56" width={(lato * 48) / 56} height={lato} aria-hidden>
+    <svg className="stemma" viewBox="0 0 48 56" width={lato} height={lato} aria-hidden>
       <clipPath id={ritaglio}>
         <path d="M3 3h42v27c0 12-9 19-21 24C12 49 3 42 3 30z" />
       </clipPath>
@@ -71,7 +76,9 @@ export function Stemmi({ squadre }: { squadre: [id: number, nome: string | undef
 /** La maglia di un giocatore, con i colori della squadra che lo ha in rosa e il suo primo ruolo. */
 export function Maglia({ squadra, testo }: { squadra: number | undefined; testo: string }) {
   const ritaglio = useId()
-  const [fondo, segno, fascia] = colori(squadra)
+  const { stemmi } = useStemmi()
+  const caricato = squadra === undefined ? undefined : stemmi.get(squadra)
+  const [fondo, segno, fascia] = caricato?.colori ?? colori(squadra)
   const sagoma = 'M22 4c3 5 17 5 20 0l15 8-6 14-7-3v35a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V23l-7 3-6-14z'
   return (
     <svg className="maglia" viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">

@@ -1853,6 +1853,17 @@ fieldset.scheda .spunta {
   flex: none;
   overflow: visible;
 }
+.stemma {
+  object-fit: contain;
+}
+.prova-maglia {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  color: var(--campo-secondario);
+  font-size: 0.88rem;
+}
 .stemma-bordo {
   fill: none;
   stroke: light-dark(rgb(20 33 26 / 28%), rgb(255 255 255 / 34%));
@@ -1883,13 +1894,13 @@ fieldset.scheda .spunta {
   flex: none;
 }
 .stemmi .stemma + .stemma {
-  margin: 10px 0 -10px -9px;
+  margin: 10px 0 -10px -13px;
 }
 .riga .stemmi {
   margin-bottom: 10px;
 }
 .testata .stemmi .stemma {
-  width: 46px;
+  width: 54px;
   height: 54px;
 }
 .testata .stemmi {
