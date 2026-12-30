@@ -1,0 +1,157 @@
+import { useCallback, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { useUtente } from '../accesso/sessione'
+import { Avviso } from '../componenti/Avviso'
+import { Campo } from '../componenti/Campo'
+import { MostraEsito, StatoLettura } from '../componenti/Esito'
+import { EtichettaDichiarazione } from '../componenti/EtichettaStato'
+import { Icona } from '../componenti/Icona'
+import { Pagina } from '../componenti/Pagina'
+import { RiepilogoDichiarazione } from '../componenti/RiepilogoDichiarazione'
+import { useAzione, useDati } from '../dati'
+import {
+  approvaRichiesta,
+  leggiRichiesta,
+  respingiRichiesta,
+  riapriRichiesta,
+  titoloRichiesta,
+  type DatiRichiesta,
+} from '../dichiarazioni'
+import { dataOra } from '../formato'
+import { oggi } from '../prestiti'
+
+/** Una richiesta di una squadra: la leggono chi l'ha inviata e il Triumvirato, tutti dopo l'approvazione. */
+export function Richiesta() {
+  const id = Number(useParams().richiesta)
+  const leggi = useCallback(() => leggiRichiesta(id), [id])
+  const { dati, errore, carica } = useDati(leggi)
+  const { triumvirato } = useUtente()
+  const inCoda = triumvirato && dati?.richiesta.stato !== 'approvata'
+  return (
+    <>
+      <Link className="indietro" to={inCoda ? '/altro/approvazioni' : '/altro/contratti'}>
+        <Icona nome="indietro" lato={18} /> {inCoda ? 'Approvazioni' : 'Contratti e conferme'}
+      </Link>
+      <Pagina titolo={dati ? titoloRichiesta(dati.richiesta) : 'Richiesta'}>
+        {dati === undefined ? (
+          <StatoLettura errore={errore} carica={carica} />
+        ) : dati === null || dati.richiesta.stato === 'bozza' ? (
+          <div className="scheda">Questa richiesta non c’è, oppure è tornata una bozza.</div>
+        ) : (
+          <Contenuto key={id} dati={dati} carica={carica} />
+        )}
+      </Pagina>
+    </>
+  )
+}
+
+function Contenuto({ dati, carica }: { dati: DatiRichiesta; carica: () => Promise<unknown> }) {
+  const d = dati.richiesta
+  const { squadra, triumvirato } = useUtente()
+  const mia = squadra?.id === d.squadra
+  const riapribile =
+    d.tipo === 'estiva' && d.stato === 'approvata' && (dati.stagione?.asta_il ?? '') >= oggi()
+  return (
+    <>
+      <p className="sottotitolo">
+        {dati.squadra} <EtichettaDichiarazione stato={d.stato} />
+      </p>
+      <p className="nota">
+        Stagione {dati.stagione?.nome ?? d.stagione}. Inviata da {d.autore} il{' '}
+        {dataOra(d.inviata_il!)}.
+      </p>
+      {d.stato === 'respinta' && (
+        <Avviso tono="errore" titolo="Respinta">
+          {d.motivo}
+        </Avviso>
+      )}
+      <RiepilogoDichiarazione
+        giocatori={d.giocatori}
+        obiettivo={d.obiettivo}
+        regole={dati.regole}
+      />
+      {triumvirato && d.stato === 'inviata' && dati.daVerificare.length > 0 && (
+        <Avviso titolo="Età da verificare">
+          {dati.daVerificare.join(', ')}: manca la data di nascita, controlla che sia un U21.
+        </Avviso>
+      )}
+      {triumvirato &&
+        (d.stato === 'inviata' || riapribile) &&
+        (mia ? (
+          <Avviso tono="info" titolo="Non puoi deciderla tu">
+            È della tua squadra: serve un altro membro del Triumvirato.
+          </Avviso>
+        ) : (
+          <Decisione id={d.id} inviata={d.stato === 'inviata'} carica={carica} />
+        ))}
+    </>
+  )
+}
+
+/** Approva o respingi una richiesta inviata; riapri una dichiarazione già approvata. */
+function Decisione(p: { id: number; inviata: boolean; carica: () => Promise<unknown> }) {
+  const [scrive, setScrive] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const { attesa, esito, esegui } = useAzione(p.carica)
+  const no = p.inviata ? 'Respingi' : 'Riapri'
+  if (scrive)
+    return (
+      <form
+        className="scheda conferma"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault()
+          void esegui(async () => {
+            await (p.inviata ? respingiRichiesta : riapriRichiesta)(p.id, motivo)
+            setScrive(false)
+            setMotivo('')
+            return {}
+          })
+        }}
+      >
+        <Campo
+          etichetta={p.inviata ? 'Perché la respingi?' : 'Perché la riapri?'}
+          nota={
+            p.inviata
+              ? 'Lo legge la squadra che l’ha inviata.'
+              : 'Torna una bozza della squadra e i suoi crediti si annullano.'
+          }
+          required
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+        />
+        <MostraEsito esito={esito} />
+        <div className="azioni">
+          <button className="pulsante" disabled={attesa || !motivo.trim()}>
+            Sì, {no.toLowerCase()}
+          </button>
+          <button type="button" className="pulsante secondario" onClick={() => setScrive(false)}>
+            Annulla
+          </button>
+        </div>
+      </form>
+    )
+  return (
+    <div className="conferma">
+      <MostraEsito esito={esito} />
+      <div className="azioni">
+        {p.inviata && (
+          <button
+            className="pulsante"
+            disabled={attesa}
+            onClick={() =>
+              void esegui(async () => {
+                await approvaRichiesta(p.id)
+                return {}
+              })
+            }
+          >
+            Approva
+          </button>
+        )}
+        <button className="pulsante secondario" disabled={attesa} onClick={() => setScrive(true)}>
+          {no}
+        </button>
+      </div>
+    </div>
+  )
+}

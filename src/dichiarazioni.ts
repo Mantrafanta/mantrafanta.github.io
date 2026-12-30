@@ -6,8 +6,10 @@ import { supabase } from './supabase'
 export type StatoDichiarazione = 'bozza' | 'inviata' | 'approvata' | 'respinta' | 'annullata'
 /** Perché un giocatore resta; i contratti in corso si aggiungono da soli all'invio. */
 export type Come = 'contratto' | 'conferma' | 'estivo' | 'u21'
+export type TipoRichiesta = 'estiva' | 'svincolo' | 'contratto' | 'clausole'
 export type Dichiarazione = {
   id: number
+  tipo: TipoRichiesta
   squadra: number
   stagione: number
   stato: StatoDichiarazione
@@ -15,6 +17,7 @@ export type Dichiarazione = {
   obiettivo: number | null
   inviata_il: string | null
   motivo: string | null
+  autore: string
   giocatori: { giocatore: number; nome: string; come: Come; importo: number | null }[]
 }
 /** Chi sarà della squadra il giorno dell'asta, e a che titolo può restare. */
@@ -37,12 +40,14 @@ export type Candidato = {
 }
 
 const COLONNE =
-  'id, squadra, stagione, stato, obiettivo, inviata_il, motivo, giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
-type Letta = Omit<Dichiarazione, 'giocatori'> & {
+  'id, tipo, squadra, stagione, stato, obiettivo, inviata_il, motivo, chi:utenti!dichiarazioni_autore_fkey(nome), giocatori:dichiarazioni_giocatori(giocatore, come, importo, dati:giocatori(nome))'
+type Letta = Omit<Dichiarazione, 'giocatori' | 'autore'> & {
+  chi: { nome: string }
   giocatori: (Omit<Dichiarazione['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
 }
-const pulisci = (d: Letta): Dichiarazione => ({
+const pulisci = ({ chi, ...d }: Letta): Dichiarazione => ({
   ...d,
+  autore: chi.nome,
   giocatori: d.giocatori
     .map(({ dati, ...g }) => ({ ...g, nome: dati.nome }))
     .toSorted((a, b) => a.nome.localeCompare(b.nome, 'it')),
@@ -101,6 +106,88 @@ export async function leggiEstiva(squadra: number): Promise<DatiEstiva | null> {
     dichiarazione: dichiarazione.data && pulisci(dichiarazione.data),
   }
 }
+
+/** Le richieste inviate, dalla più vecchia, per la coda del Triumvirato. */
+export async function leggiInviate() {
+  const { data, error } = await supabase
+    .from('dichiarazioni')
+    .select(COLONNE)
+    .eq('stato', 'inviata')
+    .order('inviata_il')
+    .overrideTypes<Letta[], { merge: false }>()
+  if (error) throw new Error(spiega(error))
+  return data.map(pulisci)
+}
+
+/** Le dichiarazioni estive approvate più recenti: sono pubbliche. */
+export async function leggiApprovate() {
+  const { data, error } = await supabase
+    .from('dichiarazioni')
+    .select(COLONNE)
+    .eq('tipo', 'estiva')
+    .eq('stato', 'approvata')
+    .order('stagione', { ascending: false })
+    .order('squadra')
+    .overrideTypes<Letta[], { merge: false }>()
+  if (error) throw new Error(spiega(error))
+  return data.filter((d) => d.stagione === data[0]!.stagione).map(pulisci)
+}
+
+export type DatiRichiesta = {
+  richiesta: Dichiarazione
+  squadra: string
+  /** Vuota se la stagione è già chiusa. */
+  stagione: Calendario | undefined
+  regole: Regole
+  /** Nomi degli U21 dichiarati senza data di nascita: l'età la verifica il Triumvirato. */
+  daVerificare: string[]
+}
+/** Una richiesta con quello che serve per leggerla e deciderla; null se non c'è o non si può vedere. */
+export async function leggiRichiesta(id: number): Promise<DatiRichiesta | null> {
+  const { data, error } = await supabase
+    .from('dichiarazioni')
+    .select(COLONNE)
+    .eq('id', id)
+    .maybeSingle()
+    .overrideTypes<Letta, { merge: false }>()
+  if (error) throw new Error(spiega(error))
+  if (!data) return null
+  const richiesta = pulisci(data)
+  const u21 = richiesta.giocatori.filter((g) => g.come === 'u21').map((g) => g.giocatore)
+  const [squadra, calendario, regole, senzaData] = await Promise.all([
+    supabase.from('squadre').select('nome').eq('id', richiesta.squadra).single(),
+    leggiCalendario(),
+    leggiRegole(richiesta.stagione),
+    supabase.from('giocatori').select('nome').in('id', u21).is('nato_il', null).order('nome'),
+  ])
+  const errore = squadra.error ?? senzaData.error
+  if (errore) throw new Error(spiega(errore))
+  return {
+    richiesta,
+    squadra: squadra.data!.nome as string,
+    stagione: calendario.find((s) => s.anno === richiesta.stagione),
+    regole,
+    daVerificare: senzaData.data!.map((g) => g.nome as string),
+  }
+}
+
+const NOMI: Record<TipoRichiesta, string> = {
+  estiva: 'Dichiarazione estiva',
+  svincolo: 'Svincolo',
+  contratto: 'Contratto nuovo',
+  clausole: 'Clausole rescissorie',
+}
+export const titoloRichiesta = (d: Dichiarazione) =>
+  d.tipo === 'svincolo' || d.tipo === 'contratto'
+    ? `${NOMI[d.tipo]}: ${d.giocatori.map((g) => g.nome).join(', ')}`
+    : NOMI[d.tipo]
+
+export const approvaRichiesta = (id: number) =>
+  chiama('dichiarazione_approva', { p_dichiarazione: id })
+export const respingiRichiesta = (id: number, motivo: string) =>
+  chiama('dichiarazione_respingi', { p_dichiarazione: id, p_motivo: motivo })
+export const riapriRichiesta = (id: number, motivo: string) =>
+  chiama('dichiarazione_riapri', { p_dichiarazione: id, p_motivo: motivo })
 
 export const leggiCandidati = (squadra: number, stagione: number) =>
   chiama<Candidato[]>('dichiarazione_candidati', { p_squadra: squadra, p_stagione: stagione })

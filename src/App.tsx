@@ -15,6 +15,7 @@ import { NuovaTrattativa } from './pagine/NuovaTrattativa'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
+import { Richiesta } from './pagine/Richiesta'
 import { Rose } from './pagine/Rose'
 import { Scadenzario } from './pagine/Scadenzario'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
@@ -51,6 +52,7 @@ export function App() {
           <Route path="altro/dichiarazione" element={<DichiarazioneEstiva />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
+          <Route path="altro/richieste/:richiesta" element={<Richiesta />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />
           <Route path="altro/sessioni" element={<Sessioni />} />
           <Route path="altro/utenti" element={<Utenti />} />

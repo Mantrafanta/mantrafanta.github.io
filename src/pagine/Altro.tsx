@@ -42,7 +42,7 @@ export function Altro() {
               <Riga
                 icona="fatto"
                 titolo="Approvazioni"
-                nota="Le trattative che aspettano il Triumvirato"
+                nota="Trattative e richieste che aspettano il Triumvirato"
                 a="/altro/approvazioni"
               />
               <Riga

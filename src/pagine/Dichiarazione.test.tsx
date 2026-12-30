@@ -56,6 +56,8 @@ const CANDIDATI = [
 ]
 const dichiarazione = (altro: object = {}) => ({
   id: 9,
+  tipo: 'estiva',
+  chi: { nome: 'Marta' },
   squadra: 1,
   stagione: 2090,
   stato: 'bozza',
