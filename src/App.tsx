@@ -33,6 +33,7 @@ import { Scadenzario } from './pagine/Scadenzario'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
 import { Stagione } from './pagine/Stagione'
 import { Sessioni } from './pagine/Sessioni'
+import { Simulatore } from './pagine/Simulatore'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
 
@@ -52,6 +53,7 @@ export function App() {
           <Route path="mercato/nuova" element={<NuovaTrattativa />} />
           <Route path="mercato/bozza/:bozza" element={<Bozza />} />
           <Route path="bilanci" element={<Bilanci />} />
+          <Route path="bilanci/simulatore" element={<Simulatore />} />
           <Route path="bilanci/:squadra" element={<BilancioSquadra />} />
           <Route path="avvisi" element={<Avvisi />} />
           <Route path="altro" element={<Altro />} />

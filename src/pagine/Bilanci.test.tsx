@@ -102,7 +102,7 @@ const apri = (indirizzo: string) =>
 test('prima di gennaio non inventa niente: né crediti né NBA né FPF', async () => {
   leggi.mockResolvedValue(dati(squadra({}), squadra({ id: 2, nome: 'Real Prova' })))
   apri('/bilanci')
-  const righe = await screen.findAllByRole('link')
+  const righe = await screen.findAllByRole('link', { name: /Rosa/ })
   expect(righe[0]!.textContent).toContain('Real Prova')
   expect(righe[0]!.textContent).toContain('NBA da confermare')
   expect(righe[0]!.textContent).not.toContain('FPF')

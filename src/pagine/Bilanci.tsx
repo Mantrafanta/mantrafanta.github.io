@@ -12,9 +12,15 @@ import { conSegno, dataEstesa, numero } from '../formato'
 import { useSchermoLargo } from '../schermo'
 
 export function Bilanci() {
+  const { squadra } = useUtente()
   const { dati, errore, carica } = useDati(leggiBilanci)
   return (
     <Pagina titolo="Bilanci">
+      {squadra && (
+        <Link className="pulsante largo simula" to="/bilanci/simulatore">
+          Apri il simulatore
+        </Link>
+      )}
       {dati ? <Lega dati={dati} /> : <StatoLettura errore={errore} carica={carica} />}
     </Pagina>
   )
