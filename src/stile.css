@@ -995,3 +995,46 @@ fieldset.scheda .spunta {
     font-weight: 700;
   }
 }
+
+/* Simulatore: sul telefono il risultato viene prima delle scelte, sul computer resta a destra */
+.simula {
+  margin-bottom: 16px;
+}
+@media (min-width: 900px) {
+  .simula {
+    width: auto !important;
+  }
+  .simulazione {
+    order: 2;
+  }
+}
+
+.scelta-breve {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 47%;
+  max-width: 190px;
+}
+.scelta-breve select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid #b9c5bd;
+  border-radius: 10px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+  font-size: 1rem;
+}
+.scelta-breve select[data-attivo] {
+  border-color: var(--principale);
+  background: var(--principale-chiaro);
+  color: var(--principale);
+  font-weight: 700;
+}
+@media (min-width: 900px) {
+  .solo-telefono {
+    display: none;
+  }
+}
