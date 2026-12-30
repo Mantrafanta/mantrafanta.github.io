@@ -32,3 +32,7 @@ export function dove(a: Avvisato, squadra: number | undefined) {
   const d = DOVE[a.cosa]!
   return a.id ? { ...d, a: `${d.a}/${a.id}` } : d
 }
+
+/** Ciò che aspetta Triumvirato e admin, non la propria squadra. */
+export const diGestione = (a: Avvisato) =>
+  ['approvazioni', 'condizioni', 'stagione'].includes(a.cosa)
