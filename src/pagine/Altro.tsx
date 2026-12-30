@@ -38,15 +38,11 @@ export function Altro() {
           }
           a="/altro/clausole"
         />
-        {(squadra || admin) && (
+        {squadra && (
           <Riga
             icona="maglia"
             titolo="Stemma"
-            nota={
-              admin
-                ? 'Carica il tuo o quello di un’altra squadra'
-                : 'Carica quello della tua squadra'
-            }
+            nota="Carica quello della tua squadra"
             a="/altro/stemma"
           />
         )}
