@@ -4,11 +4,13 @@ import { Struttura } from './componenti/Struttura'
 import { Altro } from './pagine/Altro'
 import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
+import { Mercato } from './pagine/Mercato'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
 import { RosaSquadra } from './pagine/RosaSquadra'
 import { Rose } from './pagine/Rose'
 import { SchedaGiocatore } from './pagine/SchedaGiocatore'
+import { Sessioni } from './pagine/Sessioni'
 import { SoloConAccesso } from './pagine/SoloConAccesso'
 import { Utenti } from './pagine/Utenti'
 
@@ -22,14 +24,7 @@ export function App() {
           <Route path="rose" element={<Rose />} />
           <Route path="rose/:squadra" element={<RosaSquadra />} />
           <Route path="rose/giocatore/:giocatore" element={<SchedaGiocatore />} />
-          <Route
-            path="mercato"
-            element={
-              <Pagina titolo="Mercato">
-                <InArrivo>Le trattative della Lega e le nuove proposte.</InArrivo>
-              </Pagina>
-            }
-          />
+          <Route path="mercato" element={<Mercato />} />
           <Route
             path="bilanci"
             element={
@@ -41,6 +36,7 @@ export function App() {
           <Route path="altro" element={<Altro />} />
           <Route path="altro/importazione" element={<Importazione />} />
           <Route path="altro/parametri" element={<Parametri />} />
+          <Route path="altro/sessioni" element={<Sessioni />} />
           <Route path="altro/utenti" element={<Utenti />} />
           <Route
             path="*"

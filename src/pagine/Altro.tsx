@@ -5,7 +5,7 @@ import { giaInstallata, useInstallazione } from '../installazione'
 import { supabase } from '../supabase'
 
 export function Altro() {
-  const { admin } = useUtente()
+  const { admin, triumvirato } = useUtente()
   return (
     <Pagina titolo="Altro">
       <Sezione titolo="La mia squadra">
@@ -25,26 +25,38 @@ export function Altro() {
           a="https://leghe.fantacalcio.it/mantrafanta"
         />
       </Sezione>
-      {admin && (
+      {(admin || triumvirato) && (
         <Sezione titolo="Gestione">
-          <Riga
-            icona="persone"
-            titolo="Utenti e ruoli"
-            nota="Inviti, ruoli e sospensioni"
-            a="/altro/utenti"
-          />
-          <Riga
-            icona="regola"
-            titolo="Parametri"
-            nota="Importi, limiti e nomi delle squadre"
-            a="/altro/parametri"
-          />
-          <Riga
-            icona="file"
-            titolo="Importazione file"
-            nota="Lista calciatori, rose e classifica"
-            a="/altro/importazione"
-          />
+          {triumvirato && (
+            <Riga
+              icona="scambio"
+              titolo="Sessioni di mercato"
+              nota="Apertura e chiusura, con le date"
+              a="/altro/sessioni"
+            />
+          )}
+          {admin && (
+            <>
+              <Riga
+                icona="persone"
+                titolo="Utenti e ruoli"
+                nota="Inviti, ruoli e sospensioni"
+                a="/altro/utenti"
+              />
+              <Riga
+                icona="regola"
+                titolo="Parametri"
+                nota="Importi, limiti e nomi delle squadre"
+                a="/altro/parametri"
+              />
+              <Riga
+                icona="file"
+                titolo="Importazione file"
+                nota="Lista calciatori, rose e classifica"
+                a="/altro/importazione"
+              />
+            </>
+          )}
         </Sezione>
       )}
       {!giaInstallata() && <Installazione />}
