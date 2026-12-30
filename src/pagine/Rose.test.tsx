@@ -17,6 +17,7 @@ vi.mock('../supabase', () => {
       order: () => r,
       eq: () => r,
       in: () => r,
+      gt: () => r,
       single: () => r,
       maybeSingle: () =>
         Promise.resolve({
@@ -83,6 +84,7 @@ beforeEach(() => {
       { stagione: 2026, chiave: 'conferma_percento', valore: 200 },
       { stagione: 2026, chiave: 'svincolo_percento', valore: 50 },
     ],
+    trattative: [],
     movimenti: [
       {
         id: 1,
@@ -221,6 +223,42 @@ test('sul computer la rosa è una tabella ordinabile, con i vuoti in fondo', asy
   expect(nomi()).toEqual(['Rossi', 'Verdi'])
   fireEvent.click(within(tabella).getByRole('button', { name: 'FVM' }))
   expect(nomi()).toEqual(['Rossi', 'Verdi'])
+})
+
+test('la rosa prevista mostra chi arriva e chi parte, e apre la trattativa', async () => {
+  tabelle.trattative = [
+    {
+      id: 5,
+      proponente: 1,
+      altra: 2,
+      effetto_il: '2099-08-28',
+      giocatori: [
+        { giocatore: 12, da: 1, prestito_al: null },
+        { giocatore: 21, da: 2, prestito_al: null },
+      ],
+    },
+  ]
+  apri('/rose/1')
+  const riga = async (nome: string) => (await screen.findByText(nome)).closest('a')!
+  expect((await riga('Neri')).textContent).toContain('A Real Prova dal 28 agosto 2099In partenza')
+  expect((await riga('Neri')).getAttribute('href')).toBe('/rose/giocatore/12')
+  expect(screen.queryByText('Verdi')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Prevista' }))
+  expect(screen.getByText(/concluse: 1 in arrivo, 1 in partenza\./)).toBeTruthy()
+  expect((await riga('Verdi')).textContent).toContain('Da Real Prova dal 28 agosto 2099In arrivo')
+  expect((await riga('Verdi')).getAttribute('href')).toBe('/mercato/5')
+  expect((await riga('Neri')).getAttribute('href')).toBe('/mercato/5')
+  expect((await riga('Bianchi')).getAttribute('href')).toBe('/rose/giocatore/11')
+  // Senza Neri manca il portiere: i limiti sono quelli della rosa che ci sarà.
+  expect(screen.getByText('0 portieri, il minimo è 1')).toBeTruthy()
+  scegli('Stato', 'In arrivo')
+  expect(screen.queryByText('Neri')).toBeNull()
+})
+
+test('senza trattative in attesa la rosa prevista è quella di oggi', async () => {
+  apri('/rose/1?vista=prevista')
+  expect(await screen.findByText(/è uguale a quella di oggi/)).toBeTruthy()
+  expect(screen.getByText('2/3')).toBeTruthy()
 })
 
 test('una squadra che non esiste lo dice', async () => {

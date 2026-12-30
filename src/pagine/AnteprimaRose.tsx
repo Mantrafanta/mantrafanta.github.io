@@ -106,11 +106,11 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
           <h2>Da registrare a parte</h2>
           <p className="nota-pagina">
             Trattative, svincoli e altri prestiti non si salvano da questo file: le rose dell'app
-            restano come sono.
+            restano come sono. Se la trattativa è già registrata, la trovi collegata.
           </p>
           <ul className="righe">
             {altrove.map((d) => (
-              <Giocatore key={d.chiave} nome={d.nome} nota={d.nota} />
+              <Giocatore key={d.chiave} nome={d.nome} nota={d.nota} trattativa={d.trattativa} />
             ))}
           </ul>
         </section>

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { InApp } from './lista'
 import type { SquadraNelFile } from './riconosci'
-import { confrontaRose, type Proprieta } from './rose'
+import { confrontaRose, type Proprieta, type Registrata } from './rose'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 
@@ -35,8 +35,12 @@ const file = (uno: Righe, due: Righe = [], tre: Righe = []): SquadraNelFile[] =>
     nome,
     giocatori: r.map(([n, costo]) => ({ id: null, nome: n, costo })),
   }))
-const confronta = (f: SquadraNelFile[], rose: Proprieta[], risposte: Record<string, number> = {}) =>
-  confrontaRose(f, { noti, squadre, rose }, risposte)
+const confronta = (
+  f: SquadraNelFile[],
+  rose: Proprieta[],
+  risposte: Record<string, number> = {},
+  registrate: Registrata[] = [],
+) => confrontaRose(f, { noti, squadre, rose, registrate }, risposte)
 
 test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto', () => {
   const rose = [di(1, 1, 10), di(3, 1, 7, 2)]
@@ -151,5 +155,65 @@ test('squadre e giocatori sconosciuti fermano il caricamento', () => {
     'Quarta: squadra non riconosciuta. Aggiungi il nome in Parametri',
     'Tre non è nel file',
     "Mai Visto (Uno) non è nell'app: carica prima la lista calciatori",
+  ])
+})
+
+test('la differenza spiegata da una trattativa registrata la collega', () => {
+  const con = (x: Partial<Registrata>, prestito_al: string | null = null, da = 1) => [
+    {
+      id: 7,
+      proponente: 1,
+      altra: 2,
+      stato: 'approvata',
+      effetto_il: '2020-01-01',
+      giocatori: [{ giocatore: 1, da, prestito_al }],
+      ...x,
+    } as Registrata,
+  ]
+  const passato = file([], [['Rossi', 10]])
+  const nota = (f: SquadraNelFile[], rose: Proprieta[], r: Registrata[]) =>
+    confronta(f, rose, {}, r).altrove
+  const mio = [di(1, 1, 10)]
+  expect(nota(passato, mio, con({ effetto_il: '2099-08-28' }))).toEqual([
+    {
+      chiave: 'passa:1:2',
+      nome: 'Rossi',
+      nota: 'Passa a Due dal 28 agosto 2099: trattativa conclusa',
+      trattativa: 7,
+    },
+  ])
+  expect(nota(passato, mio, con({ stato: 'proposta' }))).toMatchObject([
+    { nota: 'Passa a Due con una trattativa ancora da approvare', trattativa: 7 },
+  ])
+  expect(nota(passato, mio, con({}, '2020-06-30'))).toMatchObject([
+    { nota: 'Il prestito a Due è finito il 30 giugno 2020: controlla se Leghe è aggiornato' },
+  ])
+  // Nell'app è già passato, nel file no.
+  expect(nota(passato, mio, con({}, null, 2))).toMatchObject([
+    { nota: "Nell'app è arrivato da Due: controlla se Leghe è aggiornato", trattativa: 7 },
+  ])
+  // Una trattativa con un'altra squadra, o già superata, non spiega niente.
+  for (const r of [con({ altra: 3 }), con({})])
+    expect(nota(passato, mio, r)[0]!.trattativa).toBeUndefined()
+})
+
+test('un prestito già in una trattativa non si propone una seconda volta', () => {
+  const f = file([['Rossi', 10]], [['Rossi', 0]])
+  const trattativa = (id: number, da: number, prestito_al: string | null): Registrata => ({
+    id,
+    proponente: 1,
+    altra: 2,
+    stato: 'approvata',
+    effetto_il: da === 1 ? '2099-01-01' : '2020-01-01',
+    giocatori: [{ giocatore: 1, da, prestito_al }],
+  })
+  const noto = confronta(f, [di(1, 1, 10)], {}, [trattativa(7, 1, '2099-06-30')])
+  expect(noto.casi).toEqual([])
+  expect(noto.altrove).toMatchObject([
+    { nota: 'In prestito a Due dal 1 gennaio 2099: trattativa conclusa', trattativa: 7 },
+  ])
+  // Comprato da Due e poi lasciato lì in prestito: la vendita da sola non lo dice.
+  expect(confronta(f, [di(1, 1, 10)], {}, [trattativa(8, 2, null)]).casi).toMatchObject([
+    { tipo: 'prestito' },
   ])
 })

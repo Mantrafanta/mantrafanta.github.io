@@ -11,7 +11,7 @@ vi.mock('../supabase', () => {
   const lettura = (tabella: string) => {
     const risposta = Promise.resolve({ data: tabelle[tabella], error: null })
     const q: Record<string, unknown> = { then: risposta.then.bind(risposta) }
-    for (const f of ['select', 'order', 'range', 'eq', 'is', 'limit', 'overrideTypes'])
+    for (const f of ['select', 'order', 'range', 'eq', 'is', 'in', 'limit', 'overrideTypes'])
       q[f] = () => q
     return q
   }
@@ -31,6 +31,7 @@ beforeEach(() => {
   }))
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
   tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
+  tabelle.trattative = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)
