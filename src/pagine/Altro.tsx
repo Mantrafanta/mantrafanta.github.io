@@ -29,7 +29,12 @@ export function Altro() {
           nota="Condizioni, prestiti e contratti in scadenza"
           a="/altro/scadenzario"
         />
-        <Riga icona="euro" titolo="Cassa in euro" />
+        <Riga
+          icona="euro"
+          titolo="Cassa in euro"
+          nota="Quote, versamenti e premi di ogni squadra"
+          a="/altro/cassa"
+        />
         <Riga icona="menu" titolo="Registro" />
         <Riga icona="file" titolo="Regolamento" />
         <Riga
