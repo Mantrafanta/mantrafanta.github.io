@@ -14,6 +14,7 @@ import { Home } from './pagine/Home'
 import { Importazione } from './pagine/Importazione'
 import { Mercato } from './pagine/Mercato'
 import { SessioneMercato } from './pagine/SessioneMercato'
+import { Nba } from './pagine/Nba'
 import { NuovaTrattativa } from './pagine/NuovaTrattativa'
 import { Parametri } from './pagine/Parametri'
 import { PrimoAccesso } from './pagine/PrimoAccesso'
@@ -57,6 +58,7 @@ export function App() {
           <Route path="altro/dati-leghe" element={<DatiLeghe />} />
           <Route path="altro/dichiarazione" element={<DichiarazioneEstiva />} />
           <Route path="altro/importazione" element={<Importazione />} />
+          <Route path="altro/nba" element={<Nba />} />
           <Route path="altro/parametri" element={<Parametri />} />
           <Route path="altro/richieste/:richiesta" element={<Richiesta />} />
           <Route path="altro/scadenzario" element={<Scadenzario />} />

@@ -55,6 +55,12 @@ export function Altro() {
                 nota="Apertura e chiusura, asta e dichiarazioni"
                 a="/altro/sessioni"
               />
+              <Riga
+                icona="grafico"
+                titolo="NBA"
+                nota="A giugno riporta la Lega a 7.000"
+                a="/altro/nba"
+              />
             </>
           )}
           {admin && (
