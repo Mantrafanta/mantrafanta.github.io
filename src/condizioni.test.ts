@@ -9,6 +9,8 @@ const vuota: Condizione = {
   massimo: null,
   scadenza: '2027-01-31',
   testo: null,
+  dal: null,
+  fino_al: null,
 }
 
 test('i cinque esempi delle specifiche si leggono in una riga', () => {
@@ -29,5 +31,9 @@ test('il dettaglio dice di chi, quando e chi paga', () => {
     dettaglioCondizione({ ...vuota, ...c }, [{ giocatore: 11, nome: 'Verdi' }], () => 'Real Prova')
   expect(d({ giocatore: 11 })).toBe('Verdi, il 31 gennaio 2027, paga Real Prova')
   expect(d({ tipo: 'soglia' })).toBe('entro il 31 gennaio 2027, paga Real Prova')
+  expect(d({ tipo: 'riscatto' })).toBe('entro il 31 gennaio 2027, spetta a Real Prova')
+  expect(d({ tipo: 'recompra', scadenza: null })).toBe(
+    'entro una settimana prima dell’asta principale, spetta a Real Prova',
+  )
   expect(d({ tipo: 'libera', paga: null, scadenza: null })).toBe('')
 })

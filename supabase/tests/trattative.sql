@@ -71,7 +71,7 @@ select pg_temp.salva(pg_temp.g(900002, 'Uno'));
 select throws_ok($$ select public.trattativa_proponi(pg_temp.t()) $$,
   'Giocatore 2 non è più di Squadra Uno: toglilo dalla trattativa', 'si cede solo chi si possiede');
 select pg_temp.salva(pg_temp.g(900003, 'Uno'));
-select throws_ok($$ select public.trattativa_proponi(pg_temp.t()) $$, 'Giocatore 3 è in prestito: per ora non si può scambiare');
+select throws_ok($$ select public.trattativa_proponi(pg_temp.t()) $$, 'Giocatore 3 è in prestito: si può scambiare solo quando torna');
 
 select pg_temp.salva(pg_temp.g(900001, 'Uno') || pg_temp.g(900002, 'Due'));
 select lives_ok($$ select public.trattativa_proponi(pg_temp.t()) $$, 'una trattativa completa si propone');

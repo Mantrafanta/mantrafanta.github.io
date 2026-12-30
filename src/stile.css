@@ -832,3 +832,25 @@ fieldset.scheda .affiancati {
 a.pulsante.largo {
   justify-content: center;
 }
+
+/* Sotto un giocatore scambiato: definitivo o in prestito */
+.passaggio {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.passaggio > * {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid #b9c5bd;
+  border-radius: 10px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+}
+/* Pulsanti dentro una voce di elenco */
+.righe > li > .conferma {
+  padding-bottom: 14px;
+}

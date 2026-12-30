@@ -5,9 +5,11 @@ import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { ElencoCondizioni } from '../componenti/Condizioni'
 import { Correzione, Verifiche } from '../componenti/Decisioni'
+import { Diritti } from '../componenti/Diritti'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
+import { eDiritto } from '../condizioni'
 import { useAzione, useDati } from '../dati'
 import { conSegno, dataEstesa, dataOra, numero } from '../formato'
 import { leggiDettaglio, riassunto, ritira, type DatiDettaglio } from '../trattative'
@@ -46,6 +48,8 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
   const { squadra, triumvirato } = useUtente()
   const mia = squadra?.id === t.proponente
   const coinvolta = mia || squadra?.id === t.altra
+  // Dopo l'approvazione i diritti hanno la loro parte, con lo stato di oggi.
+  const condizioni = t.condizioni.filter((c) => t.stato !== 'approvata' || !eDiritto(c.tipo))
   return (
     <>
       <p className="sottotitolo">
@@ -57,11 +61,12 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
           <Cede dati={dati} squadra={t.altra} crediti={t.crediti_altra} />
         </div>
         <div>
-          {t.condizioni.length > 0 && (
+          {t.stato === 'approvata' && <Diritti dati={dati} carica={carica} />}
+          {condizioni.length > 0 && (
             <section>
               <h2>Condizioni e pagamenti futuri</h2>
               <ElencoCondizioni
-                condizioni={t.condizioni}
+                condizioni={condizioni}
                 giocatori={t.giocatori}
                 squadre={[...dati.squadre].map(([id, nome]) => ({ id, nome }))}
               />
@@ -152,7 +157,11 @@ function Cede(p: { dati: DatiDettaglio; squadra: number; crediti: number }) {
             <Link className="riga" to={`/rose/giocatore/${g.giocatore}`}>
               <span className="riga-testo">
                 <strong>{g.nome}</strong>
-                <small>A titolo definitivo</small>
+                <small>
+                  {g.prestito_al
+                    ? `In prestito fino al ${dataEstesa(g.prestito_al)}`
+                    : 'A titolo definitivo'}
+                </small>
               </span>
               <Icona nome="avanti" lato={18} />
             </Link>
