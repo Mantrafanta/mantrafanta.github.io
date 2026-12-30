@@ -43,6 +43,8 @@ Le tabelle nuove nascono chiuse: ogni modifica che ne crea una attiva le regole 
 
 Dall'app non si scrive mai direttamente nelle tabelle. Ogni modifica passa da una funzione, che per prima cosa chiama `accesso.richiedi_squadra`, `accesso.richiedi_triumvirato` o `accesso.richiedi_admin`.
 
+Ogni tabella di `public` ha il trigger `interno.registra`, che annota da solo autore, data, valori prima e dopo in `interno.registro`. Il registro non si modifica e non si cancella. Una funzione può aggiungere il motivo con `set_config('interno.motivo', '...', true)`. Se una tabella nuova non ha il trigger, le prove falliscono.
+
 ## Accesso
 
 Ci si registra solo con un invito: un link che scade dopo 7 giorni e vale una volta. Chi dimentica la password riceve dall'admin un link nuovo, che dura 2 giorni.
