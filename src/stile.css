@@ -176,6 +176,72 @@ a {
   font-weight: 700;
   cursor: pointer;
 }
+.pulsante:disabled {
+  background: #dde3de;
+  color: #74827a;
+  cursor: default;
+}
+.pulsante.largo {
+  width: 100%;
+}
+.pulsante.secondario {
+  border: 1px solid #b9c5bd;
+  background: var(--bianco);
+  color: var(--testo);
+}
+.campo {
+  margin-bottom: 14px;
+}
+.campo label {
+  display: block;
+  margin: 0 4px 6px;
+  color: var(--secondario);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.campo input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #b9c5bd;
+  border-radius: 12px;
+  background: var(--bianco);
+  color: var(--testo);
+  font: inherit;
+}
+.campo input:read-only {
+  background: var(--neutro-chiaro);
+}
+.campo small,
+.nota {
+  display: block;
+  margin: 6px 4px 0;
+  color: var(--secondario);
+  font-size: 0.8rem;
+}
+.nota {
+  text-align: center;
+}
+
+/* Schermate prima dell'accesso */
+.fuori {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: calc(12vh + env(safe-area-inset-top)) 16px 32px;
+}
+.fuori h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  text-align: center;
+}
+.marchio-fuori {
+  color: var(--principale);
+  font-weight: 700;
+  text-align: center;
+}
 .avviso {
   display: flex;
   gap: 10px;

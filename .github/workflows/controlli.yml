@@ -46,9 +46,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Crea da zero un database temporaneo
+      - name: Avvia un Supabase temporaneo, da zero
         run: npm run db:avvia
       - run: npm run db:prove
+      - run: npm run db:prove-accesso
 
   segreti:
     name: Segreti e dati riservati
