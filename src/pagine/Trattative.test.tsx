@@ -633,7 +633,8 @@ test('lo scadenzario mette in cima le condizioni passate e filtra per squadra e 
   fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'condizioni' } })
   fireEvent.click(screen.getByText('Verdi per 12 cr'))
   expect(await screen.findByText('Da controllare il 30 settembre 2026')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Registra un controllo' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Verificata' })).toBeNull()
+  expect(screen.getByText('La risolve il Triumvirato, dopo il controllo.')).toBeTruthy()
 })
 
 test('lo scadenzario ricorda i crediti già decisi, in una riga per le due squadre', async () => {
@@ -655,22 +656,22 @@ test('lo scadenzario ricorda i crediti già decisi, in una riga per le due squad
   expect(premio.getAttribute('href')).toBe('/rose/2')
 })
 
-test('il Triumvirato registra che cosa è successo, con o senza crediti', async () => {
+test('il Triumvirato risolve una condizione, con o senza crediti', async () => {
   tabelle.trattative = [conCondizioni()]
   apri('/mercato/7', TERZA, true)
-  fireEvent.click(await screen.findByRole('button', { name: 'Registra un controllo' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Verificata' }))
   const scrivi = (campo: string, value: string) =>
     fireEvent.change(screen.getByLabelText(campo), { target: { value } })
-  scrivi('Che cosa è successo', '30 presenze')
+  scrivi('Dettagli (facoltativi)', '30 presenze')
   expect(screen.queryByLabelText('Crediti')).toBeNull()
   scrivi('Chi paga', '2')
   scrivi('Crediti', '3')
-  scrivi('C’è altro da controllare?', 'chiudi')
+  scrivi('C’è altro da controllare in questa trattativa?', 'chiudi')
   tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
   tabelle.trattative_esiti = [
     {
       id: 1,
-      testo: '30 presenze',
+      testo: 'Condizione verificata: 30 presenze',
       paga: 2,
       importo: 3,
       ricontrolla_il: null,
@@ -680,16 +681,49 @@ test('il Triumvirato registra che cosa è successo, con o senza crediti', async 
   ]
   premi('Registra')
   expect(await screen.findByText('Real Prova paga 3 cr')).toBeTruthy()
-  expect(screen.getByText('Già controllate, non c’è altro')).toBeTruthy()
+  expect(screen.getByText('Risolte, non c’è altro da controllare')).toBeTruthy()
   expect(chiamate('condizioni_esito')).toEqual([
     {
       p_trattativa: 7,
-      p_testo: '30 presenze',
+      p_testo: 'Condizione verificata: 30 presenze',
       p_paga: 2,
       p_importo: 3,
       p_ricontrolla_il: null,
     },
   ])
+})
+
+test('una condizione si rimanda scegliendo solo il giorno, e una risolta si corregge', async () => {
+  tabelle.trattative = [conCondizioni()]
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Rimanda' }))
+  expect(screen.queryByLabelText('Chi paga')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Prossimo controllo'), { target: { value: '2090-01-31' } })
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
+  premi('Registra')
+  await waitFor(() =>
+    expect(chiamate('condizioni_esito')).toEqual([
+      {
+        p_trattativa: 7,
+        p_testo: 'Controllo rimandato',
+        p_paga: null,
+        p_importo: null,
+        p_ricontrolla_il: '2090-01-31',
+      },
+    ]),
+  )
+  await screen.findByText('Risolte, non c’è altro da controllare')
+  cleanup()
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Correggi l’esito' }))
+  expect(screen.getByRole('button', { name: 'Non verificata' })).toBeTruthy()
+})
+
+test('chi è nel Triumvirato non risolve le condizioni della propria squadra, e sa perché', async () => {
+  tabelle.trattative = [conCondizioni()]
+  apri('/mercato/7', undefined, true)
+  expect(await screen.findByText(/la risolve un altro membro del Triumvirato/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Verificata' })).toBeNull()
 })
 
 test('un allegato lo aprono tutti, ma lo aggiunge chi è coinvolto e lo toglie chi l’ha messo', async () => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { dataEstesa } from '../formato'
 import type { Scambio } from '../trattative'
 import { Campo } from './Campo'
@@ -8,7 +9,8 @@ export function MostraCondizioni({
   condizioni,
   controllo_il,
   condizioni_chiuse,
-}: Condizioni & { condizioni_chiuse?: boolean }) {
+  children,
+}: Condizioni & { condizioni_chiuse?: boolean; children?: ReactNode }) {
   if (!condizioni) return null
   return (
     <section>
@@ -16,11 +18,12 @@ export function MostraCondizioni({
       <div className="scheda">
         <p className="testo-libero">{condizioni}</p>
         {condizioni_chiuse ? (
-          <small>Già controllate, non c’è altro</small>
+          <small>Risolte, non c’è altro da controllare</small>
         ) : (
           controllo_il && <small>Da controllare il {dataEstesa(controllo_il)}</small>
         )}
       </div>
+      {children && <div className="risoluzione">{children}</div>}
     </section>
   )
 }

@@ -6,7 +6,7 @@ import { Avviso } from '../componenti/Avviso'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { MostraCondizioni } from '../componenti/Condizioni'
 import { Correzione, Verifiche } from '../componenti/Decisioni'
-import { Esiti, NuovoEsito } from '../componenti/Esiti'
+import { Esiti, RisolviCondizioni } from '../componenti/Esiti'
 import { EtichettaStato } from '../componenti/EtichettaStato'
 import { Icona } from '../componenti/Icona'
 import { Pagina } from '../componenti/Pagina'
@@ -80,7 +80,21 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
           <Cede dati={dati} squadra={t.altra} crediti={t.crediti_altra} />
         </div>
         <div>
-          <MostraCondizioni {...t} />
+          <MostraCondizioni
+            condizioni={t.condizioni}
+            controllo_il={t.controllo_il}
+            condizioni_chiuse={t.condizioni_chiuse}
+          >
+            {statoMostrato(t) === 'effettiva' && (
+              <RisolviCondizioni
+                key={dati.esiti.length}
+                dati={dati}
+                triumvirato={triumvirato}
+                coinvolta={coinvolta}
+                carica={carica}
+              />
+            )}
+          </MostraCondizioni>
           <Esiti dati={dati} />
           <section>
             <h2>Data di effetto</h2>
@@ -133,9 +147,6 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
         <Verifiche t={t} decide={triumvirato} coinvolta={coinvolta} carica={carica} />
       )}
       {mia && t.stato === 'proposta' && <Ritiro id={t.id} carica={carica} />}
-      {triumvirato && !coinvolta && t.condizioni && statoMostrato(t) === 'effettiva' && (
-        <NuovoEsito key={dati.esiti.length} dati={dati} carica={carica} />
-      )}
       {triumvirato && !coinvolta && t.stato === 'approvata' && (
         <Correzione key={t.crediti_proponente - t.crediti_altra} dati={dati} carica={carica} />
       )}
