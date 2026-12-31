@@ -39,3 +39,7 @@ export const dataOraAnno = (momento: string) =>
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(new Date(momento))
+
+/** Il giorno in Italia di un momento, come 2027-01-31. */
+export const giornoItaliano = (momento: string) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(momento))

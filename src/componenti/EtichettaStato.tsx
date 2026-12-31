@@ -1,17 +1,22 @@
 import type { StatoDichiarazione } from '../dichiarazioni'
 import { statoMostrato, type StatoTrattativa, type Trattativa } from '../trattative'
 
-const TONI: Record<StatoTrattativa | StatoDichiarazione | 'effettiva', string> = {
+const TONI: Record<StatoTrattativa | StatoDichiarazione | 'effettiva' | 'da pagare', string> = {
   bozza: '',
   proposta: 'tono-avviso',
   inviata: 'tono-avviso',
   approvata: 'tono-info',
   effettiva: 'tono-ok',
+  'da pagare': 'tono-avviso',
   respinta: 'tono-errore',
   annullata: '',
 }
 
-export function EtichettaStato({ t }: { t: Pick<Trattativa, 'stato' | 'effetto_il'> }) {
+export function EtichettaStato({
+  t,
+}: {
+  t: Pick<Trattativa, 'stato' | 'effetto_il' | 'da_pagare'>
+}) {
   const stato = statoMostrato(t)
   return <span className={`etichetta ${TONI[stato]}`}>{stato}</span>
 }

@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useAzione } from '../dati'
 import { dataEstesa, dataOra, numero } from '../formato'
 import { dopoGiorni, oggi } from '../prestiti'
-import { registraEsito } from '../scadenze'
-import type { DatiDettaglio } from '../trattative'
+import { registraEsito, segnaPagata } from '../scadenze'
+import { daPagare, type DatiDettaglio, type Esito } from '../trattative'
 import { Campo } from './Campo'
 import { MostraEsito } from './Esito'
 
@@ -20,7 +20,12 @@ export function Esiti({ dati }: { dati: DatiDettaglio }) {
               <strong>{e.testo}</strong>
               {e.importo && (
                 <small>
-                  {dati.squadre.get(e.paga!)} paga {numero(e.importo)} cr
+                  {dati.squadre.get(e.paga!)} paga {numero(e.importo)} cr,{' '}
+                  {e.sostituito
+                    ? 'corretto dopo'
+                    : e.pagato_il
+                      ? `pagati il ${dataEstesa(e.pagato_il)}`
+                      : 'da pagare'}
                 </small>
               )}
               <small>
@@ -37,33 +42,24 @@ export function Esiti({ dati }: { dati: DatiDettaglio }) {
   )
 }
 
-const RISPOSTE = {
-  verificata: { pulsante: 'Verificata', testo: 'Condizione verificata' },
-  mancata: { pulsante: 'Non verificata', testo: 'Condizione non verificata' },
-  rimandata: { pulsante: 'Rimanda', testo: 'Controllo rimandato' },
+type Risposta = 'risolvi' | 'rimanda' | 'correggi'
+const TITOLI = {
+  risolvi: 'Condizione risolta',
+  rimanda: 'Controllo rimandato',
+  correggi: 'Esito corretto',
 }
-type Risposta = keyof typeof RISPOSTE
 
-/** Sotto le condizioni di una trattativa effettiva: il Triumvirato dice com'è andata, gli altri sanno chi decide. */
+/** Sotto le condizioni di una trattativa effettiva: i crediti da pagare e, per il Triumvirato, come si risolvono. */
 export function RisolviCondizioni(p: {
   dati: DatiDettaglio
   triumvirato: boolean
   coinvolta: boolean
   carica: () => Promise<unknown>
 }) {
-  const chiuse = p.dati.trattativa.condizioni_chiuse
+  const { trattativa: t, esiti } = p.dati
   const [risposta, setRisposta] = useState<Risposta>()
-  const [corregge, setCorregge] = useState(false)
-  if (!p.triumvirato || p.coinvolta) {
-    if (chiuse) return null
-    return (
-      <p className="nota">
-        {p.triumvirato
-          ? 'Riguarda la tua squadra: la risolve un altro membro del Triumvirato.'
-          : 'La risolve il Triumvirato, dopo il controllo.'}
-      </p>
-    )
-  }
+  const decide = p.triumvirato && !p.coinvolta
+  const sospesi = esiti.filter(daPagare)
   if (risposta) {
     return (
       <Risoluzione
@@ -74,34 +70,87 @@ export function RisolviCondizioni(p: {
       />
     )
   }
-  if (chiuse && !corregge) {
-    return (
-      <div className="azioni">
-        <button className="pulsante secondario" onClick={() => setCorregge(true)}>
-          Correggi l’esito
-        </button>
-      </div>
-    )
-  }
   return (
     <>
-      <p className="nota">
-        {chiuse
-          ? 'Il nuovo esito si aggiunge a quello di prima. Se i crediti erano sbagliati, registra la differenza.'
-          : 'Com’è andata?'}
-      </p>
-      <div className="azioni">
-        {(Object.keys(RISPOSTE) as Risposta[]).map((r) => (
-          <button
-            key={r}
-            className={r === 'verificata' ? 'pulsante' : 'pulsante secondario'}
-            onClick={() => setRisposta(r)}
-          >
-            {RISPOSTE[r].pulsante}
-          </button>
-        ))}
-      </div>
+      {sospesi.map((e) => (
+        <DaPagare key={e.id} e={e} dati={p.dati} decide={decide} carica={p.carica} />
+      ))}
+      {!decide && (!t.condizioni_chiuse || sospesi.length > 0) && (
+        <p className="nota">
+          {p.triumvirato
+            ? 'Riguarda la tua squadra: se ne occupa un altro membro del Triumvirato.'
+            : 'Se ne occupa il Triumvirato.'}
+        </p>
+      )}
+      {decide && (
+        <div className="azioni">
+          {!t.condizioni_chiuse && (
+            <>
+              <button className="pulsante" onClick={() => setRisposta('risolvi')}>
+                Risolvi
+              </button>
+              <button className="pulsante secondario" onClick={() => setRisposta('rimanda')}>
+                Rimanda
+              </button>
+            </>
+          )}
+          {(t.condizioni_chiuse || sospesi.includes(esiti.at(-1)!)) && (
+            <button className="pulsante secondario" onClick={() => setRisposta('correggi')}>
+              Correggi l’esito
+            </button>
+          )}
+        </div>
+      )}
     </>
+  )
+}
+
+/** I movimenti nascono con la conferma e non si cancellano: per questo si chiede due volte. */
+function DaPagare(p: {
+  e: Esito
+  dati: DatiDettaglio
+  decide: boolean
+  carica: () => Promise<unknown>
+}) {
+  const [chiede, setChiede] = useState(false)
+  const { attesa, esito, esegui } = useAzione(p.carica)
+  const { proponente, altra } = p.dati.trattativa
+  const riceve = p.e.paga === altra ? proponente : altra
+  return (
+    <div className="scheda">
+      <p>
+        <strong>Da pagare:</strong> {p.dati.squadre.get(p.e.paga!)} paga {numero(p.e.importo!)} cr a{' '}
+        {p.dati.squadre.get(riceve)}
+      </p>
+      <MostraEsito esito={esito} />
+      {p.decide && (
+        <div className="azioni">
+          {chiede ? (
+            <>
+              <button
+                className="pulsante"
+                disabled={attesa}
+                onClick={() =>
+                  void esegui(async () => {
+                    await segnaPagata(p.e.id)
+                    return {}
+                  })
+                }
+              >
+                Sì, pagata su Leghe
+              </button>
+              <button className="pulsante secondario" onClick={() => setChiede(false)}>
+                Non ancora
+              </button>
+            </>
+          ) : (
+            <button className="pulsante" onClick={() => setChiede(true)}>
+              Pagata
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -113,14 +162,15 @@ function Risoluzione(p: {
   annulla: () => void
 }) {
   const t = p.dati.trattativa
-  const rimanda = p.risposta === 'rimandata'
+  const rimanda = p.risposta === 'rimanda'
+  const corregge = p.risposta === 'correggi'
   const [dettagli, setDettagli] = useState('')
   const [paga, setPaga] = useState('')
   const [importo, setImporto] = useState('')
   const [dopo, setDopo] = useState(rimanda ? 'data' : '')
   const [ricontrolla, setRicontrolla] = useState('')
   const { attesa, esito, esegui } = useAzione(p.carica)
-  const { testo } = RISPOSTE[p.risposta]
+  const testo = TITOLI[p.risposta]
   return (
     <form
       className="scheda"
@@ -132,12 +182,20 @@ function Risoluzione(p: {
             paga: paga ? Number(paga) : null,
             importo: paga ? Number(importo) : null,
             ricontrolla_il: dopo === 'data' ? ricontrolla : null,
+            corregge,
           })
           return {}
         })
       }}
     >
       <h3>{testo}</h3>
+      {corregge && (
+        <p>
+          {p.dati.esiti.at(-1)?.pagato_il
+            ? 'I crediti di prima sono già pagati: indica solo la differenza.'
+            : 'Prende il posto dell’ultimo esito.'}
+        </p>
+      )}
       <Campo
         etichetta="Dettagli (facoltativi)"
         nota="Restano scritti nella trattativa e, se si spostano crediti, nei movimenti."
@@ -162,7 +220,7 @@ function Risoluzione(p: {
       {paga && (
         <Campo
           etichetta="Crediti"
-          nota="Si spostano oggi."
+          nota="Restano da pagare finché non passano su Leghe."
           type="number"
           inputMode="numeric"
           min={1}

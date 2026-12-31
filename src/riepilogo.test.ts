@@ -18,6 +18,7 @@ const trattativa = (altro: Partial<Trattativa>): Trattativa => ({
   condizioni: null,
   controllo_il: null,
   condizioni_chiuse: false,
+  da_pagare: false,
   ...altro,
 })
 const dati = {

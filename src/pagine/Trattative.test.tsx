@@ -72,6 +72,7 @@ const bozza = (altro: object = {}) => ({
   condizioni: null,
   controllo_il: null,
   condizioni_chiuse: false,
+  da_pagare: false,
   ...altro,
 })
 
@@ -633,8 +634,8 @@ test('lo scadenzario mette in cima le condizioni passate e filtra per squadra e 
   fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'condizioni' } })
   fireEvent.click(screen.getByText('Verdi per 12 cr'))
   expect(await screen.findByText('Da controllare il 30 settembre 2026')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Verificata' })).toBeNull()
-  expect(screen.getByText('La risolve il Triumvirato, dopo il controllo.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Risolvi' })).toBeNull()
+  expect(screen.getByText('Se ne occupa il Triumvirato.')).toBeTruthy()
 })
 
 test('lo scadenzario ricorda i crediti già decisi, in una riga per le due squadre', async () => {
@@ -656,74 +657,103 @@ test('lo scadenzario ricorda i crediti già decisi, in una riga per le due squad
   expect(premio.getAttribute('href')).toBe('/rose/2')
 })
 
-test('il Triumvirato risolve una condizione, con o senza crediti', async () => {
+const esito = (altro: object = {}) => ({
+  id: 4,
+  testo: 'Condizione risolta: 30 presenze',
+  paga: 2,
+  importo: 3,
+  ricontrolla_il: null,
+  pagato_il: null,
+  sostituito: false,
+  quando: '2026-10-01T10:00:00Z',
+  utenti: { nome: 'Elio' },
+  ...altro,
+})
+const scrivi = (campo: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(campo), { target: { value } })
+
+test('una condizione risolta con dei crediti resta da pagare, poi si segna come pagata', async () => {
   tabelle.trattative = [conCondizioni()]
   apri('/mercato/7', TERZA, true)
-  fireEvent.click(await screen.findByRole('button', { name: 'Verificata' }))
-  const scrivi = (campo: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(campo), { target: { value } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Risolvi' }))
   scrivi('Dettagli (facoltativi)', '30 presenze')
   expect(screen.queryByLabelText('Crediti')).toBeNull()
   scrivi('Chi paga', '2')
   scrivi('Crediti', '3')
   scrivi('C’è altro da controllare in questa trattativa?', 'chiudi')
-  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
-  tabelle.trattative_esiti = [
-    {
-      id: 1,
-      testo: 'Condizione verificata: 30 presenze',
-      paga: 2,
-      importo: 3,
-      ricontrolla_il: null,
-      quando: '2026-10-01T10:00:00Z',
-      utenti: { nome: 'Elio' },
-    },
-  ]
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true, da_pagare: true })]
+  tabelle.trattative_esiti = [esito()]
   premi('Registra')
-  expect(await screen.findByText('Real Prova paga 3 cr')).toBeTruthy()
-  expect(screen.getByText('Risolte, non c’è altro da controllare')).toBeTruthy()
+  expect(await screen.findByText('da pagare')).toBeTruthy()
+  expect(screen.getByText('Real Prova paga 3 cr, da pagare')).toBeTruthy()
   expect(chiamate('condizioni_esito')).toEqual([
     {
       p_trattativa: 7,
-      p_testo: 'Condizione verificata: 30 presenze',
+      p_testo: 'Condizione risolta: 30 presenze',
       p_paga: 2,
       p_importo: 3,
       p_ricontrolla_il: null,
+      p_corregge: false,
     },
   ])
+  premi('Pagata')
+  expect(chiamate('condizioni_pagata')).toEqual([])
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
+  tabelle.trattative_esiti = [esito({ pagato_il: '2026-10-02' })]
+  premi('Sì, pagata su Leghe')
+  expect(await screen.findByText('effettiva')).toBeTruthy()
+  expect(screen.getByText('Real Prova paga 3 cr, pagati il 2 ottobre 2026')).toBeTruthy()
+  expect(chiamate('condizioni_pagata')).toEqual([{ p_esito: 4 }])
 })
 
-test('una condizione si rimanda scegliendo solo il giorno, e una risolta si corregge', async () => {
+test('una condizione si rimanda scegliendo solo il giorno', async () => {
   tabelle.trattative = [conCondizioni()]
   apri('/mercato/7', TERZA, true)
   fireEvent.click(await screen.findByRole('button', { name: 'Rimanda' }))
   expect(screen.queryByLabelText('Chi paga')).toBeNull()
-  fireEvent.change(screen.getByLabelText('Prossimo controllo'), { target: { value: '2090-01-31' } })
-  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true })]
+  scrivi('Prossimo controllo', '2090-01-31')
   premi('Registra')
   await waitFor(() =>
-    expect(chiamate('condizioni_esito')).toEqual([
-      {
-        p_trattativa: 7,
-        p_testo: 'Controllo rimandato',
-        p_paga: null,
-        p_importo: null,
-        p_ricontrolla_il: '2090-01-31',
-      },
+    expect(chiamate('condizioni_esito')).toMatchObject([
+      { p_testo: 'Controllo rimandato', p_importo: null, p_ricontrolla_il: '2090-01-31' },
     ]),
   )
-  await screen.findByText('Risolte, non c’è altro da controllare')
-  cleanup()
-  apri('/mercato/7', TERZA, true)
-  fireEvent.click(await screen.findByRole('button', { name: 'Correggi l’esito' }))
-  expect(screen.getByRole('button', { name: 'Non verificata' })).toBeTruthy()
 })
 
-test('chi è nel Triumvirato non risolve le condizioni della propria squadra, e sa perché', async () => {
-  tabelle.trattative = [conCondizioni()]
+test('un esito da pagare si corregge, e quello nuovo prende il suo posto', async () => {
+  tabelle.trattative = [conCondizioni({ condizioni_chiuse: true, da_pagare: true })]
+  tabelle.trattative_esiti = [esito()]
+  apri('/mercato/7', TERZA, true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Correggi l’esito' }))
+  expect(screen.getByText('Prende il posto dell’ultimo esito.')).toBeTruthy()
+  scrivi('C’è altro da controllare in questa trattativa?', 'chiudi')
+  premi('Registra')
+  await waitFor(() =>
+    expect(chiamate('condizioni_esito')).toMatchObject([
+      { p_testo: 'Esito corretto', p_paga: null, p_corregge: true },
+    ]),
+  )
+})
+
+test('chi è nel Triumvirato non decide per la propria squadra, e sa perché', async () => {
+  tabelle.trattative = [conCondizioni({ da_pagare: true })]
+  tabelle.trattative_esiti = [esito()]
   apri('/mercato/7', undefined, true)
-  expect(await screen.findByText(/la risolve un altro membro del Triumvirato/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Verificata' })).toBeNull()
+  expect(await screen.findByText(/se ne occupa un altro membro del Triumvirato/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Risolvi' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Pagata' })).toBeNull()
+})
+
+test('lo scadenzario mette per primi i pagamenti in attesa', async () => {
+  tabelle.trattative = [conCondizioni()]
+  tabelle.trattative_esiti = [{ ...esito(), trattative: conCondizioni() }]
+  apri('/altro/scadenzario', TERZA, true)
+  const riga = (await screen.findByText('Real Prova paga 3 cr a Atletico Esempio')).closest('a')!
+  expect(riga.getAttribute('href')).toBe('/mercato/7')
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Da pagare',
+    'Da controllare',
+  ])
 })
 
 test('un allegato lo aprono tutti, ma lo aggiunge chi è coinvolto e lo toglie chi l’ha messo', async () => {

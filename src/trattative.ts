@@ -33,6 +33,8 @@ export type Trattativa = {
   controllo_il: string | null
   /** Vero se non c'è più niente da controllare. */
   condizioni_chiuse: boolean
+  /** Una condizione risolta aspetta il pagamento su Leghe. */
+  da_pagare: boolean
 }
 /** Ciò che si può cambiare in una bozza. */
 export type Scambio = Pick<
@@ -46,7 +48,7 @@ export type Scambio = Pick<
 >
 
 const COLONNE =
-  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, prestito_al, dati:giocatori(nome)), condizioni, controllo_il, condizioni_chiuse'
+  'id, proponente, altra, crediti_proponente, crediti_altra, effetto_il, stato, codice, sessione, giocatori:trattative_giocatori(giocatore, da, prestito_al, dati:giocatori(nome)), condizioni, controllo_il, condizioni_chiuse, da_pagare'
 type Letta = Omit<Trattativa, 'giocatori'> & {
   giocatori: (Omit<Trattativa['giocatori'][number], 'nome'> & { dati: { nome: string } })[]
 }
@@ -75,6 +77,9 @@ export type Esito = {
   paga: number | null
   importo: number | null
   ricontrolla_il: string | null
+  pagato_il: string | null
+  /** Corretto prima del pagamento: i suoi crediti non si devono più. */
+  sostituito: boolean
   quando: string
   chi: string | null
 }
@@ -109,7 +114,9 @@ export async function leggiDettaglio(id: number): Promise<DatiDettaglio | null> 
     supabase.from('squadre').select('id, nome'),
     supabase
       .from('trattative_esiti')
-      .select('id, testo, paga, importo, ricontrolla_il, quando, utenti(nome)')
+      .select(
+        'id, testo, paga, importo, ricontrolla_il, pagato_il, sostituito, quando, utenti(nome)',
+      )
       .eq('trattativa', id)
       .order('id')
       .overrideTypes<
@@ -253,11 +260,14 @@ export const correggiCrediti = (id: number, proponente: number, altra: number, m
   })
 
 /** Approvata, diventa effettiva da sola il giorno stabilito. Quelle di prima dell'app lo sono già. */
+export const effettiva = (t: Pick<Trattativa, 'stato' | 'effetto_il'>, giorno = oggi()) =>
+  t.stato === 'approvata' && (!t.effetto_il || t.effetto_il <= giorno)
 export const statoMostrato = (
-  t: Pick<Trattativa, 'stato' | 'effetto_il'>,
-  giorno = oggi(),
-): StatoTrattativa | 'effettiva' =>
-  t.stato === 'approvata' && (!t.effetto_il || t.effetto_il <= giorno) ? 'effettiva' : t.stato
+  t: Pick<Trattativa, 'stato' | 'effetto_il' | 'da_pagare'>,
+): StatoTrattativa | 'effettiva' | 'da pagare' =>
+  effettiva(t) ? (t.da_pagare ? 'da pagare' : 'effettiva') : t.stato
+
+export const daPagare = (e: Esito) => e.importo !== null && !e.pagato_il && !e.sostituito
 
 /** Dal 1° luglio all'asta principale gli accordi valgono dall'asta; negli altri mesi da subito. */
 export const effettoProposto = (asta: string | null, giorno = oggi()) =>

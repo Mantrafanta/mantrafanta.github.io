@@ -56,7 +56,7 @@ export function SessioneMercato() {
   )
 }
 
-const STATI = ['proposta', 'approvata', 'effettiva', 'respinta', 'annullata']
+const STATI = ['proposta', 'approvata', 'effettiva', 'da pagare', 'respinta', 'annullata']
 
 /** I filtri stanno nell'indirizzo: tornando dal dettaglio si ritrovano. */
 function Elenco({ dati, trattative }: { dati: DatiMercato; trattative: Trattativa[] }) {
