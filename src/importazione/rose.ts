@@ -10,7 +10,10 @@ import { leggiCaricato, leggiNoti, type Caricato, type InApp } from './lista'
 import type { NelleRose, SquadraNelFile } from './riconosci'
 
 export type SquadraNota = { id: number; nome: string; nomi: { nome: string }[] }
-export type Proprieta = Pick<InRosa, 'giocatore' | 'nome' | 'proprietaria' | 'squadra' | 'prezzo'>
+export type Proprieta = Pick<
+  InRosa,
+  'giocatore' | 'nome' | 'proprietaria' | 'squadra' | 'prezzo' | 'contratto_al' | 'u21'
+>
 /** Una trattativa proposta o approvata: spiega perché l'app e il file non coincidono. */
 export type Registrata = Pick<
   Trattativa,
@@ -26,6 +29,8 @@ export type DatiConfronto = {
   registrate: Registrata[]
   giaCaricato: Caricato | null
   sessioni: SessioneMercato[]
+  /** Il FVM dell'ultimo giugno, per giocatore. */
+  fvmGiugno: Map<number, number>
 }
 
 export async function leggiSquadre(): Promise<SquadraNota[]> {
@@ -37,13 +42,34 @@ export async function leggiSquadre(): Promise<SquadraNota[]> {
   return data
 }
 
+async function leggiFvmGiugno() {
+  const ultima = await supabase
+    .from('fotografie')
+    .select('data')
+    .eq('momento', 'giugno')
+    .order('data', { ascending: false })
+    .limit(1)
+    .overrideTypes<{ data: string }[], { merge: false }>()
+  if (ultima.error) throw new Error(spiega(ultima.error))
+  if (ultima.data.length === 0) return new Map<number, number>()
+  // Solo chi è in rosa: una lista intera potrebbe superare il massimo di righe del database.
+  const { data, error } = await supabase
+    .from('fvm')
+    .select('giocatore, valore, giocatori!inner(tesseramenti!inner(al))')
+    .eq('fotografia', ultima.data[0]!.data)
+    .is('giocatori.tesseramenti.al', null)
+    .overrideTypes<{ giocatore: number; valore: number }[], { merge: false }>()
+  if (error) throw new Error(spiega(error))
+  return new Map(data.map((f) => [f.giocatore, f.valore]))
+}
+
 export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
-  const [noti, squadre, rose, registrate, giaCaricato, sessioni] = await Promise.all([
+  const [noti, squadre, rose, registrate, giaCaricato, sessioni, fvmGiugno] = await Promise.all([
     leggiNoti(),
     leggiSquadre(),
     supabase
       .from('rose')
-      .select('giocatore, nome, proprietaria, squadra, prezzo')
+      .select('giocatore, nome, proprietaria, squadra, prezzo, contratto_al, u21')
       .order('nome')
       .overrideTypes<Proprieta[], { merge: false }>(),
     supabase
@@ -56,6 +82,7 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
       .overrideTypes<Registrata[], { merge: false }>(),
     leggiCaricato(impronta, 'rose'),
     leggiSessioni(),
+    leggiFvmGiugno(),
   ])
   const errore = rose.error ?? registrate.error
   if (errore) throw new Error(spiega(errore))
@@ -66,6 +93,7 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
     registrate: registrate.data!,
     giaCaricato,
     sessioni,
+    fvmGiugno,
   }
 }
 
@@ -79,20 +107,19 @@ export type Caso =
       nome: string
       offerte: { squadra: SquadraNota; costo: number }[]
     }
-  | {
-      chiave: string
-      tipo: 'prezzo'
-      nome: string
-      squadra: string
-      nellApp: number
-      nelFile: number
-    }
   | { chiave: string; tipo: 'prestito'; nome: string; di: string; a: string }
   | { chiave: string; tipo: 'passato'; nome: string; da: string; a: string }
 export type Acquisto = { giocatore: number; nome: string; squadra: SquadraNota; prezzo: number }
 /** Chi lascia la squadra che lo possiede: gli svincoli si fanno su Leghe. */
 export type Uscita = { giocatore: number; nome: string; squadra: SquadraNota }
-export type Prezzo = { giocatore: number; squadra: number; prima: number; prezzo: number }
+/** Il costo giusto è quello di Leghe: l'app lo riporta. */
+export type Prezzo = {
+  giocatore: number
+  nome: string
+  squadra: SquadraNota
+  prima: number
+  prezzo: number
+}
 export type Prestito = {
   chiave: string
   giocatore: number
@@ -113,6 +140,8 @@ export type Confronto = {
   acquisti: Acquisto[]
   uscite: Uscita[]
   prezzi: Prezzo[]
+  /** Il FVM di giugno, messo dall'app, che su Leghe non c'è ancora: "prezzo" è quello di Leghe. */
+  daRiportare: Prezzo[]
   prestiti: Prestito[]
   casi: Caso[]
   /** Differenze che si spiegano con una trattativa o un prestito: qui non si salvano. */
@@ -125,11 +154,11 @@ export const NO = 0
 
 /**
  * Le differenze tra il file e le rose dell'app. "risposte" contiene, per ogni caso, il valore scelto:
- * l'id del giocatore, l'id della squadra, il prezzo da tenere, sì o no. Un caso senza risposta non produce nulla.
+ * l'id del giocatore, l'id della squadra, sì o no. Un caso senza risposta non produce nulla.
  */
 export function confrontaRose(
   file: SquadraNelFile[],
-  dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate'>,
+  dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate' | 'fvmGiugno'>,
   risposte: Record<string, number>,
   /** Gli id nella lista calciatori, se le rose vengono da lì: chi non c'è non è per forza uscito. */
   presenti?: number[],
@@ -140,6 +169,7 @@ export function confrontaRose(
     acquisti: [],
     uscite: [],
     prezzi: [],
+    daRiportare: [],
     prestiti: [],
     casi: [],
     altrove: [],
@@ -190,7 +220,7 @@ export function confrontaRose(
     const g = inApp.get(id)
     if (new Set(r.map((x) => x.squadra.id)).size < r.length)
       esito.errori.push(`${nome} corrisponde a due righe di ${r[0]!.squadra.nome}`)
-    else if (g) confrontaPresente(g, r, squadre, dati.registrate, risposte, esito)
+    else if (g) confrontaPresente(g, r, squadre, dati, risposte, esito)
     else confrontaNuovo(id, nome, r, risposte, esito)
   }
 
@@ -320,7 +350,7 @@ function confrontaPresente(
   g: Proprieta,
   righe: Riga[],
   squadre: Map<number, SquadraNota>,
-  registrate: Registrata[],
+  { registrate, fvmGiugno }: Pick<DatiConfronto, 'registrate' | 'fvmGiugno'>,
   risposte: Record<string, number>,
   esito: Confronto,
 ) {
@@ -376,22 +406,15 @@ function confrontaPresente(
   // Il prezzo si confronta solo con chi lo possiede: chi lo ha in prestito nel file ha costo 0.
   const sua = righe.find((r) => r.squadra.id === g.proprietaria)
   if (sua && sua.costo !== g.prezzo) {
-    const chiave = `prezzo:${g.giocatore}`
-    esito.casi.push({
-      chiave,
-      tipo: 'prezzo',
+    // A giugno il costo di contratti e U21 lo cambia l'app: un file scaricato prima di riportarlo non lo annulla.
+    const giugno = (g.contratto_al !== null || g.u21) && fvmGiugno.get(g.giocatore) === g.prezzo
+    esito[giugno ? 'daRiportare' : 'prezzi'].push({
+      giocatore: g.giocatore,
       nome: g.nome,
-      squadra: sua.squadra.nome,
-      nellApp: g.prezzo,
-      nelFile: sua.costo,
+      squadra: sua.squadra,
+      prima: g.prezzo,
+      prezzo: sua.costo,
     })
-    if (risposte[chiave] === sua.costo)
-      esito.prezzi.push({
-        giocatore: g.giocatore,
-        squadra: g.proprietaria,
-        prima: g.prezzo,
-        prezzo: sua.costo,
-      })
   } else if (altre.length === 0) esito.uguali++
 }
 
@@ -427,7 +450,12 @@ export const importaRose = (p: {
       prezzo: a.prezzo,
     })),
     p_uscite: p.uscite.map((x) => ({ giocatore: x.giocatore, squadra: x.squadra.id })),
-    p_prezzi: p.prezzi,
+    p_prezzi: p.prezzi.map((x) => ({
+      giocatore: x.giocatore,
+      squadra: x.squadra.id,
+      prima: x.prima,
+      prezzo: x.prezzo,
+    })),
     p_prestiti: p.prestiti.map((x) => ({
       giocatore: x.giocatore,
       squadra: x.a.id,
