@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { useUtente } from '../accesso/sessione'
 import { diGestione, leggiAvvisi } from '../avvisi'
-import { dichiarazioniAperte, leggiCalendario } from '../calendario'
-import { clausoleAperte } from '../clausole'
 import { CambioPassword } from '../componenti/CambioPassword'
 import { Pagina } from '../componenti/Pagina'
 import { Riga, Sezione } from '../componenti/Righe'
@@ -13,7 +11,6 @@ import { leggiTema, scegliTema, TEMI, type Tema } from '../tema'
 
 export function Altro() {
   const { admin, triumvirato, squadra } = useUtente()
-  const calendario = useDati(leggiCalendario).dati
   const avvisi = useDati(leggiAvvisi).dati
   return (
     <Pagina titolo="Altro">
@@ -21,21 +18,13 @@ export function Altro() {
         <Riga
           icona="documento"
           titolo="Contratti e conferme"
-          nota={
-            calendario && dichiarazioniAperte(calendario)
-              ? 'La dichiarazione estiva è aperta'
-              : 'Slot usati e dichiarazione estiva'
-          }
+          nota="Slot usati e dichiarazione estiva"
           a="/altro/contratti"
         />
         <Riga
           icona="scudo"
           titolo="Clausole rescissorie"
-          nota={
-            !calendario || clausoleAperte(calendario)
-              ? 'Le mie e quelle di tutta la Lega'
-              : 'Si scelgono dopo il mercato di gennaio'
-          }
+          nota="Le mie e quelle di tutta la Lega"
           a="/altro/clausole"
         />
         {squadra && (
