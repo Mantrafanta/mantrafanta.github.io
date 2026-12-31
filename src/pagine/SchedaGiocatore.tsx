@@ -10,7 +10,7 @@ import { Pagina } from '../componenti/Pagina'
 import { Maglia } from '../componenti/Stemma'
 import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
-import { eta, leggiScheda, type Scheda } from '../giocatore'
+import { eta, leggiScheda, siAggiorna, type Scheda } from '../giocatore'
 
 export function SchedaGiocatore() {
   const id = Number(useParams().giocatore)
@@ -144,9 +144,9 @@ function Costi({ s }: { s: Scheda }) {
             <strong>{contratto ? 'Valore' : 'Prezzo'}</strong>
             {contratto && (
               <small>
-                {s.oggi!.contratto_anni === 2
-                  ? 'Resta questo fino alla scadenza del contratto'
-                  : 'Il prossimo 1° giugno diventa il nuovo FVM'}
+                {siAggiorna(s.oggi!.contratto_al!)
+                  ? 'Il prossimo 1° giugno diventa il nuovo FVM'
+                  : 'Resta questo fino alla scadenza del contratto'}
               </small>
             )}
           </span>

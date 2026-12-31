@@ -30,7 +30,7 @@ export type Candidato = {
   ruoli: string[]
   serie_a: string | null
   prezzo: number
-  /** Durata nella stagione che comincia: un "3 ANNI" di oggi è già "2 ANNI". */
+  /** Durata nella stagione che comincia: un "3 ANNI" alla prima stagione è già "2 ANNI". */
   contratto_anni: number | null
   estivo: boolean
   /** Vuoto se manca la data di nascita. */

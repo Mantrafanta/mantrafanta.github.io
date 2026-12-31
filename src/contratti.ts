@@ -50,8 +50,8 @@ export async function leggiContratti(squadra: number): Promise<DatiContratti> {
   }
 }
 
-/** Quando scade un contratto dichiarato in una stagione: un "3 ANNI" vale anche per la successiva. */
-export const scadenzaContratto = (stagione: number, anni: number) => `${stagione + anni - 1}-06-30`
+/** Quando scade un contratto dichiarato in una stagione: un "2 ANNI" dura quella e la successiva. */
+export const scadenzaContratto = (stagione: number, anni: number) => `${stagione + anni}-06-30`
 
 export const chiediContratto = (giocatore: number, anni: number) =>
   chiama<number>('contratto_richiedi', { p_giocatore: giocatore, p_anni: anni })

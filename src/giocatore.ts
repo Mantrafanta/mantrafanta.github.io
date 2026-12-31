@@ -64,6 +64,12 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
   }
 }
 
+/** Se il contratto va oltre il prossimo giugno: solo allora il 1° giugno il valore diventa il nuovo FVM. */
+export function siAggiorna(contrattoAl: string, giorno = new Date()) {
+  const giugno = giorno.getFullYear() + (giorno.getMonth() >= 5 ? 1 : 0)
+  return Number(contrattoAl.slice(0, 4)) > giugno
+}
+
 /** Anni compiuti a una certa data, di solito oggi. */
 export function eta(natoIl: string, giorno = new Date()) {
   const [a, m, g] = natoIl.split('-').map(Number) as [number, number, number]

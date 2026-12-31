@@ -50,7 +50,7 @@ const dati = (contratti_al: string | null): DatiContratti => ({
       biennali_max: 5,
     },
   },
-  contratti: [giocatore(1, 'Rossi', { contratto_al: '2028-06-30', contratto_anni: 3 })],
+  contratti: [giocatore(1, 'Rossi', { contratto_al: '2029-06-30', contratto_anni: 3 })],
   senza: [giocatore(2, 'Neri')],
   nuovi: [],
   approvate: [],
@@ -86,7 +86,7 @@ test('dopo l’asta si chiede un contratto nuovo, con la scadenza in chiaro', as
   leggi.mockResolvedValue(dati('2099-09-15'))
   apri()
   fireEvent.change(await screen.findByLabelText('Giocatore'), { target: { value: '2' } })
-  screen.getByText('Scade il 30 giugno 2027')
+  screen.getByText('Scade il 30 giugno 2028')
   fireEvent.click(screen.getByLabelText(/3 ANNI/))
   fireEvent.click(screen.getByRole('button', { name: 'Chiedi il contratto' }))
   await waitFor(() =>

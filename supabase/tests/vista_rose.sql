@@ -21,12 +21,12 @@ insert into public.tesseramenti (giocatore, squadra, prezzo, dal, al) values
 insert into public.prestiti (tesseramento, squadra, dal, al)
 select id, pg_temp.sq('Due'), null::date, current_date + 5 from public.tesseramenti where giocatore = 900001
 union all select id, pg_temp.sq('Due'), null, current_date - 5 from public.tesseramenti where giocatore = 900002;
--- La stagione cambia il 1° luglio: un "2 ANNI" scade alla fine di quella in corso, un "3 ANNI" l'anno dopo.
+-- La stagione cambia il 1° luglio: un "3 ANNI" ha davanti ancora due stagioni dopo quella in corso.
 create function pg_temp.giugno(n int) returns date language sql as $$
   select make_date(extract(year from (now() at time zone 'Europe/Rome')::date - interval '6 months')::int + n, 6, 30) $$;
 insert into public.contratti (tesseramento, al)
 select id, pg_temp.giugno(0) from public.tesseramenti where giocatore = 900002
-union all select id, pg_temp.giugno(2) from public.tesseramenti where giocatore = 900003
+union all select id, pg_temp.giugno(3) from public.tesseramenti where giocatore = 900003
 union all select id, pg_temp.giugno(1) from public.tesseramenti where giocatore = 900001;
 insert into public.fotografie (data, momento) values ('2025-06-10', 'giugno'), ('2025-08-20', 'agosto');
 insert into public.fvm (fotografia, giocatore, valore) values ('2025-06-10', 900001, 11), ('2025-08-20', 900001, 12);
@@ -43,7 +43,7 @@ select results_eq('select giocatore from r order by 1', 'values (900001), (90000
 select results_eq('select proprietaria, squadra from r where giocatore = 900001', $$ select pg_temp.sq('Uno'), pg_temp.sq('Due') $$, 'chi è in prestito sta nell''altra rosa');
 select results_eq('select squadra, prestito_al from r where giocatore = 900002', $$ select pg_temp.sq('Uno'), null::date $$, 'finito il prestito torna da solo');
 select is((select contratto_al from r where giocatore = 900002), null, 'un contratto scaduto non compare');
-select is((select contratto_al from r where giocatore = 900003), pg_temp.giugno(2), 'uno in corso sì');
+select is((select contratto_al from r where giocatore = 900003), pg_temp.giugno(3), 'uno in corso sì');
 select results_eq('select contratto_anni from r order by giocatore', 'values (2), (null), (3)', 'con la sua durata');
 select is((select fvm from r where giocatore = 900001), 12, 'il FVM è l''ultimo salvato');
 select results_eq('select u21 from r order by giocatore', 'values (false), (true), (null)', 'è U21 chi il giorno dell''asta non ha ancora 22 anni');
