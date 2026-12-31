@@ -77,7 +77,7 @@ reset role;
 insert into public.fasi (stagione, fase, autore) values (2026, 'febbraio', '00000000-0000-0000-0000-000000000002');
 insert into public.giocatori (id, nome, reparto, ruoli) values (900001, 'Rossi', 'A', '{PC}'), (900002, 'Verdi', 'A', '{PC}'), (900003, 'Neri', 'A', '{PC}');
 insert into public.tesseramenti (giocatore, squadra, prezzo) select id, pg_temp.sq('Uno'), 10 from public.giocatori where id between 900001 and 900003;
-insert into public.contratti (tesseramento, al) select id, case giocatore when 900001 then date '2027-06-30' else date '2028-06-30' end
+insert into public.contratti (tesseramento, al) select id, case giocatore when 900001 then date '2027-06-30' else date '2029-06-30' end
   from public.tesseramenti where giocatore in (900001, 900002);
 insert into public.prestiti (tesseramento, squadra, al) select id, pg_temp.sq('Due'), '2027-06-30' from public.tesseramenti where giocatore = 900003;
 create or replace function interno.oggi() returns date language sql stable as $$ select date '2027-06-29' $$;

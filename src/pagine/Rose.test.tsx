@@ -66,7 +66,7 @@ beforeEach(() => {
     ],
     utenti: [{ nome: 'Marta', squadra: 2 }],
     rose: [
-      giocatore(11, 'Bianchi', { contratto_al: '2028-06-30', contratto_anni: 3 }),
+      giocatore(11, 'Bianchi', { contratto_al: '2029-06-30', contratto_anni: 3 }),
       giocatore(12, 'Neri', { reparto: 'P', ruoli: ['POR'], prezzo: 1200, u21: true }),
       giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30' }),
       giocatore(21, 'Verdi', { proprietaria: 2, squadra: 2, fvm: null, serie_a: null, u21: null }),
@@ -228,7 +228,7 @@ test('sotto contratto la conferma non serve', async () => {
   Object.assign(scheda, {
     giocatori: { nome: 'Bianchi', ruoli: ['DC'], serie_a: null, nato_il: '2000-01-01' },
     oggi: giocatore(11, 'Bianchi', {
-      contratto_al: '2028-06-30',
+      contratto_al: '2029-06-30',
       contratto_anni: 3,
       serie_a: null,
       fvm: null,
@@ -239,7 +239,7 @@ test('sotto contratto la conferma non serve', async () => {
   tabelle.tesseramenti = []
   apri('/rose/giocatore/11')
   expect(await screen.findByText('Sotto contratto: 3 ANNI')).toBeTruthy()
-  expect(screen.getByText('Scade il 30 giugno 2028.')).toBeTruthy()
+  expect(screen.getByText('Scade il 30 giugno 2029.')).toBeTruthy()
   expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
   expect(screen.getByText('Il prossimo 1° giugno diventa il nuovo FVM')).toBeTruthy()
   expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()

@@ -32,7 +32,7 @@ insert into public.tesseramenti (giocatore, squadra, prezzo, dal, al)
 insert into public.tesseramenti (giocatore, squadra, prezzo, dal) values (900015, pg_temp.sq('Due'), 5, '2090-08-28');
 create function pg_temp.t(n int) returns int language sql security definer as $$
   select min(id) from public.tesseramenti where giocatore = 900000 + n $$;
-insert into public.contratti (tesseramento, al) select pg_temp.t(n), case when n < 3 then '2092-06-30' else '2091-06-30' end::date
+insert into public.contratti (tesseramento, al) select pg_temp.t(n), case when n < 3 then '2093-06-30' else '2091-06-30' end::date
   from generate_series(1, 5) n;
 insert into public.contratti (tesseramento, al) values (pg_temp.t(6), '2090-06-30');
 insert into public.prestiti (tesseramento, squadra, dal, al) values

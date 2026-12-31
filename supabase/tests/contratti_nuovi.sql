@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(27);
 
 -- Persone, squadre e giocatori inventati
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due'), ('Squadra Tre');
@@ -26,7 +26,7 @@ insert into public.tesseramenti (giocatore, squadra, prezzo, al)
   select 900000 + n, pg_temp.sq(case n when 12 then 'Due' else 'Uno' end), 5, case n when 11 then pg_temp.oggi() + 5 end from generate_series(1, 12) n;
 create function pg_temp.t(n int) returns int language sql security definer as $$ select id from public.tesseramenti where giocatore = 900000 + n $$;
 insert into public.contratti (tesseramento, al) values
-  (pg_temp.t(1), pg_temp.giugno(2)), (pg_temp.t(2), pg_temp.giugno(2)), (pg_temp.t(3), pg_temp.giugno(0));
+  (pg_temp.t(1), pg_temp.giugno(3)), (pg_temp.t(2), pg_temp.giugno(3)), (pg_temp.t(3), pg_temp.giugno(0));
 create function pg_temp.d() returns int language sql security definer as $$ select max(id) from public.dichiarazioni $$;
 create function pg_temp.di(n int) returns int language sql security definer as $$
   select dichiarazione from public.dichiarazioni_giocatori where giocatore = 900000 + n $$;
@@ -67,7 +67,7 @@ select pg_temp.entra(3);
 select lives_ok('select public.dichiarazione_approva(pg_temp.d())', 'il Triumvirato approva il "2 ANNI"');
 select lives_ok('select public.dichiarazione_approva(pg_temp.di(4))', 'e il "3 ANNI"');
 select results_eq('select giocatore, contratto_anni, contratto_al from public.rose where giocatore in (900004, 900005) order by 1',
-  'values (900004, 3, pg_temp.giugno(2)), (900005, 2, pg_temp.giugno(1))', 'con la durata chiesta');
+  'values (900004, 3, pg_temp.giugno(3)), (900005, 2, pg_temp.giugno(2))', 'con la durata chiesta');
 select is_empty($$ select * from public.movimenti where squadra = pg_temp.sq('Uno') $$, 'un contratto non costa crediti');
 -- Se nel frattempo i posti sono finiti, non si approva più.
 select pg_temp.entra(1);
@@ -83,13 +83,15 @@ select lives_ok($$ select public.dichiarazione_respingi(pg_temp.d(), 'Posti fini
 reset role;
 create function pg_temp.anni(n int, p_dopo int) returns text language sql as $$
   select concat_ws(' ', contratto_anni, conferma_no) from interno.candidati(pg_temp.sq('Uno'), pg_temp.anno() + p_dopo) where giocatore = 900000 + n $$;
-insert into public.stagioni (anno) select pg_temp.anno() + n from generate_series(1, 2) n on conflict do nothing;
+insert into public.stagioni (anno) select pg_temp.anno() + n from generate_series(1, 3) n on conflict do nothing;
 update public.stagioni set asta_il = make_date(anno, 8, 28) where anno > pg_temp.anno();
 insert into public.parametri (stagione, chiave, valore)
-  select pg_temp.anno() + n, chiave, valore from public.parametri, generate_series(1, 2) n where stagione = pg_temp.anno() on conflict do nothing;
+  select pg_temp.anno() + n, chiave, valore from public.parametri, generate_series(1, 3) n where stagione = pg_temp.anno() on conflict do nothing;
 select is(pg_temp.anni(4, 1), '2 È sotto contratto', 'dopo un anno un "3 ANNI" è un "2 ANNI"');
-select is(pg_temp.anni(4, 2), 'Il suo contratto è scaduto', 'dopo due è scaduto');
-select is(pg_temp.anni(5, 1), 'Il suo contratto è scaduto', 'un "2 ANNI" scade il primo 30 giugno');
+select is(pg_temp.anni(4, 2), '2 È sotto contratto', 'e lo resta nell''ultima stagione');
+select is(pg_temp.anni(4, 3), 'Il suo contratto è scaduto', 'dopo tre è scaduto');
+select is(pg_temp.anni(5, 1), '2 È sotto contratto', 'un "2 ANNI" vale anche la stagione dopo');
+select is(pg_temp.anni(5, 2), 'Il suo contratto è scaduto', 'dopo due è scaduto');
 
 -- ---------------------------------------------------------------- Decadenza
 update public.tesseramenti set al = pg_temp.oggi() where id = pg_temp.t(4);
