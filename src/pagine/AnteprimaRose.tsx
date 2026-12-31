@@ -36,7 +36,7 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
 
-  const { errori, uguali, acquisti, uscite, prezzi, daRiportare, prestiti, casi, altrove } =
+  const { errori, uguali, acquisti, uscite, prezzi, alFvm, prestiti, casi, altrove } =
     confrontaRose(rose, dati, risposte, presenti)
   const giorno = data ?? giornoAcquisti(dati.sessioni)
   const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
@@ -46,7 +46,6 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
     acquisti.length +
     uscite.length +
     prezzi.length +
-    daRiportare.length +
     casi.filter((c) => c.tipo === 'prestito' && risposte[c.chiave] !== NO).length +
     altrove.length
 
@@ -140,21 +139,19 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
         </section>
       )}
 
-      {daRiportare.length > 0 && (
+      {alFvm.length > 0 && (
         <section>
-          <h2>Da scrivere su Leghe</h2>
-          <p className="nota-pagina">
-            Sotto contratto e U21 hanno preso il FVM di giugno, ma su Leghe c'è ancora il costo
-            vecchio. Nell'app il valore resta quello nuovo.
-          </p>
+          <h2>Valore FVM</h2>
           <ul className="righe">
-            {daRiportare.map((x) => (
-              <Giocatore
-                key={x.giocatore}
-                nome={x.nome}
-                nota={`${x.squadra.nome}: su Leghe è ${x.prezzo}, scrivi ${x.prima}`}
-              />
-            ))}
+            <Gruppo titolo="Tengono il FVM di giugno" quanti={alFvm.length}>
+              {alFvm.map((x) => (
+                <Giocatore
+                  key={x.giocatore}
+                  nome={x.nome}
+                  nota={`${x.squadra.nome}: vale ${x.prima}, su Leghe è costato ${x.prezzo}`}
+                />
+              ))}
+            </Gruppo>
           </ul>
         </section>
       )}

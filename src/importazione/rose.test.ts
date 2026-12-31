@@ -28,8 +28,6 @@ const di = (
   proprietaria,
   squadra,
   prezzo,
-  contratto_al: null,
-  u21: null,
 })
 type Righe = [string, number][]
 const file = (uno: Righe, due: Righe = [], tre: Righe = []): SquadraNelFile[] =>
@@ -52,7 +50,7 @@ test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto
     acquisti: [],
     uscite: [],
     prezzi: [],
-    daRiportare: [],
+    alFvm: [],
     prestiti: [],
     casi: [],
     altrove: [],
@@ -129,34 +127,32 @@ test('costo diverso: vale sempre quello di Leghe, senza chiedere', () => {
   expect(d.prezzi).toMatchObject([{ giocatore: 1, squadra: { id: 1 }, prima: 10, prezzo: 12 }])
 })
 
-test('il FVM di giugno di contratti e U21 resta, e si dice di riportarlo su Leghe', () => {
-  const rose = [
-    { ...di(1, 1, 30), contratto_al: '2029-06-30' },
-    { ...di(2, 1, 20), u21: true },
-    di(3, 1, 15), // senza contratto: che il prezzo sia uguale al FVM è un caso
-    { ...di(4, 1, 9), contratto_al: '2029-06-30' }, // il prezzo non viene dal FVM di giugno
-  ]
+test('chi ha preso il FVM di giugno lo tiene, anche negli anni dopo: su Leghe resta il costo vecchio', () => {
   const d = confrontaRose(
     file([
       ['Rossi', 10],
       ['Bianchi', 5],
       ["N'Verdi", 7],
-      ['Neri A.', 8],
     ]),
     {
       noti,
       squadre,
-      rose,
+      rose: [di(1, 1, 30), di(2, 1, 20), di(3, 1, 9)],
       registrate: [],
-      fvmGiugno: new Map([1, 2, 3, 4].map((id, i) => [id, [30, 20, 15, 12][i]!])),
+      fvmGiugno: new Map([
+        [1, new Set([30])],
+        [2, new Set([44, 20])], // il valore è di un giugno precedente: era in scadenza
+        [3, new Set([12])], // il prezzo non viene dal FVM: comanda Leghe
+      ]),
     },
     {},
   )
-  expect(d.daRiportare).toMatchObject([
+  expect(d.alFvm).toMatchObject([
     { giocatore: 1, prima: 30, prezzo: 10 },
     { giocatore: 2, prima: 20, prezzo: 5 },
   ])
-  expect(d.prezzi.map((x) => x.giocatore)).toEqual([3, 4])
+  expect(d.prezzi).toMatchObject([{ giocatore: 3, prima: 9, prezzo: 7 }])
+  expect(d.uguali).toBe(2)
 })
 
 test('il costo 0 di chi lo ha in prestito non cambia quello della proprietaria', () => {

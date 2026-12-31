@@ -150,7 +150,7 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
         {momento === 'giugno' && (
           <p className="nota">
             Contratti e U21 prendono questo FVM come nuovo valore, tranne chi ha il contratto in
-            scadenza. Riporta gli stessi costi su Leghe.
+            scadenza. Vale solo nell'app: su Leghe non si cambia niente.
           </p>
         )}
         <MostraEsito esito={esito} />

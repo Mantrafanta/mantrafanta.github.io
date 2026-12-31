@@ -65,7 +65,7 @@ function Caricamento() {
   function avanti(riassunto: string, conFvm = false) {
     if (stato.fase !== 'letto') return
     const restano = stato.passi.slice(1)
-    // Con il FVM di giugno cambiano i costi, e ad agosto si aspetta l'asta: le rose del file sono vecchie.
+    // A giugno e prima dell'asta di agosto le rose stanno per cambiare: si confrontano con la lista di dopo.
     const passi = conFvm
       ? restano.filter((p) => p.letto.tipo !== 'rose' || !p.letto.presenti)
       : restano
