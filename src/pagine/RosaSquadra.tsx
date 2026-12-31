@@ -15,6 +15,7 @@ import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
 import {
   leggiRose,
+  origineValore,
   REPARTI,
   RUOLI,
   type DatiRose,
@@ -102,8 +103,9 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
       mostra: (g) => <Ruoli ruoli={g.ruoli} />,
     },
     { nome: 'Serie A', valore: (g) => g.serie_a ?? 'fuori listone' },
-    { nome: 'Prezzo', valore: (g) => g.prezzo },
-    { nome: 'FVM', valore: (g) => g.fvm, mostra: (g) => g.fvm ?? '–' },
+    { nome: 'Valore', valore: (g) => g.prezzo, mostra: (g) => <strong>{numero(g.prezzo)}</strong> },
+    { nome: 'Tipo di valore', valore: origineValore },
+    { nome: 'Ultimo FVM', valore: (g) => g.fvm, mostra: (g) => g.fvm ?? '–' },
     {
       nome: 'Contratto',
       valore: (g) => g.contratto_anni && `${g.contratto_anni} ANNI`,
@@ -228,12 +230,14 @@ function Elenco(p: {
               <Ruoli ruoli={g.ruoli} />
               <span className="riga-testo">
                 <strong>{g.nome}</strong>
-                <small>
-                  {g.serie_a && `${g.serie_a}, `}prezzo {g.prezzo}, FVM {g.fvm ?? 'non disponibile'}
-                </small>
+                {g.serie_a && <small>{g.serie_a}</small>}
                 {g.prestito_al && <small>In prestito {p.prestito(g)}</small>}
+                <Etichette g={g} />
               </span>
-              <Etichette g={g} />
+              <span className="riga-numero">
+                <strong>{numero(g.prezzo)} cr</strong>
+                <small>{origineValore(g)}</small>
+              </span>
             </Link>
           </li>
         ))}

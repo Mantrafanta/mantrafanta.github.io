@@ -2083,3 +2083,12 @@ fieldset.scheda .spunta {
     animation: none;
   }
 }
+.riga-testo .etichette {
+  justify-content: flex-start;
+}
+.riga-testo .etichette:not(:empty) {
+  margin-top: 6px;
+}
+.riga-testo + .riga-numero {
+  flex: none;
+}
