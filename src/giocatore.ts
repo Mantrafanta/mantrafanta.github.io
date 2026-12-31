@@ -13,6 +13,7 @@ export type Scheda = {
   /** Percentuali della stagione in corso. */
   percento: { conferma: number } | null
   fvm: { valore: number; momento: string; data: string }[]
+  /** Con il costo su Leghe, mai il FVM. */
   passaggi: { id: number; squadra: string; prezzo: number; dal: string | null; al: string | null }[]
   squadre: Record<number, string>
 }
@@ -33,7 +34,7 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
       >(),
     supabase
       .from('tesseramenti')
-      .select('id, squadra, prezzo, dal, al')
+      .select('id, squadra, prezzo, costo, dal, al')
       .eq('giocatore', id)
       .order('id', { ascending: false }),
     supabase.from('squadre').select('id, nome'),
@@ -59,7 +60,11 @@ export async function leggiScheda(id: number): Promise<Scheda | null> {
     fvm: fvm
       .data!.map((f) => ({ valore: f.valore, ...f.fotografia }))
       .toSorted((a, b) => b.data.localeCompare(a.data)),
-    passaggi: passaggi.data!.map((t) => ({ ...t, squadra: nomi[t.squadra] ?? '' })),
+    passaggi: passaggi.data!.map(({ costo, ...t }) => ({
+      ...t,
+      prezzo: costo ?? t.prezzo,
+      squadra: nomi[t.squadra] ?? '',
+    })),
     squadre: nomi,
   }
 }

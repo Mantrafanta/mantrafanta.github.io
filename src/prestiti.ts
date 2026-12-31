@@ -14,6 +14,9 @@ export function periodoStandard(giorno = oggi()): Periodo {
   return { dal: giorno, al: `${giorno.slice(5) < '06-30' ? anno : anno + 1}-06-30` }
 }
 
+export const piuGiorni = (giorno: string, giorni: number) =>
+  new Date(Date.parse(giorno) + giorni * 86_400_000).toISOString().slice(0, 10)
+
 /** Lo stesso giorno dopo qualche mese, o l'ultimo del mese se non c'è. */
 export function dopoMesi(giorno: string, mesi: number) {
   const [a, m, g] = giorno.split('-').map(Number) as [number, number, number]

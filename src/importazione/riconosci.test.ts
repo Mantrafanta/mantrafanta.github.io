@@ -208,3 +208,22 @@ test('un file di altro tipo non è riconosciuto', () => {
     ]),
   ).toThrow('Non riconosco')
 })
+
+test('la lista della Lega contiene anche le rose, con squadra e costo', () => {
+  const titoli = [...TITOLI_LISTA, 'FantaSquadra']
+  const letto = riconosci([[titoli, [...ROSSI, 'Squadra Uno'], [...BIANCHI, null]]])
+  expect(letto).toMatchObject({
+    tipo: 'lista',
+    rose: {
+      squadre: [{ nome: 'Squadra Uno', giocatori: [{ id: 11, nome: 'Rossi A.', costo: 30 }] }],
+      presenti: [11, 12],
+      errori: [],
+    },
+  })
+  const senzaCosto = riconosci([[titoli, [...BIANCHI, 'Squadra Uno']]])
+  expect(senzaCosto).toMatchObject({
+    errori: [],
+    rose: { errori: ['Riga 2, Bianchi, costo: manca'] },
+  })
+  expect(riconosci([[titoli, [...ROSSI, null]]])).not.toHaveProperty('rose')
+})

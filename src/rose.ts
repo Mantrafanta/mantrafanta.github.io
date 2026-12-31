@@ -18,8 +18,10 @@ export type InRosa = {
   serie_a: string | null
   proprietaria: number
   squadra: number
-  /** Pagato all'acquisto; per contratti e U21, l'ultimo FVM di giugno. */
+  /** Quanto vale in rosa: il costo su Leghe o, per chi lo ha preso, l'ultimo FVM di giugno. */
   prezzo: number
+  /** Il costo su Leghe di chi vale il FVM di giugno; vuoto se il prezzo è già il costo. */
+  costo: number | null
   prestito_al: string | null
   contratto_al: string | null
   /** Durata come la chiama la Lega: "2 ANNI" o "3 ANNI". */

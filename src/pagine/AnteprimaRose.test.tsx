@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { SquadraNelFile } from '../importazione/riconosci'
+import { oggi } from '../prestiti'
 import { AnteprimaRose } from './AnteprimaRose'
 
 const { rpc, tabelle } = vi.hoisted(() => ({
@@ -30,8 +31,11 @@ beforeEach(() => {
     serie_a: 'Alfa',
   }))
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
-  tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
+  tabelle.rose = [
+    { giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10, costo: null },
+  ]
   tabelle.trattative = []
+  tabelle.sessioni = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)
@@ -54,20 +58,17 @@ test('se coincidono si conferma solo il file, per aggiornare la data', async () 
   )
 })
 
-test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
+test('salva acquisti e costi di Leghe, solo dopo la conferma', async () => {
   apri(['Rossi', 12], ['Bianchi', 5])
-  const bottone = await screen.findByRole<HTMLButtonElement>('button', {
-    name: 'Conferma: prima risolvi 1 caso',
-  })
-  expect(bottone.disabled).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: '12, come nel file' }))
+  expect(await screen.findByText('Costi aggiornati da Leghe: 1')).toBeTruthy()
+  expect(screen.getByText('Squadra Uno: da 10 a 12')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Data degli acquisti'), {
     target: { value: '2026-12-01' },
   })
   expect(rpc).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
   await waitFor(() =>
-    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, uscite: 0, prezzi corretti: 1, prestiti: 0'),
+    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, uscite: 0, costi aggiornati: 1, prestiti: 0'),
   )
   expect(rpc).toHaveBeenCalledWith('rose_importa', {
     p_file: 'rose.xlsx',
@@ -78,6 +79,14 @@ test('salva acquisti e prezzi scelti, solo dopo la conferma', async () => {
     p_prezzi: [{ giocatore: 1, squadra: 1, prima: 10, prezzo: 12 }],
     p_prestiti: [],
   })
+})
+
+test('il costo di chi vale il FVM di giugno si aggiorna, e il FVM resta', async () => {
+  tabelle.rose = [{ ...(tabelle.rose![0] as object), prezzo: 24, costo: 10 }]
+  apri(['Rossi', 12])
+  expect(
+    await screen.findByText('Squadra Uno: da 10 a 12. In rosa vale ancora il FVM, 24'),
+  ).toBeTruthy()
 })
 
 test('propone il prestito a chi lo ha a costo 0, con le date da confermare', async () => {
@@ -138,4 +147,34 @@ test('chi non è più nel file esce dalla rosa solo dopo la conferma', async () 
     'rose_importa',
     expect.objectContaining({ p_uscite: [{ giocatore: 1, squadra: 1 }] }),
   )
+})
+
+test('più prestiti si confermano con un solo tocco', async () => {
+  tabelle.squadre = ['Squadra Uno', 'Squadra Due'].map((nome, i) => ({
+    id: i + 1,
+    nome,
+    nomi: [{ nome }],
+  }))
+  const righe = (costo: number) => ['Rossi', 'Bianchi'].map((nome) => ({ id: null, nome, costo }))
+  render(
+    <AnteprimaRose
+      nome="rose.xlsx"
+      impronta="abc"
+      rose={[
+        { nome: 'Squadra Uno', giocatori: righe(10) },
+        { nome: 'Squadra Due', giocatori: righe(0) },
+      ]}
+      fatto={fatto}
+    />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Prestiti: sì a tutti e 2' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
+  await waitFor(() =>
+    expect(fatto).toHaveBeenCalledWith('Acquisti: 1, uscite: 0, costi aggiornati: 0, prestiti: 2'),
+  )
+})
+
+test('la data degli acquisti proposta è oggi', async () => {
+  apri(['Rossi', 10], ['Bianchi', 5])
+  expect((await screen.findByLabelText<HTMLInputElement>('Data degli acquisti')).value).toBe(oggi())
 })

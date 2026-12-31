@@ -1,7 +1,8 @@
 import { chiama, spiega } from '../dati'
 import { dataEstesa } from '../formato'
-import { oggi, type Periodo } from '../prestiti'
+import { oggi, piuGiorni, type Periodo } from '../prestiti'
 import type { InRosa } from '../rose'
+import { leggiSessioni, type SessioneMercato } from '../sessioni'
 import { supabase } from '../supabase'
 import type { Trattativa } from '../trattative'
 import { abbina, trovaSquadra } from './abbina'
@@ -9,7 +10,10 @@ import { leggiCaricato, leggiNoti, type Caricato, type InApp } from './lista'
 import type { NelleRose, SquadraNelFile } from './riconosci'
 
 export type SquadraNota = { id: number; nome: string; nomi: { nome: string }[] }
-export type Proprieta = Pick<InRosa, 'giocatore' | 'nome' | 'proprietaria' | 'squadra' | 'prezzo'>
+export type Proprieta = Pick<
+  InRosa,
+  'giocatore' | 'nome' | 'proprietaria' | 'squadra' | 'prezzo' | 'costo'
+>
 /** Una trattativa proposta o approvata: spiega perché l'app e il file non coincidono. */
 export type Registrata = Pick<
   Trattativa,
@@ -24,6 +28,7 @@ export type DatiConfronto = {
   /** Dalla più recente. */
   registrate: Registrata[]
   giaCaricato: Caricato | null
+  sessioni: SessioneMercato[]
 }
 
 export async function leggiSquadre(): Promise<SquadraNota[]> {
@@ -36,12 +41,12 @@ export async function leggiSquadre(): Promise<SquadraNota[]> {
 }
 
 export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
-  const [noti, squadre, rose, registrate, giaCaricato] = await Promise.all([
+  const [noti, squadre, rose, registrate, giaCaricato, sessioni] = await Promise.all([
     leggiNoti(),
     leggiSquadre(),
     supabase
       .from('rose')
-      .select('giocatore, nome, proprietaria, squadra, prezzo')
+      .select('giocatore, nome, proprietaria, squadra, prezzo, costo')
       .order('nome')
       .overrideTypes<Proprieta[], { merge: false }>(),
     supabase
@@ -52,7 +57,8 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
       .in('stato', ['proposta', 'approvata'])
       .order('id', { ascending: false })
       .overrideTypes<Registrata[], { merge: false }>(),
-    leggiCaricato(impronta),
+    leggiCaricato(impronta, 'rose'),
+    leggiSessioni(),
   ])
   const errore = rose.error ?? registrate.error
   if (errore) throw new Error(spiega(errore))
@@ -62,6 +68,7 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
     rose: rose.data!,
     registrate: registrate.data!,
     giaCaricato,
+    sessioni,
   }
 }
 
@@ -75,20 +82,21 @@ export type Caso =
       nome: string
       offerte: { squadra: SquadraNota; costo: number }[]
     }
-  | {
-      chiave: string
-      tipo: 'prezzo'
-      nome: string
-      squadra: string
-      nellApp: number
-      nelFile: number
-    }
   | { chiave: string; tipo: 'prestito'; nome: string; di: string; a: string }
   | { chiave: string; tipo: 'passato'; nome: string; da: string; a: string }
 export type Acquisto = { giocatore: number; nome: string; squadra: SquadraNota; prezzo: number }
 /** Chi lascia la squadra che lo possiede: gli svincoli si fanno su Leghe. */
 export type Uscita = { giocatore: number; nome: string; squadra: SquadraNota }
-export type Prezzo = { giocatore: number; squadra: number; prima: number; prezzo: number }
+/** Il costo giusto è quello di Leghe. */
+export type Prezzo = {
+  giocatore: number
+  nome: string
+  squadra: SquadraNota
+  prima: number
+  prezzo: number
+  /** Il FVM di giugno di chi lo ha preso: in rosa vale questo, qualunque sia il costo. */
+  fvm: number | null
+}
 export type Prestito = {
   chiave: string
   giocatore: number
@@ -121,12 +129,14 @@ export const NO = 0
 
 /**
  * Le differenze tra il file e le rose dell'app. "risposte" contiene, per ogni caso, il valore scelto:
- * l'id del giocatore, l'id della squadra, il prezzo da tenere, sì o no. Un caso senza risposta non produce nulla.
+ * l'id del giocatore, l'id della squadra, sì o no. Un caso senza risposta non produce nulla.
  */
 export function confrontaRose(
   file: SquadraNelFile[],
   dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate'>,
   risposte: Record<string, number>,
+  /** Gli id nella lista calciatori, se le rose vengono da lì: chi non c'è non è per forza uscito. */
+  presenti?: number[],
 ): Confronto {
   const esito: Confronto = {
     errori: [],
@@ -184,13 +194,14 @@ export function confrontaRose(
     const g = inApp.get(id)
     if (new Set(r.map((x) => x.squadra.id)).size < r.length)
       esito.errori.push(`${nome} corrisponde a due righe di ${r[0]!.squadra.nome}`)
-    else if (g) confrontaPresente(g, r, squadre, dati.registrate, risposte, esito)
+    else if (g) confrontaPresente(g, r, squadre, dati, risposte, esito)
     else confrontaNuovo(id, nome, r, risposte, esito)
   }
 
   // Finché qualche riga non è riconosciuta, chi "manca" potrebbe essere proprio lui.
   const tutteRiconosciute =
     esito.errori.length === 0 && esito.casi.every((c) => c.tipo !== 'chi_e' || c.chiave in risposte)
+  const nellaLista = presenti && new Set(presenti)
   if (tutteRiconosciute)
     for (const g of dati.rose)
       if (!perGiocatore.has(g.giocatore)) {
@@ -201,6 +212,12 @@ export function confrontaRose(
             nome: g.nome,
             nota: 'Nel file non c’è, ma una trattativa conclusa lo riguarda: da verificare',
             trattativa: t.id,
+          })
+        else if (nellaLista && !nellaLista.has(g.giocatore))
+          esito.altrove.push({
+            chiave: `manca:${g.giocatore}`,
+            nome: g.nome,
+            nota: 'Non è nella lista calciatori, quindi resta in rosa. Se è uscito, carica il file Rose',
           })
         else
           esito.uscite.push({
@@ -307,7 +324,7 @@ function confrontaPresente(
   g: Proprieta,
   righe: Riga[],
   squadre: Map<number, SquadraNota>,
-  registrate: Registrata[],
+  { registrate }: Pick<DatiConfronto, 'registrate'>,
   risposte: Record<string, number>,
   esito: Confronto,
 ) {
@@ -362,24 +379,30 @@ function confrontaPresente(
       })
   // Il prezzo si confronta solo con chi lo possiede: chi lo ha in prestito nel file ha costo 0.
   const sua = righe.find((r) => r.squadra.id === g.proprietaria)
-  if (sua && sua.costo !== g.prezzo) {
-    const chiave = `prezzo:${g.giocatore}`
-    esito.casi.push({
-      chiave,
-      tipo: 'prezzo',
+  const costo = g.costo ?? g.prezzo
+  if (sua && sua.costo !== costo) {
+    esito.prezzi.push({
+      giocatore: g.giocatore,
       nome: g.nome,
-      squadra: sua.squadra.nome,
-      nellApp: g.prezzo,
-      nelFile: sua.costo,
+      squadra: sua.squadra,
+      prima: costo,
+      prezzo: sua.costo,
+      fvm: g.costo === null ? null : g.prezzo,
     })
-    if (risposte[chiave] === sua.costo)
-      esito.prezzi.push({
-        giocatore: g.giocatore,
-        squadra: g.proprietaria,
-        prima: g.prezzo,
-        prezzo: sua.costo,
-      })
   } else if (altre.length === 0) esito.uguali++
+}
+
+/**
+ * Il giorno da proporre per gli acquisti: oggi, o la chiusura del mercato finito da poco.
+ * È solo una proposta: l'admin la vede e può cambiarla.
+ */
+export function giornoAcquisti(sessioni: SessioneMercato[], giorno = oggi()) {
+  const finita = sessioni
+    .flatMap((s) => (s.al && s.al < giorno && s.al >= piuGiorni(giorno, -14) ? [s.al] : []))
+    .toSorted()
+    .at(-1)
+  const aperta = sessioni.some((s) => s.dal <= giorno && (!s.al || s.al >= giorno))
+  return aperta ? giorno : (finita ?? giorno)
 }
 
 export const importaRose = (p: {
@@ -401,7 +424,12 @@ export const importaRose = (p: {
       prezzo: a.prezzo,
     })),
     p_uscite: p.uscite.map((x) => ({ giocatore: x.giocatore, squadra: x.squadra.id })),
-    p_prezzi: p.prezzi,
+    p_prezzi: p.prezzi.map((x) => ({
+      giocatore: x.giocatore,
+      squadra: x.squadra.id,
+      prima: x.prima,
+      prezzo: x.prezzo,
+    })),
     p_prestiti: p.prestiti.map((x) => ({
       giocatore: x.giocatore,
       squadra: x.a.id,

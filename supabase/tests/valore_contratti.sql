@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
 
 -- Squadre e giocatori inventati. Siamo a giugno 2027.
 create or replace function interno.oggi() returns date language sql stable as $$ select date '2027-06-10' $$;
@@ -33,15 +33,28 @@ create function pg_temp.valori() returns int[] language sql as $$
 create temp table c as select pg_temp.carica('giugno', '2027-06-01') as id;
 select is(pg_temp.valori(), array[10, 102, 103, 40, 105, 106, 70, 70],
   'a giugno contratti e U21 prendono il FVM, chi è in scadenza no; senza FVM resta il prezzo; chi è ceduto porta il valore nuovo');
+create function pg_temp.costi() returns int[] language sql as $$
+  select array_agg(costo order by giocatore, id) from public.tesseramenti where giocatore between 900001 and 900007 $$;
+select is(pg_temp.costi(), array[101, null, null, 104, null, null, 107, 107], 'il costo di chi prende il FVM resta da parte');
 select is((select sum(valore)::int from interno.valori_giugno(2026, '2027-06-10')), 10 + 102 + 103 + 40 + 105 + 106 + 70, 'l''NBA conta gli stessi valori');
 select is_empty('select * from public.movimenti', 'il nuovo valore non costa crediti');
 select lives_ok('select public.caricamento_annulla((select id from c))', 'il caricamento si annulla');
 select is(pg_temp.valori(), array[101, 102, 103, 104, 105, 106, 107, 107], 'e tornano i valori di prima');
+select is(pg_temp.costi(), array_fill(null::int, array[8]), 'e il costo non è più a parte');
 
 select pg_temp.carica('giugno', '2027-06-01');
 create or replace function interno.oggi() returns date language sql stable as $$ select date '2027-08-27' $$;
 select lives_ok($$ select pg_temp.carica('agosto', '2027-08-27') $$, 'ad agosto si salva un altro FVM');
 select is(pg_temp.valori(), array[10, 102, 103, 40, 105, 106, 70, 70], 'ma i valori restano quelli di giugno');
+
+create temp table r as select public.rose_importa('rose.xlsx', repeat('b', 64), null, '[]', jsonb_build_array(
+  jsonb_build_object('giocatore', 900001, 'squadra', pg_temp.sq('Uno'), 'prima', 101, 'prezzo', 90),
+  jsonb_build_object('giocatore', 900005, 'squadra', pg_temp.sq('Uno'), 'prima', 105, 'prezzo', 95))) as id;
+select results_eq('select prezzo, costo from public.tesseramenti where giocatore in (900001, 900005) order by giocatore',
+  'values (10, 90), (95, null)', 'il file delle rose cambia il costo, non il FVM');
+select public.caricamento_annulla((select id from r));
+select results_eq('select prezzo, costo from public.tesseramenti where giocatore in (900001, 900005) order by giocatore',
+  'values (10, 101), (105, null)', 'e annullandolo torna il costo di prima');
 
 select * from finish();
 rollback;

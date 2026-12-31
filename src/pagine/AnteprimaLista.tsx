@@ -19,7 +19,7 @@ type Props = {
   impronta: string
   lista: NellaLista[]
   /** Chiamata dopo il salvataggio, con un riassunto di ciò che è cambiato. */
-  fatto: (riassunto: string) => void
+  fatto: (riassunto: string, conFvm: boolean) => void
 }
 
 export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
@@ -51,6 +51,7 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
         ]
           .filter(Boolean)
           .join('. '),
+        momento !== '',
       )
       return {}
     })
@@ -149,7 +150,7 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
         {momento === 'giugno' && (
           <p className="nota">
             Contratti e U21 prendono questo FVM come nuovo valore, tranne chi ha il contratto in
-            scadenza. Riporta gli stessi costi su Leghe.
+            scadenza. Vale solo nell'app: su Leghe non si cambia niente.
           </p>
         )}
         <MostraEsito esito={esito} />
