@@ -132,8 +132,10 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
   )
 }
 
+/** Il costo è quello di Leghe, il FVM di giugno lo sa solo l'app: chi lo ha preso vale quello. */
 function Costi({ s }: { s: Scheda }) {
-  const contratto = s.oggi!.contratto_al !== null
+  const { prezzo, costo, contratto_al } = s.oggi!
+  const alFvm = costo !== null
   const conferma = s.costi?.conferma
   return (
     <section>
@@ -141,24 +143,29 @@ function Costi({ s }: { s: Scheda }) {
       <ul className="righe">
         <li className="riga">
           <span className="riga-testo">
-            <strong>{contratto ? 'Valore' : 'Prezzo'}</strong>
-            {contratto && (
-              <small>
-                {siAggiorna(s.oggi!.contratto_al!)
-                  ? 'Il prossimo 1° giugno diventa il nuovo FVM'
-                  : 'Resta questo fino alla scadenza del contratto'}
-              </small>
-            )}
+            <strong>Costo</strong>
+            <small>
+              {alFvm ? 'Quello che risulta su Leghe' : 'Quello di Leghe, e il suo valore in rosa'}
+            </small>
           </span>
-          <strong>{numero(s.oggi!.prezzo)} cr</strong>
+          <strong>{numero(costo ?? prezzo)} cr</strong>
         </li>
+        {(alFvm || contratto_al) && (
+          <li className="riga">
+            <span className="riga-testo">
+              <strong>FVM di giugno</strong>
+              <small>{notaFvm(alFvm, contratto_al)}</small>
+            </span>
+            <strong>{alFvm ? `${numero(prezzo)} cr` : '–'}</strong>
+          </li>
+        )}
         <li className="riga">
           <span className="riga-testo">
             <strong>Conferma</strong>
             <small>
-              {contratto
+              {contratto_al
                 ? 'Non serve: è sotto contratto'
-                : `Costa il ${s.percento?.conferma}% del prezzo`}
+                : `Costa il ${s.percento?.conferma}% del ${alFvm ? 'valore' : 'costo'}`}
             </small>
           </span>
           {conferma != null && <strong>{numero(conferma)} cr</strong>}
@@ -166,4 +173,12 @@ function Costi({ s }: { s: Scheda }) {
       </ul>
     </section>
   )
+}
+
+function notaFvm(alFvm: boolean, contrattoAl: string | null) {
+  const cambia = contrattoAl && siAggiorna(contrattoAl)
+  if (!alFvm)
+    return cambia ? 'Lo prende il prossimo 1° giugno' : 'Non lo prende: il contratto è in scadenza'
+  if (!contrattoAl) return 'Il suo valore in rosa'
+  return `Il suo valore in rosa, ${cambia ? 'fino al prossimo 1° giugno' : 'fino alla scadenza del contratto'}`
 }

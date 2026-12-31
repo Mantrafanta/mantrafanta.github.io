@@ -19,6 +19,8 @@ insert into public.tesseramenti (giocatore, squadra, prezzo) values
   (900001, pg_temp.sq('Uno'), 10), (900002, pg_temp.sq('Due'), 25), (900003, pg_temp.sq('Uno'), 7),
   (900004, pg_temp.sq('Uno'), 9), (900005, pg_temp.sq('Due'), 3);
 insert into public.contratti (tesseramento, al) select id, '2090-06-30' from public.tesseramenti where giocatore = 900001;
+-- Il primo vale il FVM di giugno: su Leghe è costato 4.
+update public.tesseramenti set costo = 4 where giocatore = 900001;
 insert into public.sessioni (nome, dal) values ('Prova', current_date - 1);
 
 create function pg_temp.entra(n int) returns void language sql as $$
@@ -66,9 +68,9 @@ select throws_ok($$ select public.trattativa_correggi_crediti(pg_temp.t(), 1, 0,
 
 -- Effetto di oggi
 select lives_ok('select public.trattativa_approva(pg_temp.t(), true)', 'un altro membro approva');
-select results_eq('select giocatore, proprietaria, prezzo, contratto_al from public.rose where giocatore in (900001, 900002) order by 1',
-  $$ values (900001, pg_temp.sq('Due'), 10, null::date), (900002, pg_temp.sq('Uno'), 25, null) $$,
-  'i giocatori passano con il loro prezzo e il contratto decade');
+select results_eq('select giocatore, proprietaria, prezzo, costo, contratto_al from public.rose where giocatore in (900001, 900002) order by 1',
+  $$ values (900001, pg_temp.sq('Due'), 10, 4, null::date), (900002, pg_temp.sq('Uno'), 25, null, null) $$,
+  'i giocatori passano con il loro prezzo e il costo, e il contratto decade');
 select results_eq('select squadra, importo, descrizione, data from public.movimenti order by importo',
   $$ values (pg_temp.sq('Uno'), -6, 'Giocatore 1, Giocatore 2', pg_temp.fra(0)), (pg_temp.sq('Due'), 6, 'Giocatore 1, Giocatore 2', pg_temp.fra(0)) $$,
   'un movimento per squadra');

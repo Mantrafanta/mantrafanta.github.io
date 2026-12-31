@@ -31,10 +31,11 @@ beforeEach(() => {
     serie_a: 'Alfa',
   }))
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
-  tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
+  tabelle.rose = [
+    { giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10, costo: null },
+  ]
   tabelle.trattative = []
   tabelle.sessioni = []
-  tabelle.fotografie = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)
@@ -78,6 +79,14 @@ test('salva acquisti e costi di Leghe, solo dopo la conferma', async () => {
     p_prezzi: [{ giocatore: 1, squadra: 1, prima: 10, prezzo: 12 }],
     p_prestiti: [],
   })
+})
+
+test('il costo di chi vale il FVM di giugno si aggiorna, e il FVM resta', async () => {
+  tabelle.rose = [{ ...(tabelle.rose![0] as object), prezzo: 24, costo: 10 }]
+  apri(['Rossi', 12])
+  expect(
+    await screen.findByText('Squadra Uno: da 10 a 12. In rosa vale ancora il FVM, 24'),
+  ).toBeTruthy()
 })
 
 test('propone il prestito a chi lo ha a costo 0, con le date da confermare', async () => {

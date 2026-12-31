@@ -36,8 +36,12 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
 
-  const { errori, uguali, acquisti, uscite, prezzi, alFvm, prestiti, casi, altrove } =
-    confrontaRose(rose, dati, risposte, presenti)
+  const { errori, uguali, acquisti, uscite, prezzi, prestiti, casi, altrove } = confrontaRose(
+    rose,
+    dati,
+    risposte,
+    presenti,
+  )
   const giorno = data ?? giornoAcquisti(dati.sessioni)
   const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
   const aperti = casi.filter((c) => !(c.chiave in risposte)).length
@@ -116,7 +120,7 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
                 <Giocatore
                   key={x.giocatore}
                   nome={x.nome}
-                  nota={`${x.squadra.nome}: da ${x.prima} a ${x.prezzo}`}
+                  nota={`${x.squadra.nome}: da ${x.prima} a ${x.prezzo}${x.fvm === null ? '' : `. In rosa vale ancora il FVM, ${x.fvm}`}`}
                 />
               ))}
             </Gruppo>
@@ -136,23 +140,6 @@ export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) 
               dallo storico.
             </p>
           )}
-        </section>
-      )}
-
-      {alFvm.length > 0 && (
-        <section>
-          <h2>Valore FVM</h2>
-          <ul className="righe">
-            <Gruppo titolo="Tengono il FVM di giugno" quanti={alFvm.length}>
-              {alFvm.map((x) => (
-                <Giocatore
-                  key={x.giocatore}
-                  nome={x.nome}
-                  nota={`${x.squadra.nome}: vale ${x.prima}, su Leghe è costato ${x.prezzo}`}
-                />
-              ))}
-            </Gruppo>
-          </ul>
         </section>
       )}
 

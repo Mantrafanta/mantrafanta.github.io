@@ -22,12 +22,14 @@ const di = (
   proprietaria: number,
   prezzo: number,
   squadra = proprietaria,
+  costo: number | null = null,
 ): Proprieta => ({
   giocatore,
   nome: noti[giocatore - 1]!.nome,
   proprietaria,
   squadra,
   prezzo,
+  costo,
 })
 type Righe = [string, number][]
 const file = (uno: Righe, due: Righe = [], tre: Righe = []): SquadraNelFile[] =>
@@ -40,7 +42,7 @@ const confronta = (
   rose: Proprieta[],
   risposte: Record<string, number> = {},
   registrate: Registrata[] = [],
-) => confrontaRose(f, { noti, squadre, rose, registrate, fvmGiugno: new Map() }, risposte)
+) => confrontaRose(f, { noti, squadre, rose, registrate }, risposte)
 
 test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto', () => {
   const rose = [di(1, 1, 10), di(3, 1, 7, 2)]
@@ -50,7 +52,6 @@ test('se coincidono non c’è niente da fare, nemmeno per un prestito già noto
     acquisti: [],
     uscite: [],
     prezzi: [],
-    alFvm: [],
     prestiti: [],
     casi: [],
     altrove: [],
@@ -127,32 +128,16 @@ test('costo diverso: vale sempre quello di Leghe, senza chiedere', () => {
   expect(d.prezzi).toMatchObject([{ giocatore: 1, squadra: { id: 1 }, prima: 10, prezzo: 12 }])
 })
 
-test('chi ha preso il FVM di giugno lo tiene, anche negli anni dopo: su Leghe resta il costo vecchio', () => {
-  const d = confrontaRose(
+test('di chi vale il FVM di giugno si confronta il costo, e il valore resta', () => {
+  const d = confronta(
     file([
       ['Rossi', 10],
       ['Bianchi', 5],
-      ["N'Verdi", 7],
     ]),
-    {
-      noti,
-      squadre,
-      rose: [di(1, 1, 30), di(2, 1, 20), di(3, 1, 9)],
-      registrate: [],
-      fvmGiugno: new Map([
-        [1, new Set([30])],
-        [2, new Set([44, 20])], // il valore è di un giugno precedente: era in scadenza
-        [3, new Set([12])], // il prezzo non viene dal FVM: comanda Leghe
-      ]),
-    },
-    {},
+    [di(1, 1, 30, 1, 10), di(2, 1, 20, 1, 4)],
   )
-  expect(d.alFvm).toMatchObject([
-    { giocatore: 1, prima: 30, prezzo: 10 },
-    { giocatore: 2, prima: 20, prezzo: 5 },
-  ])
-  expect(d.prezzi).toMatchObject([{ giocatore: 3, prima: 9, prezzo: 7 }])
-  expect(d.uguali).toBe(2)
+  expect(d.uguali).toBe(1)
+  expect(d.prezzi).toMatchObject([{ giocatore: 2, prima: 4, prezzo: 5, fvm: 20 }])
 })
 
 test('il costo 0 di chi lo ha in prestito non cambia quello della proprietaria', () => {
@@ -278,7 +263,6 @@ test('dalla lista esce solo chi c’è e non ha squadra: chi manca resta in rosa
       squadre,
       rose: [di(1, 1, 10), di(2, 1, 5), di(3, 1, 7)],
       registrate: [],
-      fvmGiugno: new Map(),
     },
     {},
     [1, 2],
