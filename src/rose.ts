@@ -29,9 +29,12 @@ export type InRosa = {
   fvm: number | null
   u21: boolean | null
 }
-/** Da dove viene il valore in rosa, con le parole della scheda del giocatore. */
-export const origineValore = (g: Pick<InRosa, 'costo'>) =>
-  g.costo === null ? 'Costo' : 'FVM di giugno'
+/** Quanto vale per una squadra: chi lo ha ricevuto in prestito non lo conta. */
+export const valorePer = (squadra: number, g: InRosa) => (g.proprietaria === squadra ? g.prezzo : 0)
+
+/** Da dove viene quel valore, con le parole della scheda del giocatore. */
+export const originePer = (squadra: number, g: InRosa) =>
+  g.proprietaria !== squadra ? 'In prestito' : g.costo === null ? 'Costo' : 'FVM di giugno'
 
 export type Limiti = { rosa_min: number; rosa_max: number; portieri_min: number }
 export type Squadra = {
@@ -113,7 +116,7 @@ function componiSquadra(
     rosa,
     ceduti: tutti.filter((g) => g.proprietaria === id && g.squadra !== id),
     portieri,
-    valore: somma(tutti.filter((g) => g.proprietaria === id).map((g) => g.prezzo)),
+    valore: somma(tutti.map((g) => valorePer(id, g))),
     fuoriLimite: fuoriLimite(rosa.length, portieri, limiti),
   }
 }

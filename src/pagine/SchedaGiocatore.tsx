@@ -69,7 +69,8 @@ function Contenuto({ s, carica }: { s: Scheda; carica: () => Promise<unknown> })
       )}
       {g?.prestito_al && (
         <Avviso tono="info" titolo={`In prestito a ${s.squadre[g.squadra]}`}>
-          È di {s.squadre[g.proprietaria]}. Il prestito finisce il {dataEstesa(g.prestito_al)}.
+          È di {s.squadre[g.proprietaria]}. Il prestito finisce il {dataEstesa(g.prestito_al)}. Il
+          valore conta solo per {s.squadre[g.proprietaria]}: per {s.squadre[g.squadra]} è zero.
         </Avviso>
       )}
       {g?.prestito_al &&

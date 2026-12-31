@@ -146,6 +146,7 @@ test('accanto a ogni giocatore c’è il valore, e se è il costo o il FVM di gi
   const riga = (await screen.findByText('Bianchi')).closest('a')!
   expect(riga.textContent).toContain('75 crFVM di giugno')
   expect(screen.getByText('Neri').closest('a')!.textContent).toContain('1200 crCosto')
+  expect(screen.getByText('Rossi').closest('a')!.textContent).toContain('10 crCosto')
 })
 
 test('chi ha ricevuto il prestito vede di chi è, e i dati mancanti si leggono', async () => {
@@ -153,6 +154,9 @@ test('chi ha ricevuto il prestito vede di chi è, e i dati mancanti si leggono',
   expect(
     await screen.findByText('In prestito di Atletico Esempio fino al 30 giugno 2027'),
   ).toBeTruthy()
+  expect(screen.getByText('Rossi').closest('a')!.textContent).toContain('0 crIn prestito')
+  // Conta solo Verdi: Rossi vale per chi lo ha prestato.
+  expect(screen.getByText('Valore rosa').parentElement!.textContent).toBe('Valore rosa10')
   expect(screen.getByText('Fuori listone', { selector: 'span' })).toBeTruthy()
   expect(screen.getByText('Rosa fuori limite')).toBeTruthy()
 })

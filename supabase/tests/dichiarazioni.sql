@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(37);
 
 -- Persone, squadre e giocatori inventati
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due'), ('Squadra Tre');
@@ -67,6 +67,7 @@ select results_eq('select contratto_anni, count(*)::int from chi group by 1 orde
 select is((select conferma from chi where n = 7), 110, 'riferimento 55 costa 110');
 select results_eq('select n, conferma_no from chi where conferma_no is not null and contratto_anni is null order by 1',
   $$ values (6, 'Il suo contratto è scaduto'), (14, 'È un acquisto estivo'), (18, 'È in prestito') $$, 'chi non si può confermare, e perché');
+select results_eq('select n, prezzo from chi where n in (17, 18) order by 1', 'values (17, 5), (18, 0)', 'chi arriva in prestito vale zero, chi è prestato con un contratto no');
 select results_eq('select n from chi where estivo order by 1', 'values (14), (18)', 'gli acquisti estivi');
 select results_eq('select n, u21, fvm_giugno, fvm_agosto from chi where u21 is not false order by 1',
   $$ values (12, null::boolean, null::int, null::int), (13, true, 9, 12) $$, 'gli U21, con i FVM di giugno e di agosto');

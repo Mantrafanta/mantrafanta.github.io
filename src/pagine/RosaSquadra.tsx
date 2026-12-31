@@ -15,9 +15,10 @@ import { useDati } from '../dati'
 import { dataEstesa, numero } from '../formato'
 import {
   leggiRose,
-  origineValore,
+  originePer,
   REPARTI,
   RUOLI,
+  valorePer,
   type DatiRose,
   type InRosa,
   type Limiti,
@@ -103,8 +104,12 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
       mostra: (g) => <Ruoli ruoli={g.ruoli} />,
     },
     { nome: 'Serie A', valore: (g) => g.serie_a ?? 'fuori listone' },
-    { nome: 'Valore', valore: (g) => g.prezzo, mostra: (g) => <strong>{numero(g.prezzo)}</strong> },
-    { nome: 'Tipo di valore', valore: origineValore },
+    {
+      nome: 'Valore',
+      valore: (g) => valorePer(s.id, g),
+      mostra: (g) => <strong>{numero(valorePer(s.id, g))}</strong>,
+    },
+    { nome: 'Tipo di valore', valore: (g) => originePer(s.id, g) },
     { nome: 'Ultimo FVM', valore: (g) => g.fvm, mostra: (g) => g.fvm ?? '–' },
     {
       nome: 'Contratto',
@@ -150,12 +155,18 @@ function Rosa({ squadra: s, dati }: { squadra: Squadra; dati: DatiRose }) {
         : (Object.keys(REPARTI) as Reparto[]).map((r) => (
             <Elenco
               key={r}
+              squadra={s.id}
               titolo={REPARTI[r]}
               giocatori={rosa.filter((g) => g.reparto === r)}
               prestito={prestito}
             />
           ))}
-      <Elenco titolo="In prestito ad altre squadre" giocatori={ceduti} prestito={prestito} />
+      <Elenco
+        squadra={s.id}
+        titolo="In prestito ad altre squadre"
+        giocatori={ceduti}
+        prestito={prestito}
+      />
     </>
   )
 }
@@ -215,6 +226,7 @@ function Composizione({ rosa }: { rosa: InRosa[] }) {
 }
 
 function Elenco(p: {
+  squadra: number
   titolo: string
   giocatori: InRosa[]
   prestito: (g: InRosa) => string | null
@@ -235,8 +247,8 @@ function Elenco(p: {
                 <Etichette g={g} />
               </span>
               <span className="riga-numero">
-                <strong>{numero(g.prezzo)} cr</strong>
-                <small>{origineValore(g)}</small>
+                <strong>{numero(valorePer(p.squadra, g))} cr</strong>
+                <small>{originePer(p.squadra, g)}</small>
               </span>
             </Link>
           </li>
