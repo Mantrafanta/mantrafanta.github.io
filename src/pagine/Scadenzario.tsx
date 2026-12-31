@@ -63,6 +63,9 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
         .map(([titolo, voci]) => (
           <section key={titolo}>
             <h2>{titolo}</h2>
+            {triumvirato && titolo === 'Da controllare' && (
+              <p className="nota">Apri una trattativa per risolverne le condizioni.</p>
+            )}
             <ul className="righe">
               {voci.map((s) => (
                 <li key={[s.tipo, s.a, s.data, s.titolo].join()}>
@@ -88,9 +91,6 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
             ? 'Nessuna scadenza in arrivo.'
             : 'Nessuna scadenza con questi filtri.'}
         </div>
-      )}
-      {triumvirato && gruppi.has('Da controllare') && (
-        <p className="nota">Apri una trattativa per scrivere che cosa è successo.</p>
       )}
     </>
   )

@@ -334,6 +334,20 @@ a.pulsante {
   text-align: center;
 }
 
+/* Com'è andata una condizione, sotto il suo testo */
+.risoluzione {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.risoluzione .nota {
+  margin: 0 4px;
+  text-align: left;
+}
+.risoluzione .pulsante {
+  padding-inline: 14px;
+}
+
 /* Gestione */
 .nota-pagina {
   margin-bottom: 16px;

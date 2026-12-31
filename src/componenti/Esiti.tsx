@@ -27,7 +27,7 @@ export function Esiti({ dati }: { dati: DatiDettaglio }) {
                 {e.chi}, {dataOra(e.quando)}.{' '}
                 {e.ricontrolla_il
                   ? `Si ricontrolla il ${dataEstesa(e.ricontrolla_il)}`
-                  : 'Condizioni chiuse'}
+                  : 'Tutto risolto'}
               </small>
             </span>
           </li>
@@ -37,33 +37,98 @@ export function Esiti({ dati }: { dati: DatiDettaglio }) {
   )
 }
 
-/** Per il Triumvirato: quanti crediti si spostano e se c'è ancora qualcosa da controllare. */
-export function NuovoEsito(p: { dati: DatiDettaglio; carica: () => Promise<unknown> }) {
-  const t = p.dati.trattativa
-  const [aperto, setAperto] = useState(false)
-  const [testo, setTesto] = useState('')
-  const [paga, setPaga] = useState('')
-  const [importo, setImporto] = useState('')
-  const [dopo, setDopo] = useState('')
-  const [ricontrolla, setRicontrolla] = useState('')
-  const { attesa, esito, esegui } = useAzione(p.carica)
-  if (!aperto) {
+const RISPOSTE = {
+  verificata: { pulsante: 'Verificata', testo: 'Condizione verificata' },
+  mancata: { pulsante: 'Non verificata', testo: 'Condizione non verificata' },
+  rimandata: { pulsante: 'Rimanda', testo: 'Controllo rimandato' },
+}
+type Risposta = keyof typeof RISPOSTE
+
+/** Sotto le condizioni di una trattativa effettiva: il Triumvirato dice com'è andata, gli altri sanno chi decide. */
+export function RisolviCondizioni(p: {
+  dati: DatiDettaglio
+  triumvirato: boolean
+  coinvolta: boolean
+  carica: () => Promise<unknown>
+}) {
+  const chiuse = p.dati.trattativa.condizioni_chiuse
+  const [risposta, setRisposta] = useState<Risposta>()
+  const [corregge, setCorregge] = useState(false)
+  if (!p.triumvirato || p.coinvolta) {
+    if (chiuse) return null
     return (
-      <div className="azioni conferma">
-        <button className="pulsante secondario" onClick={() => setAperto(true)}>
-          Registra un controllo
+      <p className="nota">
+        {p.triumvirato
+          ? 'Riguarda la tua squadra: la risolve un altro membro del Triumvirato.'
+          : 'La risolve il Triumvirato, dopo il controllo.'}
+      </p>
+    )
+  }
+  if (risposta) {
+    return (
+      <Risoluzione
+        dati={p.dati}
+        risposta={risposta}
+        carica={p.carica}
+        annulla={() => setRisposta(undefined)}
+      />
+    )
+  }
+  if (chiuse && !corregge) {
+    return (
+      <div className="azioni">
+        <button className="pulsante secondario" onClick={() => setCorregge(true)}>
+          Correggi l’esito
         </button>
       </div>
     )
   }
   return (
+    <>
+      <p className="nota">
+        {chiuse
+          ? 'Il nuovo esito si aggiunge a quello di prima. Se i crediti erano sbagliati, registra la differenza.'
+          : 'Com’è andata?'}
+      </p>
+      <div className="azioni">
+        {(Object.keys(RISPOSTE) as Risposta[]).map((r) => (
+          <button
+            key={r}
+            className={r === 'verificata' ? 'pulsante' : 'pulsante secondario'}
+            onClick={() => setRisposta(r)}
+          >
+            {RISPOSTE[r].pulsante}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** I crediti dovuti e se nella stessa trattativa c'è ancora qualcosa da controllare. */
+function Risoluzione(p: {
+  dati: DatiDettaglio
+  risposta: Risposta
+  carica: () => Promise<unknown>
+  annulla: () => void
+}) {
+  const t = p.dati.trattativa
+  const rimanda = p.risposta === 'rimandata'
+  const [dettagli, setDettagli] = useState('')
+  const [paga, setPaga] = useState('')
+  const [importo, setImporto] = useState('')
+  const [dopo, setDopo] = useState(rimanda ? 'data' : '')
+  const [ricontrolla, setRicontrolla] = useState('')
+  const { attesa, esito, esegui } = useAzione(p.carica)
+  const { testo } = RISPOSTE[p.risposta]
+  return (
     <form
-      className="scheda conferma"
+      className="scheda"
       onSubmit={(e: FormEvent) => {
         e.preventDefault()
         void esegui(async () => {
           await registraEsito(t.id, {
-            testo,
+            testo: dettagli.trim() ? `${testo}: ${dettagli.trim()}` : testo,
             paga: paga ? Number(paga) : null,
             importo: paga ? Number(importo) : null,
             ricontrolla_il: dopo === 'data' ? ricontrolla : null,
@@ -72,27 +137,28 @@ export function NuovoEsito(p: { dati: DatiDettaglio; carica: () => Promise<unkno
         })
       }}
     >
+      <h3>{testo}</h3>
       <Campo
-        etichetta="Che cosa è successo"
-        nota="Resta scritto nella trattativa e, se si spostano crediti, nei movimenti."
+        etichetta="Dettagli (facoltativi)"
+        nota="Restano scritti nella trattativa e, se si spostano crediti, nei movimenti."
         placeholder="Per esempio: 30 presenze raggiunte"
-        required
-        pattern=".*\S.*"
-        value={testo}
-        onChange={(e) => setTesto(e.target.value)}
+        value={dettagli}
+        onChange={(e) => setDettagli(e.target.value)}
       />
-      <Campo etichetta="Chi paga">
-        {(comuni) => (
-          <select {...comuni} value={paga} onChange={(e) => setPaga(e.target.value)}>
-            <option value="">Nessuno: niente crediti</option>
-            {[t.proponente, t.altra].map((id) => (
-              <option key={id} value={id}>
-                {p.dati.squadre.get(id)}
-              </option>
-            ))}
-          </select>
-        )}
-      </Campo>
+      {!rimanda && (
+        <Campo etichetta="Chi paga">
+          {(comuni) => (
+            <select {...comuni} value={paga} onChange={(e) => setPaga(e.target.value)}>
+              <option value="">Nessuno: niente crediti</option>
+              {[t.proponente, t.altra].map((id) => (
+                <option key={id} value={id}>
+                  {p.dati.squadre.get(id)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
+      )}
       {paga && (
         <Campo
           etichetta="Crediti"
@@ -106,15 +172,17 @@ export function NuovoEsito(p: { dati: DatiDettaglio; carica: () => Promise<unkno
           onChange={(e) => setImporto(e.target.value)}
         />
       )}
-      <Campo etichetta="C’è altro da controllare?">
-        {(comuni) => (
-          <select {...comuni} required value={dopo} onChange={(e) => setDopo(e.target.value)}>
-            <option value="">Scegli</option>
-            <option value="chiudi">No, le condizioni sono chiuse</option>
-            <option value="data">Sì, un altro giorno</option>
-          </select>
-        )}
-      </Campo>
+      {!rimanda && (
+        <Campo etichetta="C’è altro da controllare in questa trattativa?">
+          {(comuni) => (
+            <select {...comuni} required value={dopo} onChange={(e) => setDopo(e.target.value)}>
+              <option value="">Scegli</option>
+              <option value="chiudi">No, è tutto risolto</option>
+              <option value="data">Sì, un altro giorno</option>
+            </select>
+          )}
+        </Campo>
+      )}
       {dopo === 'data' && (
         <Campo
           etichetta="Prossimo controllo"
@@ -130,7 +198,7 @@ export function NuovoEsito(p: { dati: DatiDettaglio; carica: () => Promise<unkno
         <button className="pulsante" disabled={attesa}>
           Registra
         </button>
-        <button type="button" className="pulsante secondario" onClick={() => setAperto(false)}>
+        <button type="button" className="pulsante secondario" onClick={p.annulla}>
           Annulla
         </button>
       </div>
