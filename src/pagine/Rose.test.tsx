@@ -67,7 +67,12 @@ beforeEach(() => {
     ],
     utenti: [{ nome: 'Marta', squadra: 2 }],
     rose: [
-      giocatore(11, 'Bianchi', { contratto_al: '2029-06-30', contratto_anni: 3 }),
+      giocatore(11, 'Bianchi', {
+        contratto_al: '2029-06-30',
+        contratto_anni: 3,
+        prezzo: 75,
+        costo: 60,
+      }),
       giocatore(12, 'Neri', { reparto: 'P', ruoli: ['POR'], prezzo: 1200, u21: true }),
       giocatore(13, 'Rossi', { squadra: 2, prestito_al: '2027-06-30' }),
       giocatore(21, 'Verdi', { proprietaria: 2, squadra: 2, fvm: null, serie_a: null, u21: null }),
@@ -120,7 +125,7 @@ test('la propria squadra è la prima e chi è fuori limite è segnalato', async 
   const [prima, seconda] = screen.getAllByRole('link')
   expect(prima!.textContent).toContain('Real Prova')
   expect(prima!.textContent).toContain('Tu, 2 giocatori')
-  expect(seconda!.textContent).toContain('1220valore rosa')
+  expect(seconda!.textContent).toContain('1285valore rosa')
   expect(screen.getByText('Real Prova è fuori limite')).toBeTruthy()
   expect(screen.getByText('0 portieri, il minimo è 1')).toBeTruthy()
   expect(screen.queryByText('Atletico Esempio è fuori limite')).toBeNull()
@@ -136,12 +141,18 @@ test('la rosa mostra limiti, reparti, contratti e prestiti', async () => {
   expect(screen.getByText('In prestito a Real Prova fino al 30 giugno 2027')).toBeTruthy()
 })
 
+test('accanto a ogni giocatore c’è il valore, e se è il costo o il FVM di giugno', async () => {
+  apri('/rose/1')
+  const riga = (await screen.findByText('Bianchi')).closest('a')!
+  expect(riga.textContent).toContain('75 crFVM di giugno')
+  expect(screen.getByText('Neri').closest('a')!.textContent).toContain('1200 crCosto')
+})
+
 test('chi ha ricevuto il prestito vede di chi è, e i dati mancanti si leggono', async () => {
   apri('/rose/2')
   expect(
     await screen.findByText('In prestito di Atletico Esempio fino al 30 giugno 2027'),
   ).toBeTruthy()
-  expect(screen.getByText(/prezzo 10, FVM non disponibile/)).toBeTruthy()
   expect(screen.getByText('Fuori listone', { selector: 'span' })).toBeTruthy()
   expect(screen.getByText('Rosa fuori limite')).toBeTruthy()
 })
@@ -170,9 +181,9 @@ test('sul computer la rosa è una tabella ordinabile, con i vuoti in fondo', asy
   fireEvent.click(within(tabella).getByRole('button', { name: 'Giocatore' }))
   fireEvent.click(within(tabella).getByRole('button', { name: 'Giocatore' }))
   expect(nomi()).toEqual(['Verdi', 'Rossi'])
-  fireEvent.click(within(tabella).getByRole('button', { name: 'FVM' }))
+  fireEvent.click(within(tabella).getByRole('button', { name: 'Ultimo FVM' }))
   expect(nomi()).toEqual(['Rossi', 'Verdi'])
-  fireEvent.click(within(tabella).getByRole('button', { name: 'FVM' }))
+  fireEvent.click(within(tabella).getByRole('button', { name: 'Ultimo FVM' }))
   expect(nomi()).toEqual(['Rossi', 'Verdi'])
 })
 

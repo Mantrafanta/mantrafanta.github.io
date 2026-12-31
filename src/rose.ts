@@ -29,6 +29,10 @@ export type InRosa = {
   fvm: number | null
   u21: boolean | null
 }
+/** Da dove viene il valore in rosa, con le parole della scheda del giocatore. */
+export const origineValore = (g: Pick<InRosa, 'costo'>) =>
+  g.costo === null ? 'Costo' : 'FVM di giugno'
+
 export type Limiti = { rosa_min: number; rosa_max: number; portieri_min: number }
 export type Squadra = {
   id: number
@@ -59,7 +63,7 @@ export async function leggiRose(): Promise<DatiRose> {
     supabase
       .from('rose')
       .select(
-        'giocatore, nome, reparto, ruoli, serie_a, proprietaria, squadra, prezzo, prestito_al, contratto_al, contratto_anni, fvm, u21',
+        'giocatore, nome, reparto, ruoli, serie_a, proprietaria, squadra, prezzo, costo, prestito_al, contratto_al, contratto_anni, fvm, u21',
       )
       .order('nome')
       .overrideTypes<InRosa[], { merge: false }>(),
