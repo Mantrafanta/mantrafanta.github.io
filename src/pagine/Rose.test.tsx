@@ -241,6 +241,7 @@ test('sotto contratto la conferma non serve', async () => {
   expect(await screen.findByText('Sotto contratto: 3 ANNI')).toBeTruthy()
   expect(screen.getByText('Scade il 30 giugno 2028.')).toBeTruthy()
   expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
+  expect(screen.getByText('Il prossimo 1° giugno diventa il nuovo FVM')).toBeTruthy()
   expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()
 })
 

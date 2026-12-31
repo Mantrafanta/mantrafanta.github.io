@@ -30,12 +30,14 @@ create function pg_temp.entra(n int) returns void language sql as $$
   select set_config('request.jwt.claims',
     json_build_object('sub', '00000000-0000-0000-0000-00000000000' || n, 'role', 'authenticated')::text, true) $$;
 update public.stagioni set asta_il = '2027-08-28' where anno = 2027;
--- Di Uno: 1 sotto contratto fino a giugno, 2 U21, 3 al prezzo, 4 sotto contratto ma fuori lista. Di Due: 5, in prestito a Uno.
+-- Di Uno: 1 sotto contratto fino al 2028, 2 U21, 3 al prezzo, 4 come 1 ma fuori lista. Di Due: 5, in prestito a Uno e con
+-- il contratto in scadenza.
 insert into public.giocatori (id, nome, reparto, ruoli, nato_il)
   select 900000 + n, 'Giocatore ' || n, 'D', '{DC}', case n when 2 then date '2005-08-29' when 3 then date '2005-08-28' end from generate_series(1, 5) n;
 insert into public.tesseramenti (giocatore, squadra, prezzo)
   select 900000 + n, pg_temp.sq(case n when 5 then 'Due' else 'Uno' end), 100 * n from generate_series(1, 5) n;
-insert into public.contratti (tesseramento, al) select id, '2027-06-30' from public.tesseramenti where giocatore in (900001, 900004);
+insert into public.contratti (tesseramento, al) select id, date '2028-06-30' from public.tesseramenti where giocatore in (900001, 900004)
+  union all select id, date '2027-06-30' from public.tesseramenti where giocatore = 900005;
 insert into public.prestiti (tesseramento, squadra, al) select id, pg_temp.sq('Uno'), '2027-06-30' from public.tesseramenti where giocatore = 900005;
 create function pg_temp.dati(p_uno int, p_due int) returns void language sql as $$
   select public.dati_leghe_conferma('giugno', '2027-06-08', (select jsonb_agg(jsonb_build_object('squadra', id, 'gol', 0, 'posizione',
@@ -69,7 +71,7 @@ select pg_temp.entra(2);
 
 -- Uno: 10 + 20 + 300 + 400 = 730, più 50. Due: 500 - 30. Totale 1.250: mancano 5.750.
 select results_eq($$ select r->>'valore_rosa', r->>'crediti' from jsonb_array_elements(public.nba_anteprima()->'righe') r $$,
-  $$ values ('730', '50'), ('500', '-30') $$, 'contratti e U21 al FVM di giugno, gli altri al prezzo; il prestito conta per chi lo possiede');
+  $$ values ('730', '50'), ('500', '-30') $$, 'contratti e U21 al FVM di giugno, gli altri e chi è in scadenza al prezzo; il prestito conta per chi lo possiede');
 select is(public.nba_anteprima()->'senza_fvm', '["Giocatore 4"]'::jsonb, 'chi non è più in lista vale il prezzo ed è segnalato');
 select is((select sum((r->>'importo')::int)::int from jsonb_array_elements(public.nba_anteprima()->'righe') r), 5750, 'la somma riporta la Lega a 7.000');
 select throws_ok($$ select public.nba_conferma(pg_temp.importi(1, 2)) $$, 'I dati sono cambiati: ricarica la pagina e controlla di nuovo gli importi',

@@ -44,7 +44,7 @@ function Contenuto() {
       />
       <p className="nota-pagina">
         La Lega vale le rose più i crediti residui letti su Leghe. Contratti e U21 contano al FVM di
-        giugno, gli altri al prezzo.
+        giugno; gli altri e chi è in scadenza di contratto al prezzo.
       </p>
       {dati.senza_fvm.length > 0 && (
         <Avviso titolo="Senza FVM di giugno">

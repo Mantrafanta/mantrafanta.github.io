@@ -141,7 +141,14 @@ function Costi({ s }: { s: Scheda }) {
       <ul className="righe">
         <li className="riga">
           <span className="riga-testo">
-            <strong>Prezzo di acquisto</strong>
+            <strong>{contratto ? 'Valore' : 'Prezzo'}</strong>
+            {contratto && (
+              <small>
+                {s.oggi!.contratto_anni === 2
+                  ? 'Resta questo fino alla scadenza del contratto'
+                  : 'Il prossimo 1° giugno diventa il nuovo FVM'}
+              </small>
+            )}
           </span>
           <strong>{numero(s.oggi!.prezzo)} cr</strong>
         </li>

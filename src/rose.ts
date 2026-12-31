@@ -18,6 +18,7 @@ export type InRosa = {
   serie_a: string | null
   proprietaria: number
   squadra: number
+  /** Pagato all'acquisto; per contratti e U21, l'ultimo FVM di giugno. */
   prezzo: number
   prestito_al: string | null
   contratto_al: string | null
