@@ -146,6 +146,12 @@ export function AnteprimaLista({ nome, impronta, lista, fatto }: Props) {
             required
           />
         )}
+        {momento === 'giugno' && (
+          <p className="nota">
+            Contratti e U21 prendono questo FVM come nuovo valore, tranne chi ha il contratto in
+            scadenza. Riporta gli stessi costi su Leghe.
+          </p>
+        )}
         <MostraEsito esito={esito} />
         <button className="pulsante largo" disabled={attesa || aperti > 0}>
           {attesa

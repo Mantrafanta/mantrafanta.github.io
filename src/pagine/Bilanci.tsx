@@ -85,7 +85,7 @@ function Lega({ dati }: { dati: DatiBilanci }) {
         {letti
           ? `I crediti sono quelli letti su Leghe il ${dataEstesa(letti.letti_il)}.`
           : 'I crediti si leggono su Leghe dopo il mercato di gennaio e a giugno.'}{' '}
-        L’NBA si calcola a giugno, con contratti e U21 al nuovo FVM.
+        L’NBA si calcola a giugno, con contratti e U21 al nuovo FVM, tranne chi è in scadenza.
       </p>
       {sotto.length > 0 && (
         <Avviso titolo="Crediti sotto zero">
