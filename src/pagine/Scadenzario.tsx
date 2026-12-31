@@ -25,6 +25,9 @@ export function Scadenzario() {
   )
 }
 
+/** I gruppi in cima: l'ultimo è il primo. */
+const PRIMA = ['Da controllare', 'Da pagare']
+
 function Elenco({ dati }: { dati: DatiScadenze }) {
   const { squadra: mia, triumvirato } = useUtente()
   const [squadra, setSquadra] = useState('')
@@ -33,7 +36,9 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
     (s) => (!squadra || s.squadre.includes(Number(squadra))) && (!tipo || s.tipo === tipo),
   )
   const daControllare = (s: Scadenza) => s.tipo === 'condizioni' && s.data <= oggi()
-  const gruppi = Map.groupBy(trovate, (s) => (daControllare(s) ? 'Da controllare' : mese(s.data)))
+  const gruppi = Map.groupBy(trovate, (s) =>
+    s.tipo === 'pagamento' ? 'Da pagare' : daControllare(s) ? 'Da controllare' : mese(s.data),
+  )
   const squadre = [...dati.squadre.keys()].toSorted(
     (a, b) => Number(b === mia?.id) - Number(a === mia?.id),
   )
@@ -57,14 +62,19 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
           mostra={(t) => TIPI_SCADENZA[t as Scadenza['tipo']]}
         />
       </div>
-      {/* Prima ciò che aspetta un esito, anche se un prestito finisce prima. */}
+      {/* Prima ciò che aspetta il Triumvirato, anche se un prestito finisce prima. */}
       {[...gruppi]
-        .toSorted(([a], [b]) => Number(b === 'Da controllare') - Number(a === 'Da controllare'))
+        .toSorted(([a], [b]) => PRIMA.indexOf(b) - PRIMA.indexOf(a))
         .map(([titolo, voci]) => (
           <section key={titolo}>
             <h2>{titolo}</h2>
             {triumvirato && titolo === 'Da controllare' && (
               <p className="nota">Apri una trattativa per risolverne le condizioni.</p>
+            )}
+            {triumvirato && titolo === 'Da pagare' && (
+              <p className="nota">
+                Quando i crediti passano su Leghe, segna la trattativa come pagata.
+              </p>
             )}
             <ul className="righe">
               {voci.map((s) => (
@@ -74,7 +84,8 @@ function Elenco({ dati }: { dati: DatiScadenze }) {
                     <span className="riga-testo">
                       <strong>{s.titolo}</strong>
                       <small>
-                        {TIPI_SCADENZA[s.tipo]}, {dataEstesa(s.data)}
+                        {s.tipo === 'pagamento' ? 'Risolta' : TIPI_SCADENZA[s.tipo]},{' '}
+                        {dataEstesa(s.data)}
                       </small>
                       <small className="testo-breve">{s.testo}</small>
                     </span>

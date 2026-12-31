@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(32);
 
 -- Persone, squadre e giocatori inventati
 insert into public.squadre (nome) values ('Squadra Uno'), ('Squadra Due'), ('Squadra Tre'), ('Squadra Quattro');
@@ -68,11 +68,28 @@ select results_eq('select condizioni_chiuse, controllo_il from public.trattative
 select is((select count(*)::int from public.movimenti), (select n from prima), 'senza crediti');
 select lives_ok($$ select public.condizioni_esito(pg_temp.t(), ' 30 presenze raggiunte ', pg_temp.sq('Due'), 3) $$, 'e chiudere');
 select is((select condizioni_chiuse from public.trattative where id = pg_temp.t()), true, 'non c''è più niente da controllare');
-select results_eq($$ select squadra, importo, data, operazione = 'Trattativa ' || pg_temp.t() from public.movimenti where descrizione = '30 presenze raggiunte' order by importo $$,
-  $$ values (pg_temp.sq('Due'), -3, pg_temp.oggi(), true), (pg_temp.sq('Uno'), 3, pg_temp.oggi(), true) $$, 'l''esito crea i due movimenti');
-select lives_ok($$ select public.condizioni_esito(pg_temp.t(), 'Erano 29', pg_temp.sq('Uno'), 3) $$, 'un errore si corregge con un altro esito');
-select is((select sum(importo)::int from public.movimenti where squadra = pg_temp.sq('Uno')), 9, 'e i crediti tornano quelli di prima');
-select is((select count(*)::int from public.trattative_esiti where trattativa = pg_temp.t()), 3, 'restano tutti gli esiti');
+select is((select count(*)::int from public.movimenti), (select n from prima), 'i crediti non si spostano ancora');
+select is((select da_pagare from public.trattative where id = pg_temp.t()), true, 'la trattativa è da pagare');
+create function pg_temp.avvisi() returns setof text language sql as $$
+  select x->>'titolo' from jsonb_array_elements(public.avvisi_leggi()) x where x->>'titolo' like '%pagament%' or x->>'titolo' like 'Devi%' $$;
+select is((select pg_temp.avvisi()), 'Un pagamento da registrare', 'il Triumvirato lo sa');
+select pg_temp.entra(2);
+select is((select pg_temp.avvisi()), 'Devi pagare 3 cr', 'chi paga lo sa');
+select throws_ok($$ select public.condizioni_pagata((select max(id) from public.trattative_esiti)) $$, '42501', 'Questa operazione spetta al Triumvirato');
+select pg_temp.entra(1);
+select is((select pg_temp.avvisi()), 'Devi ricevere 3 cr', 'e chi riceve anche');
+select pg_temp.entra(3);
+select lives_ok($$ select public.condizioni_esito(pg_temp.t(), 'Erano 31', pg_temp.sq('Due'), 4, null, true) $$, 'un esito non pagato si corregge');
+select results_eq('select importo, sostituito from public.trattative_esiti where importo is not null order by id', 'values (3, true), (4, false)', 'e il nuovo prende il suo posto');
+select throws_like($$ select public.condizioni_pagata((select min(id) from public.trattative_esiti where importo = 3)) $$, 'Questi crediti non sono da pagare%', 'quello sostituito non si paga più');
+select lives_ok($$ select public.condizioni_pagata((select max(id) from public.trattative_esiti)) $$, 'passati su Leghe, si segnano come pagati');
+select results_eq($$ select squadra, importo, data, operazione = 'Trattativa ' || pg_temp.t() from public.movimenti where descrizione = 'Erano 31' order by importo $$,
+  $$ values (pg_temp.sq('Due'), -4, pg_temp.oggi(), true), (pg_temp.sq('Uno'), 4, pg_temp.oggi(), true) $$, 'e nascono i due movimenti');
+select is((select da_pagare from public.trattative where id = pg_temp.t()), false, 'non c''è più niente da pagare');
+select throws_like($$ select public.condizioni_pagata((select max(id) from public.trattative_esiti)) $$, 'Questi crediti non sono da pagare%', 'non si paga due volte');
+select lives_ok($$ select public.condizioni_esito(pg_temp.t(), 'Erano 29', pg_temp.sq('Uno'), 4, null, true) $$, 'dopo il pagamento la correzione si aggiunge');
+select is((select da_pagare from public.trattative where id = pg_temp.t()), true, 'e anche lei va pagata');
+select is((select count(*)::int from public.trattative_esiti where trattativa = pg_temp.t()), 4, 'restano tutti gli esiti');
 select throws_ok($$ insert into public.trattative_esiti (trattativa, testo, autore) values (pg_temp.t(), 'x', auth.uid()) $$, '42501', null, 'si scrive solo con la funzione');
 select pg_temp.scrivi(2, null);
 select pg_temp.approva();

@@ -13,7 +13,7 @@ import { Pagina } from '../componenti/Pagina'
 import { Stemma, Stemmi } from '../componenti/Stemma'
 import { useAzione, useDati } from '../dati'
 import { conSegno, dataEstesa, dataOra, numero } from '../formato'
-import { leggiDettaglio, riassunto, ritira, statoMostrato, type DatiDettaglio } from '../trattative'
+import { leggiDettaglio, effettiva, riassunto, ritira, type DatiDettaglio } from '../trattative'
 
 export function DettaglioTrattativa() {
   const id = Number(useParams().trattativa)
@@ -85,7 +85,7 @@ function Contenuto({ dati, carica }: { dati: DatiDettaglio; carica: () => Promis
             controllo_il={t.controllo_il}
             condizioni_chiuse={t.condizioni_chiuse}
           >
-            {statoMostrato(t) === 'effettiva' && (
+            {effettiva(t) && (
               <RisolviCondizioni
                 key={dati.esiti.length}
                 dati={dati}

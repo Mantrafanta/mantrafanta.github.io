@@ -1,11 +1,12 @@
 import { chiama, spiega } from './dati'
-import { numero } from './formato'
+import { giornoItaliano, numero } from './formato'
 import { oggi } from './prestiti'
 import { supabase } from './supabase'
 import { riassunto, type Trattativa } from './trattative'
 
 export const TIPI_SCADENZA = {
   condizioni: 'Condizioni',
+  pagamento: 'Da pagare',
   crediti: 'Crediti',
   prestito: 'Fine prestito',
   contratto: 'Fine contratto',
@@ -28,6 +29,13 @@ type ConCondizioni = Pick<
   controllo_il: string
   giocatori: { giocatore: number; da: number; prestito_al: string | null; dati: { nome: string } }[]
 }
+type Pagamento = {
+  id: number
+  paga: number
+  importo: number
+  quando: string
+  trattative: Omit<ConCondizioni, 'condizioni' | 'controllo_il'>
+}
 type Futuro = {
   squadra: number
   data: string
@@ -40,9 +48,15 @@ type Legame = {
   tesseramenti: { squadra: number; giocatori: { id: number; nome: string } }
 }
 
+const titolo = (t: Pagamento['trattative']) =>
+  riassunto({
+    ...t,
+    giocatori: t.giocatori.map(({ dati, ...g }) => ({ ...g, nome: dati.nome })),
+  })
+
 /** Dalla più vicina; quelle passate e mai controllate sono quindi le prime. */
 export async function leggiScadenze(): Promise<DatiScadenze> {
-  const [condizioni, crediti, codici, prestiti, contratti, squadre] = await Promise.all([
+  const [condizioni, pagamenti, crediti, codici, prestiti, contratti, squadre] = await Promise.all([
     supabase
       .from('trattative')
       .select(
@@ -53,6 +67,15 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
       .not('condizioni', 'is', null)
       .not('controllo_il', 'is', null)
       .overrideTypes<ConCondizioni[], { merge: false }>(),
+    supabase
+      .from('trattative_esiti')
+      .select(
+        'id, paga, importo, quando, trattative(id, proponente, altra, crediti_proponente, crediti_altra, giocatori:trattative_giocatori(giocatore, da, prestito_al, dati:giocatori(nome)))',
+      )
+      .not('importo', 'is', null)
+      .is('pagato_il', null)
+      .eq('sostituito', false)
+      .overrideTypes<Pagamento[], { merge: false }>(),
     supabase
       .from('movimenti')
       .select('squadra, data, descrizione, importo, operazione')
@@ -76,6 +99,7 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
   ])
   const errore =
     condizioni.error ??
+    pagamenti.error ??
     crediti.error ??
     codici.error ??
     prestiti.error ??
@@ -87,11 +111,16 @@ export async function leggiScadenze(): Promise<DatiScadenze> {
     ...condizioni.data!.map((t) => ({
       tipo: 'condizioni' as const,
       data: t.controllo_il,
-      titolo: riassunto({
-        ...t,
-        giocatori: t.giocatori.map(({ dati, ...g }) => ({ ...g, nome: dati.nome })),
-      }),
+      titolo: titolo(t),
       testo: t.condizioni,
+      squadre: [t.proponente, t.altra],
+      a: `/mercato/${t.id}`,
+    })),
+    ...pagamenti.data!.map(({ paga, importo, quando, trattative: t }) => ({
+      tipo: 'pagamento' as const,
+      data: giornoItaliano(quando),
+      titolo: titolo(t),
+      testo: `${nomi.get(paga)} paga ${numero(importo)} cr a ${nomi.get(paga === t.altra ? t.proponente : t.altra)}`,
       squadre: [t.proponente, t.altra],
       a: `/mercato/${t.id}`,
     })),
@@ -159,6 +188,8 @@ export type NuovoEsito = {
   paga: number | null
   importo: number | null
   ricontrolla_il: string | null
+  /** Prende il posto dell'ultimo esito, se non è ancora stato pagato. */
+  corregge: boolean
 }
 export const registraEsito = (trattativa: number, e: NuovoEsito) =>
   chiama('condizioni_esito', {
@@ -167,4 +198,6 @@ export const registraEsito = (trattativa: number, e: NuovoEsito) =>
     p_paga: e.paga,
     p_importo: e.importo,
     p_ricontrolla_il: e.ricontrolla_il,
+    p_corregge: e.corregge,
   })
+export const segnaPagata = (esito: number) => chiama('condizioni_pagata', { p_esito: esito })

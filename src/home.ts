@@ -1,6 +1,7 @@
 import { leggiAvvisi, type Avvisato } from './avvisi'
 import { leggiCalendario, type Calendario } from './calendario'
 import { spiega } from './dati'
+import { giornoItaliano } from './formato'
 import { oggi } from './prestiti'
 import { leggiRose, type Limiti, type Squadra } from './rose'
 import { leggiScadenze, type Scadenza } from './scadenze'
@@ -78,5 +79,3 @@ export function prossimeDate(
   ].filter((d): d is Prossima => d.data !== null && d.data >= giorno)
   return date.toSorted((a, b) => a.data.localeCompare(b.data))
 }
-const giornoItaliano = (momento: string) =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(momento))
