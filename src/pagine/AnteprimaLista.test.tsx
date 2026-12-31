@@ -48,7 +48,9 @@ test('mostra le differenze e salva solo dopo la conferma', async () => {
   expect(await screen.findByText('In rosa: ci resta')).toBeTruthy()
   expect(rpc).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
-  await waitFor(() => expect(fatto).toHaveBeenCalledWith('Nuovi: 1, modificati: 0, usciti: 1'))
+  await waitFor(() =>
+    expect(fatto).toHaveBeenCalledWith('Nuovi: 1, modificati: 0, usciti: 1', false),
+  )
   expect(rpc).toHaveBeenCalledWith(
     'lista_importa',
     expect.objectContaining({

@@ -6,22 +6,32 @@ import { DatePrestito } from '../componenti/DatePrestito'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { useAzione, useDati } from '../dati'
 import type { SquadraNelFile } from '../importazione/riconosci'
-import { confrontaRose, importaRose, leggiPerRose, NO, SI, type Caso } from '../importazione/rose'
+import {
+  confrontaRose,
+  giornoAcquisti,
+  importaRose,
+  leggiPerRose,
+  NO,
+  SI,
+  type Caso,
+} from '../importazione/rose'
 import { periodoStandard, type Periodo } from '../prestiti'
 
 type Props = {
   nome: string
   impronta: string
   rose: SquadraNelFile[]
+  /** Gli id nella lista calciatori, se le rose vengono da lì. */
+  presenti?: number[]
   /** Chiamata dopo il salvataggio, con un riassunto di ciò che è cambiato. */
   fatto: (riassunto: string) => void
 }
 
-export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
+export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) {
   const [leggi] = useState(() => () => leggiPerRose(impronta))
   const { dati, errore, carica } = useDati(leggi)
   const [risposte, setRisposte] = useState<Record<string, number>>({})
-  const [data, setData] = useState('')
+  const [data, setData] = useState<string>()
   const [periodi, setPeriodi] = useState<Record<string, Periodo>>({})
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
@@ -30,7 +40,9 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
     rose,
     dati,
     risposte,
+    presenti,
   )
+  const giorno = data ?? giornoAcquisti(dati.sessioni)
   const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
   const aperti = casi.filter((c) => !(c.chiave in risposte)).length
   const daSalvare = acquisti.length + uscite.length + prezzi.length + prestiti.length
@@ -46,7 +58,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
       await importaRose({
         file: nome,
         impronta,
-        data: acquisti.length > 0 ? data : null,
+        data: acquisti.length > 0 ? giorno : null,
         acquisti,
         uscite,
         prezzi,
@@ -73,6 +85,10 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
       {casi.length > 0 && (
         <section>
           <h2>Da verificare</h2>
+          <TuttiInsieme
+            casi={casi.filter((c) => !(c.chiave in risposte))}
+            rispondi={(r) => setRisposte({ ...risposte, ...r })}
+          />
           <ul className="righe">
             {casi.map((c) => (
               <Dubbio
@@ -149,7 +165,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
             etichetta="Data degli acquisti"
             nota="Il giorno dell'asta o della chiusura del mercato online."
             type="date"
-            value={data}
+            value={giorno}
             onChange={(e) => setData(e.target.value)}
             required
           />
@@ -184,6 +200,32 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         </small>
       </form>
     </>
+  )
+}
+
+/** Una sola risposta per i casi che si ripetono: dopo si può ancora cambiare ognuno. */
+function TuttiInsieme(p: { casi: Caso[]; rispondi: (risposte: Record<string, number>) => void }) {
+  const prezzi = p.casi.flatMap((c) =>
+    c.tipo === 'prezzo' ? [[c.chiave, c.nelFile] as const] : [],
+  )
+  const prestiti = p.casi.flatMap((c) => (c.tipo === 'prestito' ? [[c.chiave, SI] as const] : []))
+  const scelte = [
+    { testo: `Prezzi: tutti e ${prezzi.length} come nel file`, valori: prezzi },
+    { testo: `Prestiti: sì a tutti e ${prestiti.length}`, valori: prestiti },
+  ].filter((s) => s.valori.length > 1)
+  if (scelte.length === 0) return null
+  return (
+    <div className="azioni">
+      {scelte.map((s) => (
+        <button
+          key={s.testo}
+          className="pulsante secondario"
+          onClick={() => p.rispondi(Object.fromEntries(s.valori))}
+        >
+          {s.testo}
+        </button>
+      ))}
+    </div>
   )
 }
 

@@ -1,7 +1,8 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Avviso } from '../componenti/Avviso'
 import { Riga, Sezione } from '../componenti/Righe'
 import { impronta, leggiFogli } from '../importazione/file'
+import { mettiInFila, type Passo } from '../importazione/fila'
 import { riconosci, TIPI, type Letto } from '../importazione/riconosci'
 import { AnteprimaCalendario } from './AnteprimaCalendario'
 import { AnteprimaClassifica } from './AnteprimaClassifica'
@@ -21,36 +22,78 @@ export function Importazione() {
 type Stato =
   | { fase: 'scelta'; errore?: string; fatto?: string }
   | { fase: 'lettura' }
-  | { fase: 'letto'; nome: string; impronta: string; letto: Letto }
+  /** Si conferma un passo alla volta, sempre il primo. */
+  | { fase: 'letto'; passi: Passo[]; fatti: string[] }
 
 function Caricamento() {
   const [stato, setStato] = useState<Stato>({ fase: 'scelta' })
   const campo = useRef<HTMLInputElement>(null)
 
+  const passo = stato.fase === 'letto' ? stato.passi[0]! : null
+  const inizio = useRef<HTMLDivElement>(null)
+  // Dopo una conferma in fondo alla pagina, il passo successivo si legge dall'inizio.
+  const fatti = stato.fase === 'letto' ? stato.fatti.length : 0
+  useEffect(() => {
+    if (fatti > 0) inizio.current?.scrollIntoView?.({ block: 'center' })
+  }, [fatti])
+
   async function leggi(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    const scelti = [...(e.target.files ?? [])]
     // Così si può scegliere di nuovo lo stesso file, dopo averlo corretto.
     e.target.value = ''
-    if (!file) return
+    if (scelti.length === 0) return
     setStato({ fase: 'lettura' })
     try {
-      const letto = riconosci(await leggiFogli(file))
-      setStato({ fase: 'letto', nome: file.name, impronta: await impronta(file), letto })
+      const letti: Passo[] = []
+      for (const file of scelti) {
+        try {
+          const letto = riconosci(await leggiFogli(file))
+          letti.push({ nome: file.name, impronta: await impronta(file), letto })
+        } catch (errore) {
+          const { message } = errore as Error
+          throw new Error(scelti.length > 1 ? `${file.name}: ${message}` : message, {
+            cause: errore,
+          })
+        }
+      }
+      setStato({ fase: 'letto', passi: mettiInFila(letti), fatti: [] })
     } catch (errore) {
       setStato({ fase: 'scelta', errore: (errore as Error).message })
     }
   }
 
-  const pronto = stato.fase === 'letto' && stato.letto.errori.length === 0 ? stato : null
-  const comuni = pronto && {
-    nome: pronto.nome,
-    impronta: pronto.impronta,
-    fatto: (riassunto: string) => setStato({ fase: 'scelta', fatto: riassunto }),
+  function avanti(riassunto: string, conFvm = false) {
+    if (stato.fase !== 'letto') return
+    const restano = stato.passi.slice(1)
+    // Con il FVM di giugno cambiano i costi, e ad agosto si aspetta l'asta: le rose del file sono vecchie.
+    const passi = conFvm
+      ? restano.filter((p) => p.letto.tipo !== 'rose' || !p.letto.presenti)
+      : restano
+    const tutti = [...stato.fatti, riassunto]
+    setStato(
+      passi.length > 0
+        ? { fase: 'letto', passi, fatti: tutti }
+        : { fase: 'scelta', fatto: tutti.join('. ') },
+    )
   }
+
+  const pronto = passo && passo.letto.errori.length === 0 ? passo : null
+  const comuni = pronto && { nome: pronto.nome, impronta: pronto.impronta, fatto: avanti }
   return (
     <>
-      <div role="status">
-        {stato.fase === 'letto' && <Contenuto nome={stato.nome} letto={stato.letto} />}
+      <div role="status" ref={inizio}>
+        {stato.fase === 'letto' && stato.fatti.length > 0 && (
+          <Avviso tono="ok" titolo="Salvato. Ora il prossimo passo">
+            {stato.fatti.join('. ')}.
+          </Avviso>
+        )}
+        {stato.fase === 'letto' && (
+          <Contenuto
+            nome={passo!.nome}
+            letto={passo!.letto}
+            dopo={stato.passi.slice(1).map((p) => TIPI[p.letto.tipo])}
+          />
+        )}
         {stato.fase === 'scelta' && stato.errore && (
           <Avviso tono="errore" titolo="File non riconosciuto">
             {stato.errore}
@@ -66,7 +109,12 @@ function Caricamento() {
         <AnteprimaLista key={pronto.impronta} {...comuni} lista={pronto.letto.giocatori} />
       )}
       {comuni && pronto?.letto.tipo === 'rose' && (
-        <AnteprimaRose key={pronto.impronta} {...comuni} rose={pronto.letto.squadre} />
+        <AnteprimaRose
+          key={pronto.impronta}
+          {...comuni}
+          rose={pronto.letto.squadre}
+          presenti={pronto.letto.presenti}
+        />
       )}
       {comuni && pronto?.letto.tipo === 'classifica' && (
         <AnteprimaClassifica key={pronto.impronta} {...comuni} classifica={pronto.letto.squadre} />
@@ -79,6 +127,7 @@ function Caricamento() {
         <input
           ref={campo}
           type="file"
+          multiple
           accept=".xlsx,.csv"
           aria-label="File da controllare"
           hidden
@@ -92,11 +141,14 @@ function Caricamento() {
           {stato.fase === 'lettura'
             ? 'Un momento…'
             : stato.fase === 'letto'
-              ? 'Scegli un altro file'
-              : 'Scegli un file'}
+              ? 'Scegli altri file'
+              : 'Scegli i file'}
         </button>
         {stato.fase !== 'letto' && (
-          <small className="nota">Prima di salvare vedi che cosa cambia, e confermi tu.</small>
+          <small className="nota">
+            Anche più di uno insieme: l'ordine lo mette l'app. Prima di salvare vedi che cosa
+            cambia.
+          </small>
         )}
       </div>
       {stato.fase === 'scelta' && <StoricoCaricamenti />}
@@ -108,8 +160,11 @@ function QualiFile() {
   return (
     <>
       <Sezione titolo="Quali file">
-        <Voce titolo="Lista calciatori" nota="Prima di ogni file delle rose" />
-        <Voce titolo="Rose" nota="Dopo ogni asta o mercato online" />
+        <Voce
+          titolo="Lista calciatori"
+          nota="Basta questa: scaricata dalla Lega contiene anche le rose"
+        />
+        <Voce titolo="Rose" nota="Solo per i prestiti nuovi, o se la lista non ha le squadre" />
         <Voce titolo="Classifica" nota="A gennaio e a giugno" />
         <Voce
           titolo="Calendario"
@@ -139,7 +194,7 @@ function Voce({ titolo, nota }: { titolo: string; nota: string }) {
   )
 }
 
-function Contenuto({ nome, letto }: { nome: string; letto: Letto }) {
+function Contenuto({ nome, letto, dopo }: { nome: string; letto: Letto; dopo: string[] }) {
   const { errori, avvisi } = letto
   return (
     <>
@@ -150,6 +205,7 @@ function Contenuto({ nome, letto }: { nome: string; letto: Letto }) {
           {nome}
         </p>
         <p>{riassunto(letto)}</p>
+        {dopo.length > 0 && <p>Dopo la conferma: {dopo.join(', ')}</p>}
       </div>
       {errori.length > 0 ? (
         <Avviso

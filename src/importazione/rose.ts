@@ -1,7 +1,8 @@
 import { chiama, spiega } from '../dati'
 import { dataEstesa } from '../formato'
-import { oggi, type Periodo } from '../prestiti'
+import { oggi, piuGiorni, type Periodo } from '../prestiti'
 import type { InRosa } from '../rose'
+import { leggiSessioni, type SessioneMercato } from '../sessioni'
 import { supabase } from '../supabase'
 import type { Trattativa } from '../trattative'
 import { abbina, trovaSquadra } from './abbina'
@@ -24,6 +25,7 @@ export type DatiConfronto = {
   /** Dalla più recente. */
   registrate: Registrata[]
   giaCaricato: Caricato | null
+  sessioni: SessioneMercato[]
 }
 
 export async function leggiSquadre(): Promise<SquadraNota[]> {
@@ -36,7 +38,7 @@ export async function leggiSquadre(): Promise<SquadraNota[]> {
 }
 
 export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
-  const [noti, squadre, rose, registrate, giaCaricato] = await Promise.all([
+  const [noti, squadre, rose, registrate, giaCaricato, sessioni] = await Promise.all([
     leggiNoti(),
     leggiSquadre(),
     supabase
@@ -52,7 +54,8 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
       .in('stato', ['proposta', 'approvata'])
       .order('id', { ascending: false })
       .overrideTypes<Registrata[], { merge: false }>(),
-    leggiCaricato(impronta),
+    leggiCaricato(impronta, 'rose'),
+    leggiSessioni(),
   ])
   const errore = rose.error ?? registrate.error
   if (errore) throw new Error(spiega(errore))
@@ -62,6 +65,7 @@ export async function leggiPerRose(impronta: string): Promise<DatiConfronto> {
     rose: rose.data!,
     registrate: registrate.data!,
     giaCaricato,
+    sessioni,
   }
 }
 
@@ -127,6 +131,8 @@ export function confrontaRose(
   file: SquadraNelFile[],
   dati: Pick<DatiConfronto, 'noti' | 'squadre' | 'rose' | 'registrate'>,
   risposte: Record<string, number>,
+  /** Gli id nella lista calciatori, se le rose vengono da lì: chi non c'è non è per forza uscito. */
+  presenti?: number[],
 ): Confronto {
   const esito: Confronto = {
     errori: [],
@@ -191,6 +197,7 @@ export function confrontaRose(
   // Finché qualche riga non è riconosciuta, chi "manca" potrebbe essere proprio lui.
   const tutteRiconosciute =
     esito.errori.length === 0 && esito.casi.every((c) => c.tipo !== 'chi_e' || c.chiave in risposte)
+  const nellaLista = presenti && new Set(presenti)
   if (tutteRiconosciute)
     for (const g of dati.rose)
       if (!perGiocatore.has(g.giocatore)) {
@@ -201,6 +208,12 @@ export function confrontaRose(
             nome: g.nome,
             nota: 'Nel file non c’è, ma una trattativa conclusa lo riguarda: da verificare',
             trattativa: t.id,
+          })
+        else if (nellaLista && !nellaLista.has(g.giocatore))
+          esito.altrove.push({
+            chiave: `manca:${g.giocatore}`,
+            nome: g.nome,
+            nota: 'Non è nella lista calciatori, quindi resta in rosa. Se è uscito, carica il file Rose',
           })
         else
           esito.uscite.push({
@@ -380,6 +393,19 @@ function confrontaPresente(
         prezzo: sua.costo,
       })
   } else if (altre.length === 0) esito.uguali++
+}
+
+/**
+ * Il giorno da proporre per gli acquisti: oggi, o la chiusura del mercato finito da poco.
+ * È solo una proposta: l'admin la vede e può cambiarla.
+ */
+export function giornoAcquisti(sessioni: SessioneMercato[], giorno = oggi()) {
+  const finita = sessioni
+    .flatMap((s) => (s.al && s.al < giorno && s.al >= piuGiorni(giorno, -14) ? [s.al] : []))
+    .toSorted()
+    .at(-1)
+  const aperta = sessioni.some((s) => s.dal <= giorno && (!s.al || s.al >= giorno))
+  return aperta ? giorno : (finita ?? giorno)
 }
 
 export const importaRose = (p: {

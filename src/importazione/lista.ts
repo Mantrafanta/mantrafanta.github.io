@@ -31,11 +31,12 @@ export async function leggiNoti() {
   }
 }
 
-export async function leggiCaricato(impronta: string) {
+export async function leggiCaricato(impronta: string, tipo: 'lista' | 'rose' | 'classifica') {
   const { data, error } = await supabase
     .from('caricamenti')
     .select('tipo, file, creato_il')
     .eq('impronta', impronta)
+    .eq('tipo', tipo)
     .is('annullato_il', null)
     .order('id', { ascending: false })
     .limit(1)
@@ -51,7 +52,7 @@ export async function leggiPerLista(impronta: string): Promise<DatiLista> {
       .from('rose')
       .select('giocatore')
       .overrideTypes<{ giocatore: number }[], { merge: false }>(),
-    leggiCaricato(impronta),
+    leggiCaricato(impronta, 'lista'),
   ])
   if (rose.error) throw new Error(spiega(rose.error))
   return { noti, inRosa: new Set(rose.data.map((g) => g.giocatore)), giaCaricato }

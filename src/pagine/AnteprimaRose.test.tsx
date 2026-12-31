@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { SquadraNelFile } from '../importazione/riconosci'
+import { oggi } from '../prestiti'
 import { AnteprimaRose } from './AnteprimaRose'
 
 const { rpc, tabelle } = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ beforeEach(() => {
   tabelle.squadre = [{ id: 1, nome: 'Squadra Uno', nomi: [{ nome: 'Squadra Uno' }] }]
   tabelle.rose = [{ giocatore: 1, nome: 'Rossi', proprietaria: 1, squadra: 1, prezzo: 10 }]
   tabelle.trattative = []
+  tabelle.sessioni = []
   tabelle.caricamenti = []
 })
 afterEach(cleanup)
@@ -138,4 +140,25 @@ test('chi non è più nel file esce dalla rosa solo dopo la conferma', async () 
     'rose_importa',
     expect.objectContaining({ p_uscite: [{ giocatore: 1, squadra: 1 }] }),
   )
+})
+
+test('più prezzi diversi si accettano insieme, e la data è già scritta', async () => {
+  tabelle.rose = ['Rossi', 'Bianchi'].map((nome, i) => ({
+    giocatore: i + 1,
+    nome,
+    proprietaria: 1,
+    squadra: 1,
+    prezzo: 1,
+  }))
+  apri(['Rossi', 12], ['Bianchi', 5])
+  fireEvent.click(await screen.findByRole('button', { name: 'Prezzi: tutti e 2 come nel file' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma e salva' }))
+  await waitFor(() =>
+    expect(fatto).toHaveBeenCalledWith('Acquisti: 0, uscite: 0, prezzi corretti: 2, prestiti: 0'),
+  )
+})
+
+test('la data degli acquisti proposta è oggi', async () => {
+  apri(['Rossi', 10], ['Bianchi', 5])
+  expect((await screen.findByLabelText<HTMLInputElement>('Data degli acquisti')).value).toBe(oggi())
 })

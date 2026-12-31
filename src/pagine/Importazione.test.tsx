@@ -6,8 +6,19 @@ import { Importazione } from './Importazione'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 vi.mock('./AnteprimaRose', () => ({
-  AnteprimaRose: ({ rose }: { rose: { nome: string }[] }) => (
-    <p>Confronto: {rose.map((s) => s.nome).join(', ')}</p>
+  AnteprimaRose: (p: { rose: { nome: string }[]; fatto: (r: string) => void }) => (
+    <>
+      <p>Confronto: {p.rose.map((s) => s.nome).join(', ')}</p>
+      <button onClick={() => p.fatto('Rose salvate')}>Conferma le rose</button>
+    </>
+  ),
+}))
+vi.mock('./AnteprimaLista', () => ({
+  AnteprimaLista: ({ fatto }: { fatto: (r: string, conFvm: boolean) => void }) => (
+    <>
+      <button onClick={() => fatto('Lista salvata', false)}>Conferma la lista</button>
+      <button onClick={() => fatto('FVM salvato', true)}>Conferma con il FVM</button>
+    </>
   ),
 }))
 vi.mock('./AnteprimaClassifica', () => ({
@@ -32,14 +43,18 @@ function apri(admin = true) {
     </ContestoSessione>,
   )
 }
-const scegli = (testo: string) =>
+const scegli = (...testi: string[]) =>
   fireEvent.change(screen.getByLabelText('File da controllare'), {
-    target: { files: [new File([testo], 'prova.csv')] },
+    target: { files: testi.map((testo, i) => new File([testo], `prova${i + 1}.csv`)) },
   })
+const LISTA =
+  '#;Nome;Sq.;R.;R.MANTRA;FVM/1000;FantaSquadra;Costo\n1;Rossi;Alfa;C;C;10;Squadra Uno;5\n2;Verdi;Alfa;C;C;10;;'
+const ROSE = 'Squadra Due;costo\nRossi;10\ntotale;10'
+const premi = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }))
 
 test('chi non è admin non può caricare file', () => {
   apri(false)
-  expect(screen.queryByText('Scegli un file')).toBeNull()
+  expect(screen.queryByText('Scegli i file')).toBeNull()
 })
 
 test('mostra che cosa contiene il file', async () => {
@@ -75,4 +90,40 @@ test('un calendario senza risultati non si può usare', async () => {
   apri()
   scegli('1ª Giornata lega;;;;\nUno;0;0;Due;-')
   expect(await screen.findByText('Il campionato non è ancora iniziato')).toBeTruthy()
+})
+
+test('dalla sola lista si confermano prima i giocatori, poi le rose', async () => {
+  apri()
+  scegli(LISTA)
+  expect(await screen.findByText('Dopo la conferma: Rose')).toBeTruthy()
+  expect(screen.queryByText(/^Confronto/)).toBeNull()
+  premi('Conferma la lista')
+  expect(screen.getByText('Confronto: Squadra Uno')).toBeTruthy()
+  premi('Conferma le rose')
+  expect(screen.getByText('Lista salvata. Rose salvate.')).toBeTruthy()
+})
+
+test('con il FVM le rose della lista non si confrontano', async () => {
+  apri()
+  scegli(LISTA)
+  await screen.findByText('Dopo la conferma: Rose')
+  premi('Conferma con il FVM')
+  expect(screen.queryByText(/^Confronto/)).toBeNull()
+  expect(screen.getByText('FVM salvato.')).toBeTruthy()
+})
+
+test('più file insieme: prima la lista, e il file Rose vale più delle rose nella lista', async () => {
+  apri()
+  scegli(ROSE, LISTA)
+  await screen.findByText('Dopo la conferma: Rose')
+  premi('Conferma la lista')
+  expect(screen.getByText('Confronto: Squadra Due')).toBeTruthy()
+})
+
+test('due file dello stesso tipo o uno sconosciuto fermano tutto', async () => {
+  apri()
+  scegli(ROSE, ROSE)
+  expect(await screen.findByText(/prova1.csv e prova2.csv servono alla stessa cosa/)).toBeTruthy()
+  scegli(LISTA, 'Pane;2')
+  expect(await screen.findByText(/^prova2.csv: Non riconosco/)).toBeTruthy()
 })
