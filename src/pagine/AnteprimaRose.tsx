@@ -6,22 +6,32 @@ import { DatePrestito } from '../componenti/DatePrestito'
 import { MostraEsito, StatoLettura } from '../componenti/Esito'
 import { useAzione, useDati } from '../dati'
 import type { SquadraNelFile } from '../importazione/riconosci'
-import { confrontaRose, importaRose, leggiPerRose, NO, SI, type Caso } from '../importazione/rose'
+import {
+  confrontaRose,
+  giornoAcquisti,
+  importaRose,
+  leggiPerRose,
+  NO,
+  SI,
+  type Caso,
+} from '../importazione/rose'
 import { periodoStandard, type Periodo } from '../prestiti'
 
 type Props = {
   nome: string
   impronta: string
   rose: SquadraNelFile[]
+  /** Gli id nella lista calciatori, se le rose vengono da lì. */
+  presenti?: number[]
   /** Chiamata dopo il salvataggio, con un riassunto di ciò che è cambiato. */
   fatto: (riassunto: string) => void
 }
 
-export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
+export function AnteprimaRose({ nome, impronta, rose, presenti, fatto }: Props) {
   const [leggi] = useState(() => () => leggiPerRose(impronta))
   const { dati, errore, carica } = useDati(leggi)
   const [risposte, setRisposte] = useState<Record<string, number>>({})
-  const [data, setData] = useState('')
+  const [data, setData] = useState<string>()
   const [periodi, setPeriodi] = useState<Record<string, Periodo>>({})
   const { attesa, esito, esegui } = useAzione(async () => {})
   if (!dati) return <StatoLettura errore={errore} carica={carica} />
@@ -30,15 +40,17 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
     rose,
     dati,
     risposte,
+    presenti,
   )
+  const giorno = data ?? giornoAcquisti(dati.sessioni)
   const periodo = (chiave: string) => periodi[chiave] ?? periodoStandard()
   const aperti = casi.filter((c) => !(c.chiave in risposte)).length
   const daSalvare = acquisti.length + uscite.length + prezzi.length + prestiti.length
   const differenze =
     acquisti.length +
     uscite.length +
-    casi.filter((c) => c.tipo === 'prezzo' || (c.tipo === 'prestito' && risposte[c.chiave] !== NO))
-      .length +
+    prezzi.length +
+    casi.filter((c) => c.tipo === 'prestito' && risposte[c.chiave] !== NO).length +
     altrove.length
 
   const salva = () =>
@@ -46,7 +58,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
       await importaRose({
         file: nome,
         impronta,
-        data: acquisti.length > 0 ? data : null,
+        data: acquisti.length > 0 ? giorno : null,
         acquisti,
         uscite,
         prezzi,
@@ -55,7 +67,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
       fatto(
         daSalvare === 0
           ? 'Le rose non cambiano'
-          : `Acquisti: ${acquisti.length}, uscite: ${uscite.length}, prezzi corretti: ${prezzi.length}, prestiti: ${prestiti.length}`,
+          : `Acquisti: ${acquisti.length}, uscite: ${uscite.length}, costi aggiornati: ${prezzi.length}, prestiti: ${prestiti.length}`,
       )
       return {}
     })
@@ -73,6 +85,10 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
       {casi.length > 0 && (
         <section>
           <h2>Da verificare</h2>
+          <TuttiInPrestito
+            casi={casi.filter((c) => !(c.chiave in risposte))}
+            rispondi={(r) => setRisposte({ ...risposte, ...r })}
+          />
           <ul className="righe">
             {casi.map((c) => (
               <Dubbio
@@ -86,7 +102,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         </section>
       )}
 
-      {acquisti.length + uscite.length > 0 && (
+      {acquisti.length + uscite.length + prezzi.length > 0 && (
         <section>
           <h2>Da salvare</h2>
           <ul className="righe">
@@ -96,6 +112,15 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
                   key={a.giocatore}
                   nome={a.nome}
                   nota={`${a.squadra.nome}, costo ${a.prezzo}`}
+                />
+              ))}
+            </Gruppo>
+            <Gruppo titolo="Costi aggiornati da Leghe" quanti={prezzi.length}>
+              {prezzi.map((x) => (
+                <Giocatore
+                  key={x.giocatore}
+                  nome={x.nome}
+                  nota={`${x.squadra.nome}: da ${x.prima} a ${x.prezzo}${x.fvm === null ? '' : `. In rosa vale ancora il FVM, ${x.fvm}`}`}
                 />
               ))}
             </Gruppo>
@@ -149,7 +174,7 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
             etichetta="Data degli acquisti"
             nota="Il giorno dell'asta o della chiusura del mercato online."
             type="date"
-            value={data}
+            value={giorno}
             onChange={(e) => setData(e.target.value)}
             required
           />
@@ -184,6 +209,25 @@ export function AnteprimaRose({ nome, impronta, rose, fatto }: Props) {
         </small>
       </form>
     </>
+  )
+}
+
+/** Una sola risposta per tutti i prestiti: dopo si può ancora cambiare ognuno. */
+function TuttiInPrestito(p: {
+  casi: Caso[]
+  rispondi: (risposte: Record<string, number>) => void
+}) {
+  const prestiti = p.casi.filter((c) => c.tipo === 'prestito')
+  if (prestiti.length < 2) return null
+  return (
+    <div className="azioni">
+      <button
+        className="pulsante secondario"
+        onClick={() => p.rispondi(Object.fromEntries(prestiti.map((c) => [c.chiave, SI])))}
+      >
+        Prestiti: sì a tutti e {prestiti.length}
+      </button>
+    </div>
   )
 }
 
@@ -240,18 +284,6 @@ function Dubbio(p: {
           scelte={[
             { testo: 'Svincolato e ricomprato', valore: SI },
             { testo: 'Con una trattativa o un prestito, da registrare', valore: NO },
-          ]}
-        />
-      )
-    case 'prezzo':
-      return (
-        <Domanda
-          {...comuni}
-          titolo={`Quanto è costato ${c.nome}?`}
-          nota={`${c.squadra}: il prezzo del file è diverso`}
-          scelte={[
-            { testo: `${c.nellApp}, come nell'app`, valore: c.nellApp },
-            { testo: `${c.nelFile}, come nel file`, valore: c.nelFile },
           ]}
         />
       )

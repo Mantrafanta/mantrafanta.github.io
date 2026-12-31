@@ -19,7 +19,7 @@ export async function leggiPerClassifica(impronta: string): Promise<DatiClassifi
   const [squadre, stagione, giaCaricato] = await Promise.all([
     leggiSquadre(),
     supabase.from('stagioni').select('anno').eq('stato', 'in_corso').single(),
-    leggiCaricato(impronta),
+    leggiCaricato(impronta, 'classifica'),
   ])
   if (stagione.error) throw new Error(spiega(stagione.error))
   const anno = stagione.data.anno as number

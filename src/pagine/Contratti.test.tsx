@@ -21,6 +21,7 @@ const giocatore = (id: number, nome: string, altro: Partial<InRosa> = {}): InRos
   proprietaria: 1,
   squadra: 1,
   prezzo: 13,
+  costo: null,
   prestito_al: null,
   contratto_al: null,
   contratto_anni: null,

@@ -25,17 +25,25 @@ export type InClassifica = {
   perse: number
   gol: number
 }
-export type Letto = {
+type LettoRose = Problemi & {
+  tipo: 'rose'
+  squadre: SquadraNelFile[]
+  /** Solo se le rose vengono dalla lista calciatori: tutti gli id della lista, anche senza squadra. */
+  presenti?: number[]
+}
+type Problemi = {
   /** Con un errore il file non si può usare. */
   errori: string[]
   /** Cose da sapere, che non impediscono di andare avanti. */
   avvisi: string[]
-} & (
-  | { tipo: 'lista'; giocatori: NellaLista[] }
-  | { tipo: 'rose'; squadre: SquadraNelFile[] }
-  | { tipo: 'classifica'; squadre: InClassifica[] }
-  | { tipo: 'calendario'; partite: Partita[]; perGiornata: number }
-)
+}
+export type Letto = Problemi &
+  (
+    | { tipo: 'lista'; giocatori: NellaLista[]; rose?: LettoRose }
+    | LettoRose
+    | { tipo: 'classifica'; squadre: InClassifica[] }
+    | { tipo: 'calendario'; partite: Partita[]; perGiornata: number }
+  )
 export const TIPI: Record<Letto['tipo'], string> = {
   lista: 'Lista calciatori',
   rose: 'Rose',
@@ -111,8 +119,22 @@ function leggiTabella(foglio: Foglio): Letto | null {
   const titoli = foglio[riga]!
   const righe = foglio.slice(riga + 1)
   if (tipo === 'classifica') return leggiClassifica(righe, riga + 2, posizioni(tipo, titoli))
-  const colFuori = titoli.findIndex((c) => titolo(c) === 'fuorilista')
-  return leggiLista(righe, riga + 2, posizioni(tipo, titoli), colFuori)
+  const colonna = (nome: string) => titoli.findIndex((c) => titolo(c) === nome)
+  const lista = leggiLista(righe, riga + 2, posizioni(tipo, titoli), colonna('fuorilista'))
+  const [colSquadra, colCosto] = [colonna('fantasquadra'), colonna('costo')]
+  if (lista.errori.length > 0 || colSquadra < 0 || colCosto < 0) return lista
+  const col = {
+    id: trovaColonna(titoli, COLONNE.lista.id),
+    nome: trovaColonna(titoli, COLONNE.lista.nome),
+  }
+  const rose = leggiRoseDallaLista(righe, riga + 2, {
+    ...col,
+    squadra: colSquadra,
+    costo: colCosto,
+  })
+  return rose.squadre.length > 0 || rose.errori.length > 0
+    ? { ...lista, rose: { ...rose, presenti: lista.giocatori.map((g) => g.id) } }
+    : lista
 }
 
 const trovaColonna = (celle: Cella[], nomi: readonly string[]) =>
@@ -138,7 +160,7 @@ function leggiLista(
   prima: number,
   col: Record<keyof typeof COLONNE.lista, number>,
   colFuori: number,
-): Letto {
+): Problemi & { tipo: 'lista'; giocatori: NellaLista[] } {
   const errori: string[] = []
   const avvisi: string[] = []
   const giocatori = new Map<number, NellaLista>()
@@ -185,6 +207,33 @@ function leggiLista(
   })
   if (giocatori.size === 0 && errori.length === 0) errori.push('Il file non contiene giocatori')
   return { tipo: 'lista', giocatori: [...giocatori.values()], errori, avvisi }
+}
+
+/** La lista scaricata dalla Lega dice anche di chi è ogni giocatore e quanto è costato. */
+function leggiRoseDallaLista(
+  righe: Foglio,
+  prima: number,
+  col: { id: number; nome: number; squadra: number; costo: number },
+): LettoRose {
+  const errori: string[] = []
+  const visti = new Set<number>()
+  const squadre = new Map<string, SquadraNelFile>()
+  righe.forEach((r, i) => {
+    const id = intero(r[col.id])
+    const squadra = testo(r[col.squadra])
+    if (id === null || !squadra || visti.has(id)) return
+    visti.add(id)
+    const nome = testo(r[col.nome])
+    const costo = intero(r[col.costo])
+    if (costo === null || costo < 0) {
+      errori.push(`Riga ${prima + i}, ${nome}, costo: ${scritto(r[col.costo])}`)
+      return
+    }
+    const s = squadre.get(squadra) ?? { nome: squadra, giocatori: [] }
+    s.giocatori.push({ id, nome, costo })
+    squadre.set(squadra, s)
+  })
+  return { tipo: 'rose', squadre: [...squadre.values()], errori, avvisi: [] }
 }
 
 /** "T/A", "W;A" e "Pc" diventano ["T", "A"], ["W", "A"] e ["PC"]; con un ruolo sconosciuto, niente. */

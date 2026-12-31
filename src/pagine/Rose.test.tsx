@@ -42,6 +42,7 @@ const giocatore = (id: number, nome: string, altro: object = {}) => ({
   proprietaria: 1,
   squadra: 1,
   prezzo: 10,
+  costo: null,
   prestito_al: null,
   contratto_al: null,
   contratto_anni: null,
@@ -232,16 +233,21 @@ test('sotto contratto la conferma non serve', async () => {
       contratto_anni: 3,
       serie_a: null,
       fvm: null,
+      prezzo: 24,
+      costo: 13,
     }),
     costi: { conferma: null },
   })
   tabelle.fvm = []
-  tabelle.tesseramenti = []
+  tabelle.tesseramenti = [{ id: 1, squadra: 1, prezzo: 24, costo: 13, dal: null, al: null }]
   apri('/rose/giocatore/11')
   expect(await screen.findByText('Sotto contratto: 3 ANNI')).toBeTruthy()
   expect(screen.getByText('Scade il 30 giugno 2029.')).toBeTruthy()
   expect(screen.getByText('Non serve: è sotto contratto')).toBeTruthy()
-  expect(screen.getByText('Il prossimo 1° giugno diventa il nuovo FVM')).toBeTruthy()
+  // Il costo di Leghe, anche tra i passaggi, e il FVM che lo sostituisce nel valore della rosa.
+  expect(screen.getAllByText('13 cr')).toHaveLength(2)
+  expect(screen.getByText('24 cr')).toBeTruthy()
+  expect(screen.getByText('Il suo valore in rosa, fino al prossimo 1° giugno')).toBeTruthy()
   expect(screen.getByText('Non è nell’ultimo listone')).toBeTruthy()
 })
 

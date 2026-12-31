@@ -44,7 +44,8 @@ const COLONNE: Colonna<Squadra>[] = [
 
 export function Rose() {
   const { dati, errore, carica } = useDati(leggiRose)
-  const mia = useUtente().squadra?.id
+  const { squadra, admin } = useUtente()
+  const mia = squadra?.id
   const largo = useSchermoLargo()
   const [cercato, setCercato] = useState('')
   if (!dati) {
@@ -97,6 +98,11 @@ export function Rose() {
     <Pagina titolo="Rose">
       <p className="sottotitolo">{squadre.length} squadre</p>
       <RoseAggiornate il={dati.aggiornate} />
+      {admin && (
+        <p className="nota-pagina">
+          <Link to="/altro/importazione">Aggiorna le rose con un file</Link>
+        </p>
+      )}
       <input
         className="cerca"
         type="search"

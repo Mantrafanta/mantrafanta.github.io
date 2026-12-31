@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { InApp } from './lista'
 import type { SquadraNelFile } from './riconosci'
-import { confrontaRose, NO, SI, type Proprieta, type Registrata } from './rose'
+import { confrontaRose, giornoAcquisti, NO, SI, type Proprieta, type Registrata } from './rose'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 
@@ -22,12 +22,14 @@ const di = (
   proprietaria: number,
   prezzo: number,
   squadra = proprietaria,
+  costo: number | null = null,
 ): Proprieta => ({
   giocatore,
   nome: noti[giocatore - 1]!.nome,
   proprietaria,
   squadra,
   prezzo,
+  costo,
 })
 type Righe = [string, number][]
 const file = (uno: Righe, due: Righe = [], tre: Righe = []): SquadraNelFile[] =>
@@ -119,14 +121,27 @@ test('un acquisto in due squadre, se il costo non chiarisce, lo decide l’admin
   expect(risolto.altrove).toMatchObject([{ nota: 'È anche in Uno: prestito da registrare' }])
 })
 
-test('prezzo diverso: si salva solo se si sceglie quello del file', () => {
-  const f = file([['Rossi', 12]])
-  const scegli = (r: Record<string, number>) => confronta(f, [di(1, 1, 10)], r)
-  expect(scegli({}).casi).toMatchObject([{ chiave: 'prezzo:1', nellApp: 10, nelFile: 12 }])
-  expect(scegli({ 'prezzo:1': 10 }).prezzi).toEqual([])
-  expect(scegli({ 'prezzo:1': 12 }).prezzi).toEqual([
-    { giocatore: 1, squadra: 1, prima: 10, prezzo: 12 },
-  ])
+test('costo diverso: vale sempre quello di Leghe, senza chiedere', () => {
+  const d = confronta(file([['Rossi', 12]]), [di(1, 1, 10)])
+  expect(d.casi).toEqual([])
+  expect(d.uguali).toBe(0)
+  expect(d.prezzi).toMatchObject([{ giocatore: 1, squadra: { id: 1 }, prima: 10, prezzo: 12 }])
+})
+
+test('di chi vale il FVM di giugno si confronta il costo, e il valore resta', () => {
+  const d = confronta(
+    file([
+      ['Rossi', 10],
+      ['Bianchi', 5],
+    ]),
+    [di(1, 1, 30, 1, 10), di(2, 1, 20, 1, 4)],
+  )
+  expect(d.uguali).toBe(1)
+  expect(d.prezzi).toMatchObject([{ giocatore: 2, prima: 4, prezzo: 5, fvm: 20 }])
+})
+
+test('il costo 0 di chi lo ha in prestito non cambia quello della proprietaria', () => {
+  expect(confronta(file([], [['Rossi', 0]]), [di(1, 1, 10, 2)]).prezzi).toEqual([])
 })
 
 test('un nome solo simile si chiede, e intanto nessuno risulta mancante', () => {
@@ -238,4 +253,27 @@ test('chi cambia squadra senza trattativa può essere stato svincolato e ricompr
   const no = prova({ 'passato:1': NO })
   expect([no.uscite, no.acquisti]).toEqual([[], []])
   expect(no.altrove).toMatchObject([{ nome: 'Rossi', chiave: 'passato:1' }])
+})
+
+test('dalla lista esce solo chi c’è e non ha squadra: chi manca resta in rosa', () => {
+  const d = confrontaRose(
+    file([['Rossi', 10]]),
+    {
+      noti,
+      squadre,
+      rose: [di(1, 1, 10), di(2, 1, 5), di(3, 1, 7)],
+      registrate: [],
+    },
+    {},
+    [1, 2],
+  )
+  expect(d.uscite.map((u) => u.nome)).toEqual(['Bianchi'])
+  expect(d.altrove.map((x) => x.nome)).toEqual(["N'Verdi"])
+})
+
+test('la data proposta è la chiusura del mercato solo se è finito da poco', () => {
+  const s = { id: 1, nome: 'Inverno', dal: '2026-01-05', al: '2026-02-04' }
+  expect(giornoAcquisti([s], '2026-02-06')).toBe('2026-02-04')
+  expect(giornoAcquisti([s], '2026-02-01')).toBe('2026-02-01')
+  expect(giornoAcquisti([s], '2026-03-10')).toBe('2026-03-10')
 })
